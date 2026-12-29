@@ -1,0 +1,17 @@
+{
+  "name": "frame",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "test": "prettier --check . && node --test \"tools/**/*.test.mjs\" && node tools/check-public.mjs"
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}
