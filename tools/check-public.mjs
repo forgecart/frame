@@ -23,7 +23,7 @@ const FILES = [
 const TEXTS = [
   { what: "a private key", form: /-----BEGIN [A-Z ]*PRIVATE KEY-----/ },
   {
-    what: "a key of Forgecart",
+    what: "a key of ForgeCart",
     form: /\bfc_(v\d+|pub|sec|secret)_[0-9A-Za-z]{8,}/,
   },
   {

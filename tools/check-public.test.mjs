@@ -7,7 +7,7 @@ import { faultsOf } from "./check-public.mjs";
 const long = "a1B2c3D4e5".repeat(4);
 const examples = {
   "a private key": ["-----BEGIN RSA PRIVATE", "KEY-----"].join(" "),
-  "a key of Forgecart": ["fc", "v1", long].join("_"),
+  "a key of ForgeCart": ["fc", "v1", long].join("_"),
   "a token of GitHub": ["ghp", long].join("_"),
   "a token of npm": ["npm", long].join("_"),
   "a key of Anthropic or OpenAI": ["sk", "ant", long].join("-"),

@@ -1,11 +1,11 @@
 # Frame
 
-The storefront and the dashboard of a Forgecart shop in one open repository, written in React.
+The storefront and the dashboard of a ForgeCart shop in one open repository, written in React.
 
 - **Storefront:** the shop that customers see.
 - **Dashboard:** the place where a merchant runs it.
 
-Take it, change it and run your own version. The Forgecart command line will make new shops from this repository, and the code of a shop belongs to its merchant from then on.
+Take it, change it and run your own version. The ForgeCart command line will make new shops from this repository, and the code of a shop belongs to its merchant from then on.
 
 ## Where it stands
 
@@ -13,14 +13,14 @@ Take it, change it and run your own version. The Forgecart command line will mak
 
 Until the first stable release:
 
-- Folders, names and the calls to the Forgecart engine can change at any time.
+- Folders, names and the calls to the ForgeCart engine can change at any time.
 - The engine is not open to callers from outside, so a copy cannot be connected to it yet.
 
 ## What you may do with it
 
 Frame is under the [Apache License 2.0](LICENSE). You may use it, change it, host it and sell it. Pass the licence and the [notice](NOTICE) on with it, and mark the files you changed.
 
-The licence does not give you the name Forgecart or its logo. Please give your own version its own name and its own logo.
+The licence does not give you the name ForgeCart or its logo. Please give your own version its own name and its own logo.
 
 ## Taking part
 
