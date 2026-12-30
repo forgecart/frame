@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.next/
+coverage/
+*.log
+*.tsbuildinfo
+
+# Settings and keys of one machine never belong in the repository.
+.env
+.env.*
+!.env.example
+
+.DS_Store
+.idea/
+.vscode/

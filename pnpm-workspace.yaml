@@ -1,0 +1,11 @@
+# The two apps and the packages they share get their folders here when the first of them comes.
+packages:
+  - apps/*
+  - packages/*
+
+# A new version of a package is taken no sooner than three days after it came out, and no package runs a script of its own on installing.
+minimumReleaseAge: 4320
+# Our own packages are taken at once, so that a repair of a security fault does not wait.
+minimumReleaseAgeExclude:
+  - "@forgecart/*"
+strictDepBuilds: true
