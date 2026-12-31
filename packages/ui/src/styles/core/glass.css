@@ -1,0 +1,590 @@
+/**
+ * Frozen Glass — the single frozen visual material.
+ *
+ * A theme (styles/theme) gives the colours, and this layer derives every glass
+ * tone from them (base-100 surfaces, base-content edges), so the material follows
+ * ANY theme by construction. What a theme wants otherwise it says in words of its
+ * own (`--theme-*`, listed in styles/daisyui.css); here each is read once, with
+ * the house's own value as the fallback. This file stands in no layer, so it
+ * wins over a theme's block: a theme that wrote a `--glass-*` token itself would
+ * change nothing. The material
+ * is applied to CHROME and ELEVATED surfaces (sidebar, topbar, cards, dropdowns,
+ * modals, drawers). Dense data — tables, inputs — stays on solid base-100 so
+ * text always clears 4.5:1 and never blurs.
+ */
+
+/* ── Glass tokens — derived from the THEME'S OWN COLORS: the surface is base-100 (the theme's background) at
+   translucency, so a dark theme yields DARK glass and a light one LIGHT
+   glass by construction — no theme-name catalogue, no color-scheme
+   detection (both prior mechanisms mis-served themes outside their
+   assumptions and rendered white panes under white text). Edges and the
+   canvas frost ride base-content (the theme's contrast ink), so every
+   accent tracks the theme too; only the drop shadow stays constant black —
+   a base-content shadow would GLOW on dark themes. */
+
+/* A picture of a theme (atom/theme-picture) works them out again from its own. */
+:root,
+.fc-theme-picture {
+  /* One sees THROUGH the glass: a picture, a heading, the rows of a list keep
+       their shape behind it. How much of the theme's own background is in it is
+       the theme's word (`--theme-solid`), for a dark theme and the contrast theme
+       need more of it before words stand well on it; a theme that says nothing
+       has the light theme's. What is read for longer — a card, a menu, a dialog —
+       has the stronger surface. Where words are hard to read over a picture, the
+       surface gets more solid, never the blur deeper. */
+  --glass-surface: color-mix(
+    in oklab,
+    var(--color-base-100) var(--theme-solid, 52%),
+    transparent
+  );
+  --glass-surface-strong: color-mix(
+    in oklab,
+    var(--color-base-100) min(var(--theme-solid, 52%) + 12%, 100%),
+    transparent
+  );
+  --glass-edge: var(
+    --theme-edge,
+    color-mix(in oklab, var(--color-base-content) 12%, transparent)
+  );
+  /* The one width of every edge and every line (the data-border knob below). */
+  --line-width: var(--theme-line, 1px);
+  --glass-border: var(--line-width);
+  /* The top sheen: a faint constant white line — the one physically
+       glass-like highlight on ANY surface tone, light or dark. */
+  --glass-hi: var(--theme-light, rgba(255, 255, 255, 0.18));
+  --glass-blur: var(--theme-blur, 4px);
+  --glass-saturate: var(--theme-saturate, 1.6);
+  /* The canvas frost: the theme's own background lightening the top-left,
+       its ink whispering depth toward the opposite corner. */
+  --frost-a: color-mix(in oklab, var(--color-base-100) 80%, transparent);
+  --frost-b: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+  --frost-c: color-mix(in oklab, var(--color-base-content) 7%, transparent);
+  /* What the theme draws inside a panel's edge: a second line, a lit lower edge. */
+  --glass-inner: var(--theme-inner, 0 0 #0000);
+  --glass-shadow: var(--theme-shadow, 0 18px 48px -23px rgba(0, 0, 0, 0.55));
+  /* The shadow of what lies on the ground. The house's glass throws none. */
+  --glass-lift: var(--theme-lift, 0 0 #0000);
+  /* The ground a glass card READS as: its surface composited over the
+       substrate's base-200 — a `background` value, two layers. A layer that
+       must paint the card's own ground over the card's content (a scroll
+       fade, a scroll cue) paints this, never a colour of its own. Built from
+       the card's surface token, it follows the data-glass knob below; on the
+       lifted plate (styles/pages/layout.css), which makes a card solid
+       without the token, it is base-100. */
+  --glass-ground:
+    linear-gradient(var(--glass-surface-strong), var(--glass-surface-strong)),
+    var(--color-base-200);
+}
+
+/* ── The chat bar's own glass ─────────────────────────────────────────────────
+   Orders are given in the bar, so it has to be found at a glance, on every page and
+   in every theme. It is the one panel tinted with the theme's colour and edged in
+   it, more solid than the others, with a soft light of that colour around it; the
+   field in it stays as plain as any other field. A theme whose colour makes a dull
+   tint on its cards names another one for it (`--theme-bar`). The tokens are worked
+   out here so that the person's settings below reach them as well; the bar, its tabs
+   and the answer over it take them further down. The light begins as a narrow ring,
+   an edge like any other: with the border None there is none. */
+:root {
+  --bar-tint: color-mix(
+    in oklab,
+    var(--theme-bar, var(--fc-theme-color)) 18%,
+    var(--color-base-100)
+  );
+  --bar-surface: color-mix(
+    in oklab,
+    var(--bar-tint) min(var(--theme-solid, 52%) + 30%, 100%),
+    transparent
+  );
+  --bar-surface-strong: color-mix(
+    in oklab,
+    var(--bar-tint) min(var(--theme-solid, 52%) + 42%, 100%),
+    transparent
+  );
+  --bar-edge: color-mix(in oklab, var(--fc-theme-color) 60%, transparent);
+  --bar-lift:
+    0 0 0 min(3px, 3 * var(--glass-border))
+      color-mix(in oklab, var(--fc-theme-color) 14%, transparent),
+    0 16px 36px -14px
+      color-mix(in oklab, var(--fc-theme-color) 38%, rgb(0 0 0 / 0.55));
+}
+
+/* ── The ground behind the glass: the theme's own, or a cool monochrome mesh ──
+   Drawn in one place for all who have it: the document, the shell's surface, a
+   theme's picture. A theme's pattern repeats at the size it says, and a shape in it is
+   as big as it says in `--ground-unit`: one hundredth of the longer side of what
+   the ground is drawn on, the window or the picture. */
+:root {
+  --ground-unit: 1vmax;
+}
+
+.fc-theme-picture {
+  --ground-unit: 1cqi;
+}
+
+body,
+.fc-app-surface,
+.fc-page-box-away::before,
+.fc-theme-picture {
+  background-color: var(--color-base-200);
+  background-image: var(
+    --theme-ground,
+    radial-gradient(46% 42% at 8% 4%, var(--frost-a), transparent 68%),
+    radial-gradient(54% 50% at 92% 96%, var(--frost-b), transparent 64%),
+    radial-gradient(40% 40% at 72% 18%, var(--frost-c), transparent 70%)
+  );
+  background-size: var(--theme-ground-size, auto);
+}
+
+body {
+  background-attachment: fixed;
+}
+
+/* ── Quiet words on the bare ground ──────────────────────────────────────────
+   A line that lies on no surface is marked where it is written: `data-ground-ink`
+   for one like a page's description, `data-ground-ink="faint"` for a quieter one, a
+   footnote. On the house's pale ground little ink is enough; on a theme's own
+   ground they get more of it. In a card, a dialog or the bar they stay as they are,
+   and what can be pressed keeps its colour under the pointer and while it is open. */
+@container style(--theme-ground) {
+  [data-ground-ink]:not(
+    :where(.card, .modal-box, .fc-command-bar) *,
+    :is(a, button):is(:hover, [aria-selected="true"])
+  ) {
+    color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
+
+    &[data-ground-ink="faint"] {
+      color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+    }
+  }
+}
+
+/* ── The screen: a faint picture over the whole window ────────────────────────
+   Only for a theme that has one, and only on the page that holds the shell. */
+@container style(--theme-screen) {
+  html[data-layout] body::after {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    pointer-events: none;
+    content: "";
+    background: var(--theme-screen);
+  }
+}
+
+/* A card's backdrop-filter makes it a stacking context, so an in-card
+   dropdown menu (z-10) can no longer paint above LATER sibling cards — the
+   fulfillment card's actions menu rendered under the payments card, making
+   Cancel unclickable. Lift the card while its dropdown is open; :has() keeps
+   this scoped to the interaction instant, and daisyUI dropdowns hold
+   :focus-within for exactly that window. The same lift covers an in-card
+   NON-modal dialog — the date picker's calendar popover — which is mounted
+   only while open, so its presence is the window. */
+.card:has(.dropdown:focus-within, [role="dialog"][aria-modal="false"]) {
+  z-index: 30;
+}
+
+/* ── The glass material — one recipe, applied to chrome + elevated surfaces ──
+   The small plate on the command bar's edge is of the bar's own glass
+   (styles/pages/layout.css, WHAT STANDS OVER THE BAR IS ONE WITH IT). */
+.fc-glass,
+.fc-command-bar-pieces,
+.card,
+#layout-sidebar,
+#layout-topbar {
+  background-color: var(--glass-surface);
+  -webkit-backdrop-filter: blur(var(--glass-blur))
+    saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  /* Edge drawn as an inset ring, NOT a border — changing its width never
+       reflows or resizes the panel.
+
+       The list LEADS with Tailwind's three ring slots. This file is
+       unlayered, and unlayered author CSS beats every @layer rule regardless
+       of specificity (see styles/core/focus.css), so a box-shadow written
+       here REPLACES the list a `ring-*` utility composes in @layer utilities
+       — the selected media tile's `ring-2 ring-primary` never painted. Composing the slots hands every ring utility back to the
+       glass surfaces; an unset slot is Tailwind's transparent `0 0 #0000`,
+       so a surface without a ring renders exactly as before. The shadow
+       slots (`--tw-shadow`, `--tw-inset-shadow`) stay out on purpose: the
+       frozen material owns its shadows — the edge, the sheen and, on
+       overlays, the drop shadow — so `shadow-*` utilities never re-elevate a
+       glass surface. */
+  box-shadow:
+    var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000),
+    inset 0 0 0 var(--glass-border) var(--glass-edge),
+    inset 0 1px 0 var(--glass-hi),
+    var(--glass-inner),
+    var(--glass-lift);
+}
+
+/* The bar, the line over it while an answer stands there, and its tabs: one glass.
+   `--glass-opaque` is the colour of a surface where no glass is drawn at all: the
+   theme's background, and here the bar's tint. */
+.fc-command-bar > .fc-glass,
+.fc-command-bar::before,
+.fc-command-bar-pieces {
+  --glass-surface: var(--bar-surface);
+  --glass-surface-strong: var(--bar-surface-strong);
+  --glass-opaque: var(--bar-tint);
+  --glass-edge: var(--bar-edge);
+}
+
+.fc-command-bar > .fc-glass {
+  --glass-lift: var(--bar-lift);
+}
+
+/* Where corners are steps nothing is soft: the bar throws the theme's own shadow. */
+@container style(--theme-corner: notch) {
+  .fc-command-bar > .fc-glass {
+    --glass-lift: var(--theme-lift, 0 0 #0000);
+  }
+}
+
+/* What floats above the page — a menu, a dialog, a drawer,
+   a small panel over a canvas (`.fc-glass-float`) — stands on the
+   stronger surface and throws a real shadow. */
+.dropdown-content,
+.dropdown[popover],
+.modal-box,
+.drawer-side > :not(.drawer-overlay),
+.fc-glass-float,
+#layout-sidebar.fc-sidebar-floats::before {
+  background-color: var(--glass-surface-strong);
+  -webkit-backdrop-filter: blur(var(--glass-blur))
+    saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  /* The ring slots lead, as in the glass recipe above. */
+  box-shadow:
+    var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000),
+    inset 0 0 0 var(--glass-border) var(--glass-edge),
+    inset 0 1px 0 var(--glass-hi),
+    var(--glass-float-inner, 0 0 #0000),
+    var(--glass-shadow);
+}
+
+/* The menu keeps what the theme draws inside its edge while it floats. */
+#layout-sidebar.fc-sidebar-floats::before {
+  --glass-float-inner: var(--glass-inner);
+}
+
+/* A card is read, so it has the stronger surface too. */
+.card {
+  background-color: var(--glass-surface-strong);
+}
+
+/* A picture that reaches the edge of its card lies over the card's ring. The ring
+   is drawn on the picture too, down to where the picture ends, in the corners the
+   theme gives. */
+.card > figure.overflow-hidden {
+  position: relative;
+  corner-shape: var(--theme-corner, round);
+}
+
+.card > figure.overflow-hidden::after {
+  position: absolute;
+  inset: 0 0 -1rem;
+  border-radius: inherit;
+  corner-shape: inherit;
+  box-shadow:
+    inset 0 0 0 var(--glass-border) var(--glass-edge),
+    var(--glass-inner);
+  pointer-events: none;
+  content: "";
+}
+
+/* The ring is the panel's edge: a `border` class beside it would draw a second
+   line round the first. A red one says something, and stays. */
+:is(.card, .fc-glass, .dropdown-content, .dropdown[popover], .modal-box):is(
+    .border,
+    .card-border
+  ):not([class*="border-error"]) {
+  border-width: 0;
+}
+
+/* ── Dense data stays solid & crisp — never blurred ───────────────────────── */
+.table {
+  background-color: var(--color-base-100);
+  border-radius: var(--radius-box);
+}
+
+.input,
+.textarea,
+.select,
+.file-input {
+  background-color: var(--color-base-100);
+}
+
+/* ── The one icy refraction: focus. ── */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .fc-glass,
+  .fc-command-bar-pieces,
+  .card,
+  #layout-sidebar,
+  #layout-topbar,
+  .dropdown-content,
+  .modal-box,
+  .drawer-side > :not(.drawer-overlay) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--glass-opaque, var(--color-base-100));
+  }
+}
+
+/* ── Corner radius — the one structural knob (data-radius on <html>) ─────────
+   What the person has set stands over the theme's word, here and in the two
+   knobs below, and the pictures of the themes show it too. */
+:root[data-radius="sharp"],
+:root[data-radius="sharp"] .fc-theme-picture {
+  --radius-selector: 0rem;
+  --radius-field: 0rem;
+  --radius-box: 0rem;
+}
+
+:root[data-radius="rounded"],
+:root[data-radius="rounded"] .fc-theme-picture {
+  --radius-selector: 1rem;
+  --radius-field: 0.875rem;
+  --radius-box: 1.5rem;
+  /* Rounded is round, also where the theme cuts its corners. */
+  --theme-corner: round;
+}
+
+/* ── The shape of the corners: the theme's word (`--theme-corner`) ─────────────
+   Round where it says nothing, and in a browser that knows no other. A circle
+   stays a circle. */
+:is(
+  .card,
+  .fc-glass,
+  .fc-glass-float,
+  .fc-command-bar-pieces,
+  .dropdown-content,
+  .dropdown[popover],
+  .modal-box,
+  #layout-sidebar,
+  .btn,
+  .badge,
+  .alert,
+  .input,
+  .textarea,
+  .select,
+  .file-input,
+  .checkbox,
+  .tabs-box,
+  .tab,
+  .menu-tile-icon,
+  .rounded-box,
+  .rounded-field,
+  .rounded-selector
+):not(.btn-circle, .rounded-full) {
+  corner-shape: var(--theme-corner, round);
+}
+
+/* ── The corner of a plate that holds a strip of tabs ─────────────────────────
+   The bar over a page's charts and the title bar of a turn. It shares its centre
+   with the strip inside: the corner of a tab, the strip's own .25rem and the
+   plate's inset (`p-1.5`), each no further than three times the field's corner,
+   so Sharp stays square. No number here names a corner.
+
+   It stays a corner of the theme. The insets do not shrink with the corners, so
+   in a theme of small ones the sum alone would round the plate far more than the
+   cards: it is never more than a quarter over theirs. A corner cut straight or in
+   a step has no centre to share, and is the cards' own; so is the chat bar's, which
+   shares its centre with the card in it otherwise (styles/pages/layout.css). */
+body {
+  --plate-corner: min(
+    min(var(--size-field) * 3, var(--radius-field)) +
+      min(0.25rem, 3 * var(--radius-field)) +
+      min(var(--spacing) * 1.5, 3 * var(--radius-field)),
+    1.25 * var(--radius-box)
+  );
+}
+
+@container style(--theme-corner: notch) or style(--theme-corner: bevel) {
+  body {
+    --plate-corner: var(--radius-box);
+  }
+
+  html[data-layout] body .fc-command-bar {
+    --fc-command-bar-corner: var(--radius-box);
+  }
+}
+
+/* ── Where a line ends that runs across a whole panel ─────────────────────────
+   The dashed line over Settings in the menu. It ends at the panel's edge and never
+   crosses it; where a theme draws something inside that edge, it ends clear of it. */
+body {
+  --glass-rim: var(--glass-border);
+}
+
+@container style(--theme-inner) {
+  body {
+    --glass-rim: calc(6px + 2 * var(--glass-border));
+  }
+}
+
+/* ── APP-theme radius snapshots ────────────────────────────────────────────
+   var() substitutes at computed-value time, so these aliases FREEZE the
+   root's cascaded radius scale (theme + data-radius knob) and carry it into
+   any [data-theme]-stamped subtree — a stamp re-declares --radius-* with the
+   STAMPED theme's values, which silently detaches stamped controls (thread
+   bubbles, the chat dock) from the admin's theme/radius setting. Stamped
+   components that must FOLLOW the app scale read these instead. */
+:root {
+  --app-radius-selector: var(--radius-selector);
+  --app-radius-field: var(--radius-field);
+  --app-radius-box: var(--radius-box);
+}
+
+/* ── One width for every edge and every line (data-border on <html>) ─────────
+   `--line-width` is the one source, in every theme. The panels' ring reads it
+   (`--glass-border`), daisyUI's buttons, fields, badges, tabs and tables do
+   (`--border`, here), and Tailwind's `border`, `border-b`, `divide-y` do
+   (`--default-border-width`, styles/tailwind.css). A line written by hand reads
+   it as well. */
+:root,
+[data-theme] {
+  --border: var(--line-width);
+}
+
+.divider:not(.divider-horizontal)::before,
+.divider:not(.divider-horizontal)::after {
+  height: var(--line-width);
+}
+
+/* An outline is a line like any other: a light tone of its own words. In their
+   full ink it would be the heaviest line on the page. */
+.badge-outline {
+  border-color: color-mix(in oklab, currentColor 28%, transparent);
+}
+
+.btn-outline:not(
+  :hover,
+  :active,
+  .btn-active,
+  :checked,
+  :disabled,
+  .btn-disabled
+) {
+  --btn-border: color-mix(
+    in oklab,
+    var(--btn-color, var(--color-base-content)) 28%,
+    transparent
+  );
+}
+
+/* Thick: a dot more than the theme's own line. */
+:root[data-border="thick"],
+:root[data-border="thick"] .fc-theme-picture {
+  --line-width: calc(var(--theme-line, 1px) + 1px);
+}
+
+/* None: whatever has a ground of its own — a panel, a box, a button, a chip —
+   loses its edge: the ring, the top highlight AND what the theme draws inside
+   them. What would be lost without one keeps the finest line a screen draws: a
+   field, the rows of a list, a dashed box that waits to be filled, a tile one
+   picks. */
+:root[data-border="none"],
+:root[data-border="none"] .fc-theme-picture {
+  --line-width: 0.5px;
+  --glass-border: 0px;
+  --glass-hi: transparent;
+  --glass-inner: 0 0 #0000;
+}
+
+:root[data-border="none"]
+  .border:not(
+    .border-dashed,
+    .rounded-field,
+    .cursor-pointer,
+    .border-primary,
+    .border-accent,
+    .border-success,
+    .border-warning,
+    .border-error
+  ),
+:root[data-border="none"] :is(.btn:not(.border-dashed), .badge, .alert) {
+  --btn-border: transparent;
+  border-color: transparent;
+}
+
+:root[data-border="none"]
+  .btn-outline:not(
+    :hover,
+    :active,
+    .btn-active,
+    :checked,
+    :disabled,
+    .btn-disabled
+  ) {
+  --btn-bg: color-mix(
+    in oklab,
+    var(--btn-color, var(--color-base-content)) 7%,
+    transparent
+  );
+}
+
+:root[data-border="none"] .badge-outline {
+  background-color: color-mix(in oklab, currentColor 8%, transparent);
+}
+
+/* ── Glass effect knob (data-glass on <html>) ─────────────────────────────── */
+:root[data-glass="off"],
+:root[data-glass="off"] .fc-theme-picture {
+  --glass-surface: var(--color-base-100);
+  --glass-surface-strong: var(--color-base-100);
+  --bar-surface: var(--bar-tint);
+  --bar-surface-strong: var(--bar-tint);
+  --glass-blur: 0px;
+}
+
+/* Heavy = more frost on the theme's own glass. Its surface is no more solid, so
+   what lies behind can still be made out. */
+:root[data-glass="heavy"] {
+  --glass-blur: min(var(--theme-blur, 4px) + 5px, 11px);
+}
+
+/* Less transparency, asked for in the system, is Off whatever is set here. */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-glass],
+  :root .fc-theme-picture {
+    --glass-surface: var(--color-base-100);
+    --glass-surface-strong: var(--color-base-100);
+    --bar-surface: var(--bar-tint);
+    --bar-surface-strong: var(--bar-tint);
+    --glass-blur: 0px;
+  }
+}
+
+/* == Heavy glass — the strongest frost in the app (Spotlight-grade overlays) ==
+   Shared by the command palette, the channel switcher and the new store's
+   dialog: the stronger surface with twice the blur of the setting, 8px at most,
+   so the page behind them is calm and can still be made out. */
+.fc-glass-heavy {
+  background-color: var(--glass-surface-strong);
+  /* Self-sufficient: carry the blur + edge ring + drop shadow directly, so
+       the frost never depends on the host also matching another recipe
+       selector (a .modal-box override elsewhere must not strip it). The ring
+       slots lead, as in the glass recipe. */
+  -webkit-backdrop-filter: blur(min(2 * var(--glass-blur), 8px))
+    saturate(var(--glass-saturate));
+  backdrop-filter: blur(min(2 * var(--glass-blur), 8px))
+    saturate(var(--glass-saturate));
+  box-shadow:
+    var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000),
+    inset 0 0 0 var(--glass-border) var(--glass-edge),
+    inset 0 1px 0 var(--glass-hi),
+    var(--glass-shadow);
+}

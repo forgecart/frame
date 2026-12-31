@@ -43,7 +43,7 @@ The browser tests run in the browser of one container image, so a page looks the
 | ----------------- | -------------------------------------------------------------------------------------------------------- |
 | `apps/storefront` | the storefront; it cannot use a file of the dashboard                                                    |
 | `apps/dashboard`  | the dashboard; [`src/custom`](apps/dashboard/src/custom/README.md) is the place for pages of your own    |
-| `packages/ui`     | the parts of a page that both apps can use                                                               |
+| `packages/ui`     | the parts of a page that both apps can use, and the light and the dark look                              |
 | `packages/data`   | what the apps ask the ForgeCart engine for; only here and in `src/server` of an app is the engine called |
 
 A small part is an `atom`, a part made of atoms a `molecule`, a whole area of a page an `organism`. A part never uses one of a larger kind.

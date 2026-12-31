@@ -1,0 +1,47 @@
+@theme {
+  --animate-bounce-slow: bounce-slow 2s infinite alternate;
+  --animate-fc-veil: fc-veil-slide 1.1s ease-in-out infinite;
+  --animate-text-color: text-color 16s linear infinite;
+
+  @keyframes bounce-slow {
+    0% {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(-12px);
+    }
+  }
+
+  /* The refresh veil's ONE sweep — `fc-refresh-veil` is its only reader. */
+  @keyframes fc-veil-slide {
+    from {
+      transform: translateX(-150%);
+    }
+    to {
+      transform: translateX(400%);
+    }
+  }
+
+  @keyframes text-color {
+    0% {
+      background-position: 0 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0 50%;
+    }
+  }
+}
+
+.animated-text {
+  @apply animate-text-color;
+  background-size: 500% 500%;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-msg-id] {
+  will-change: transform, opacity;
+}

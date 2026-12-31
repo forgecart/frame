@@ -2,8 +2,12 @@
 
 import { createElement, type ComponentType, type ReactNode } from "react";
 
+import { ThemeProvider } from "@frame/ui/service/theme.service.ts";
+
 /** What lives as long as a page is open, the outermost first: one line for each store. */
-const PROVIDERS: readonly ComponentType<{ children: ReactNode }>[] = [];
+const PROVIDERS: readonly ComponentType<{ children: ReactNode }>[] = [
+  ThemeProvider,
+];
 
 /** Hands down to every page what lives as long as it is open. */
 export function Providers({ children }: { children: ReactNode }): ReactNode {

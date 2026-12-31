@@ -1,0 +1,112 @@
+/**
+ * THE THEMES: a file of its own each, styles/theme/<id>.css, and an entry in the
+ * list the picker reads (type/theme.types.ts).
+ *
+ * A theme says its colours and its corners in daisyUI's own tokens, the colour it
+ * is known by (`--fc-theme-color`: the menu marks the open page with it), and as
+ * many of the words below as its idea needs. What it leaves out is the house's:
+ * each word is read once, with that as the fallback, and over both stands what the
+ * person has set (Glass effect, Corner radius, Border width).
+ *
+ *   Material  --theme-solid      percent of base-100 in the glass of the menu and
+ *                                the bar; a card, a dialog, a menu have 12 more
+ *             --theme-blur       how much frost it has
+ *             --theme-saturate   how strong the colours come through it
+ *             --theme-edge       the colour of its edge
+ *             --theme-light      the line of light at its upper edge
+ *             --theme-inner      what is drawn inside that edge of a card, the menu,
+ *                                the bar: a second line, a lit lower edge
+ *             --theme-bar        the colour the chat bar is tinted with, where the
+ *                                theme's own would make a dull tint
+ *             --theme-shadow     the shadow of what floats over the page
+ *             --theme-lift       the shadow of what lies on the ground: a card, the
+ *                                menu, the bar
+ *   Corners   --theme-corner     their shape at the radius of the theme's tokens:
+ *                                round, squircle, bevel, notch
+ *   Ground    --theme-ground     the pictures behind the glass, gradients only; a
+ *                                shape in them is measured in `--ground-unit`, one
+ *                                hundredth of the longer side of the ground, so the
+ *                                picture in the picker shows the same
+ *             --theme-ground-size   their size, for a pattern
+ *   Type      --theme-font       the typeface
+ *             --theme-display    the typeface of page titles and big numbers
+ *             --theme-mono       the typeface of codes and numbers of a kind
+ *             --theme-tracking   the space between letters
+ *             --theme-display-tracking   the same, in titles and big numbers
+ *             --theme-size-adjust   evens out the height of the small letters
+ *             --theme-glow       a light behind titles and big numbers
+ *   Line      --theme-line       the width of an edge while the setting is Thin
+ *   Screen    --theme-screen     a faint picture over the whole window
+ *
+ * They are read in styles/core/glass.css and styles/typography.css.
+ */
+@import "./theme/forgecart.css";
+@import "./theme/forgecart-dark.css";
+
+/* daisyUI itself, without a theme of its own. */
+@plugin "./plugins/daisyui.mjs" {
+  themes: false;
+  exclude: rootscrollgutter, rootscrolllock;
+}
+
+/* A theme inside another one (a picture in the picker, a panel that is always
+   dark) has its own words alone, never those of the theme around it. The layer
+   lies under the one daisyUI puts the themes in. */
+@layer theme {
+  [data-theme] {
+    --theme-solid: initial;
+    --theme-blur: initial;
+    --theme-saturate: initial;
+    --theme-edge: initial;
+    --theme-light: initial;
+    --theme-inner: initial;
+    --theme-bar: initial;
+    --theme-shadow: initial;
+    --theme-lift: initial;
+    --theme-corner: initial;
+    --theme-ground: initial;
+    --theme-ground-size: initial;
+    --theme-font: initial;
+    --theme-display: initial;
+    --theme-mono: initial;
+    --theme-tracking: initial;
+    --theme-display-tracking: initial;
+    --theme-size-adjust: initial;
+    --theme-glow: initial;
+    --theme-line: initial;
+    --theme-screen: initial;
+  }
+}
+
+/* ── Join ends — every join's outer corners on the theme's field radius ──── */
+/* daisyUI 5.7.14 rounds a join's ends inside a NESTED `@scope (&)`
+   (daisyui/utilities/join.css). The dashboard's built sheet carries that as a
+   TOP-LEVEL `@scope (&)`, whose scoping root is the document root, so
+   `:scope > :first-child` matches no join item and the zeros `.join` sets on
+   itself reach every item: a pager's Prev and Next, a split button, a grouped
+   field all drew square ends and ignored the radius knob.
+
+   These are daisyUI's own three end rules, restated where the build cannot
+   flatten them. They set the variables `.join-item` and daisyUI's fields
+   (`.btn`, `.input`, `.select`, `.file-input`) already read, so the ends
+   follow `--radius-field` and the corners between items stay square. */
+.join > :first-child {
+  --join-ss: var(--radius-field);
+  --join-se: calc(var(--radius-field) * var(--join-v));
+  --join-es: calc(var(--radius-field) * var(--join-h));
+  --join-ee: 0;
+}
+
+.join > :last-child {
+  --join-ss: 0;
+  --join-se: calc(var(--radius-field) * var(--join-h));
+  --join-es: calc(var(--radius-field) * var(--join-v));
+  --join-ee: var(--radius-field);
+}
+
+.join > :only-child {
+  --join-ss: var(--radius-field);
+  --join-se: var(--radius-field);
+  --join-es: var(--radius-field);
+  --join-ee: var(--radius-field);
+}

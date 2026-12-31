@@ -1,0 +1,65 @@
+/*** Tailwind CSS Presets ***/
+/* Scan ONLY the two folders whose classes the dashboard draws: this package's sources and the
+   dashboard's own. The default walks the whole monorepo from the build's working directory. */
+@import "tailwindcss" source("../");
+@source "../../../../apps/dashboard/src";
+
+/** Inside a turn — a page as the shell draws it, in either of its layouts
+    (molecule/stream/stream-turn-frame, `data-stream-turn-page`). The column is
+    the one scroller there, so a pane that would scroll inside itself lets go of
+    its bound with `in-turn:`. A full-frame page has no such
+    ancestor: an `in-turn:` utility never applies to it. **/
+@custom-variant in-turn (&:where([data-stream-turn-page] *));
+
+/** Dark — what the open theme is: `ThemeService` writes it on the document
+    (`data-mode`, from the list in type/theme.types.ts), for System as the machine
+    has it. A part of a page that is always dark (`data-theme="forgecart-dark"`)
+    is dark in every theme. **/
+@custom-variant dark (&:where([data-mode="dark"] *, [data-theme="forgecart-dark"] *));
+
+/** Every line Tailwind draws — `border`, `border-b`, `divide-y` — is as wide as
+    the setting says (`--line-width`, styles/core/glass.css). **/
+@theme {
+  --default-border-width: var(--line-width);
+}
+
+/** A line in the ground's colour (`border-base-200`, `divide-base-200`) is a light
+    tone of the words. The ground itself is darker than the glass of a dark theme
+    and would draw a black line on it. **/
+@theme inline {
+  --border-color-base-200: color-mix(
+    in oklab,
+    var(--color-base-content) 8%,
+    transparent
+  );
+}
+
+/** Container utility **/
+@utility container {
+  margin-inline: auto;
+  @apply px-[1rem] md:px-[2rem] lg:px-[3rem] xl:px-[4rem] 2xl:px-[6rem];
+}
+
+/** Pointer — a pointer means a click here acts.
+    Tailwind v4's preflight declares no cursor, and daisyUI draws the pointer on
+    its own controls only, so a plain button and a native select drew the arrow.
+    This is Tailwind v4's documented opt-in, kept inside the base layer so every
+    cursor utility and daisyUI's not-allowed on a disabled control still win. **/
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  select:enabled {
+    cursor: pointer;
+  }
+
+  hr {
+    border-top-width: var(--line-width);
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
