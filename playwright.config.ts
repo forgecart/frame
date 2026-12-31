@@ -36,8 +36,8 @@ export default defineConfig({
     }),
   },
   webServer: [
-    // With the sheet of the parts, on which packages/ui is tested.
-    serverOf("dashboard", { FRAME_PARTS_SHEET: "1" }),
+    // With made-up people, since there is no engine to ask yet, and with the sheet of the parts, on which packages/ui is tested.
+    serverOf("dashboard", { FRAME_SAMPLE_DATA: "1", FRAME_PARTS_SHEET: "1" }),
     serverOf("storefront"),
   ],
   projects: [
