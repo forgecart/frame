@@ -2,6 +2,8 @@
 
 import { createElement, type ComponentType, type ReactNode } from "react";
 
+import { DataProvider } from "@frame/data/data.ts";
+import type { SampleState } from "@frame/data/sample-data.ts";
 import { ThemeProvider } from "@frame/ui/service/theme.service.ts";
 import { ToastProvider } from "@frame/ui/service/toast.service.ts";
 
@@ -12,9 +14,19 @@ const PROVIDERS: readonly ComponentType<{ children: ReactNode }>[] = [
 ];
 
 /** Hands down to every page what lives as long as it is open. */
-export function Providers({ children }: { children: ReactNode }): ReactNode {
-  return PROVIDERS.reduceRight<ReactNode>(
-    (inside, Provider) => createElement(Provider, null, inside),
-    children,
+export function Providers({
+  sample,
+  children,
+}: {
+  sample: SampleState | null;
+  children: ReactNode;
+}): ReactNode {
+  return createElement(
+    DataProvider,
+    { sample },
+    PROVIDERS.reduceRight<ReactNode>(
+      (inside, Provider) => createElement(Provider, null, inside),
+      children,
+    ),
   );
 }

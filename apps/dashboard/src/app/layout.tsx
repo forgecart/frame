@@ -6,6 +6,7 @@ import { NAME } from "@frame/ui/name.ts";
 import { FIRST_LOOK } from "@frame/ui/service/first-look.ts";
 import "@frame/ui/styles.css";
 
+import { sampleOfRequest } from "../data/data-of-request.ts";
 import { Providers } from "./providers.ts";
 
 export const metadata: Metadata = {
@@ -19,7 +20,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
   return (
     // The script in the head writes on <html> what no server knows, so the two differ on purpose.
     <html lang="en" className="group group/html" suppressHydrationWarning>
@@ -27,7 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: FIRST_LOOK }} />
       </head>
       <body>
-        <Providers>
+        <Providers sample={await sampleOfRequest()}>
           {children}
           <Toast />
         </Providers>

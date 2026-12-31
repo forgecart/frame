@@ -23,10 +23,12 @@ You need [Node](https://nodejs.org) 24 and, for the browser tests, [Docker](http
 ```sh
 corepack enable
 pnpm install
-pnpm dev
+FRAME_SAMPLE_DATA=1 pnpm dev
 ```
 
 `pnpm dev` starts both apps and says at which address each of them is.
+
+**The dashboard shows made-up people, and only when you ask for them.** It has no engine to ask yet. With `FRAME_SAMPLE_DATA=1` at the start it opens for a made-up person who is signed in; without it `/dashboard` answers with an error, so that nobody takes made-up data for real. The cookie `frame-sample` names another state: `second-person`, `signed-out`, `refused` (the session has ended) or `no-answer` (the engine cannot be reached).
 
 | Command         | What it does                                                                                     |
 | --------------- | ------------------------------------------------------------------------------------------------ |

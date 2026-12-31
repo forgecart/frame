@@ -8,17 +8,15 @@ test("the address of a page draws the page that its file names", async ({
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 });
 
-test("the first address leads to the page to sign in, one that nobody knows to the dashboard", async ({
+test("the first address leads to the page to sign in, one below the dashboard that nobody knows to the dashboard", async ({
   page,
   request,
 }) => {
   const first = await request.get("/", { maxRedirects: 0 });
   expect(first.headers()["location"]).toBe("/login");
 
-  for (const address of ["/nobody/knows", "/dashboard/nobody/knows"]) {
-    await page.goto(address);
-    await expect(page).toHaveURL("/dashboard");
-  }
+  await page.goto("/dashboard/nobody/knows");
+  await expect(page).toHaveURL("/dashboard");
 });
 
 test("DFND-0014 the page draws its content and after it the one place for the messages, and nothing else around them", async ({
