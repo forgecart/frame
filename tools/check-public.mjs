@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-/** Files that hold keys or the settings of one machine, by name. */
+/** Files that hold keys or the settings of one machine, and pictures out of their place, by name. */
 const FILES = [
   {
     what: "a file with settings of one machine",
@@ -19,6 +19,11 @@ const FILES = [
   {
     what: "a file with a key",
     form: /\.(pem|key|p12|pfx|jks|keystore)$|(^|\/)id_(rsa|ed25519|ecdsa)$/,
+  },
+  {
+    // Nobody sees what stands in a picture by reading a change, so there are few places for one.
+    what: "a picture outside of the folders `public` and `browser/pictures` of an app or a package",
+    form: /^(?!(apps|packages)\/[^/]+\/(public|browser\/pictures)\/).*\.(png|jpe?g|gif|webp|avif|bmp|ico|svg)$/i,
   },
 ];
 

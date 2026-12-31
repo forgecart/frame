@@ -5,6 +5,7 @@ dist/
 .nx/
 coverage/
 test-results/
+/pictures/
 next-env.d.ts
 *.log
 *.tsbuildinfo

@@ -41,6 +41,22 @@ test("finds files that hold keys by their name", () => {
   );
 });
 
+test("finds a picture outside of the folders for them", () => {
+  for (const path of [
+    "page.png",
+    "pictures/toast--info--light--phone.png",
+    "apps/dashboard/src/logo.SVG",
+    "packages/ui/browser/today.jpeg",
+    "docs/packages/ui/public/logo.svg",
+  ])
+    assert.equal(faultsOf(path, "").length, 1, path);
+  for (const path of [
+    "apps/dashboard/public/favicon.svg",
+    "packages/ui/browser/pictures/toast--info--light--phone.png",
+  ])
+    assert.deepEqual(faultsOf(path, ""), []);
+});
+
 test("lets ordinary code and words pass", () => {
   const text =
     'import { Button } from "@forgecart/ui";\nfetch("https://example.com:8443/a@b");\nconst version = "10.34.10";';

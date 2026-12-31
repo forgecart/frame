@@ -28,12 +28,13 @@ pnpm dev
 
 `pnpm dev` starts both apps and says at which address each of them is.
 
-| Command       | What it does                                                                            |
-| ------------- | --------------------------------------------------------------------------------------- |
-| `pnpm dev`    | starts both apps; a change of a file shows at once                                      |
-| `pnpm check`  | everything a change has to pass: layout, lint, types, tests, and the pages in a browser |
-| `pnpm build`  | builds both apps; `pnpm start` in the folder of an app then starts its build            |
-| `pnpm format` | brings every file into the layout that `pnpm check` asks for                            |
+| Command         | What it does                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| `pnpm dev`      | starts both apps; a change of a file shows at once                                               |
+| `pnpm check`    | everything a change has to pass: layout, lint, types, tests, and the pages in a browser          |
+| `pnpm build`    | builds both apps; `pnpm start` in the folder of an app then starts its build                     |
+| `pnpm format`   | brings every file into the layout that `pnpm check` asks for                                     |
+| `pnpm pictures` | takes a picture of every part in every state; `--compare <folder>` puts them beside earlier ones |
 
 The browser tests run in the browser of one container image, so a page looks the same on every computer. The first run fetches that image, about 1 GB.
 
@@ -47,6 +48,8 @@ The browser tests run in the browser of one container image, so a page looks the
 | `packages/data`   | what the apps ask the ForgeCart engine for; only here and in `src/server` of an app is the engine called |
 
 A small part is an `atom`, a part made of atoms a `molecule`, a whole area of a page an `organism`. A part never uses one of a larger kind.
+
+**Every shared part on one page.** Start the dashboard with `FRAME_PARTS_SHEET=1 pnpm dev` and open `/parts`: it lists each part with its states, for example a button that is busy, and draws each of them alone. A part brings its states in a file `<name>.states.ts` beside it. `pnpm check` compares each one with its picture in `packages/ui/browser/pictures`; when you change a look on purpose, `pnpm pictures --keep` takes the new pictures, and they belong to your change.
 
 ## What it sends to others
 

@@ -39,6 +39,7 @@ interface ThemeState extends AppearanceState {
   /** The machine asks for the dark. */
   systemPrefersDark: boolean;
   setTheme(theme: string): void;
+  show(theme: string): void;
   setLayout(layout: ShellLayout): void;
   follow(event: Pick<StorageEvent, "key" | "newValue">): void;
 }
@@ -112,6 +113,8 @@ export function createThemeStore(
       ...defaultState,
       systemPrefersDark: false,
       setTheme: (theme) => choose({ theme }),
+      /** Draws the page in this theme and keeps nothing: the next page has the person's own again. */
+      show: (theme) => set({ theme }),
       setLayout: (layout) => choose({ layout }),
       /**
        * Another page of this browser took another appearance: this one looks like it, and keeps its layout.
@@ -172,6 +175,7 @@ export function useTheme() {
   return {
     ...lookOf(state),
     setTheme: state.setTheme,
+    show: state.show,
     setLayout: state.setLayout,
   };
 }
