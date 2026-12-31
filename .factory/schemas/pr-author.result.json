@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "factory-pr-author step result",
+  "description": "What the author of the pull request gives back: the title, the issues it closes, where its text lies and a summary. Everybody can read all of it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["output", "title", "closes", "bodyPath", "absorbed", "blockers"],
+  "properties": {
+    "output": {
+      "description": "pass: the pull request can be opened. fail: it cannot, and blockers says why.",
+      "type": "string",
+      "enum": ["pass", "fail"]
+    },
+    "title": {
+      "description": "The title of the pull request, as the brief's Render section gives it. null on fail.",
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 70,
+          "pattern": "^(feat|fix|refactor|perf|test|docs|chore)(\\([a-z0-9-]+\\))?: [^\\t\\n\\v\\f\\r    -     　﻿][^\\r\\n]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "closes": {
+      "description": "The brief's Task closes list, entry for entry. Empty on fail.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 40,
+        "pattern": "^forgecart/frame#[1-9][0-9]{0,6}$"
+      }
+    },
+    "bodyPath": {
+      "description": "The path of the text the factory wrote, from the root of the worktree. null on fail.",
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^\\.logs/factory/[A-Za-z0-9._-]{1,100}/[A-Za-z0-9._-]{1,100}/pr-body\\.md$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "summary": {
+      "description": "Two to five sentences on what the change does and why, which the factory puts into the text. null leaves the text as it is.",
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "absorbed": {
+      "description": "Always false: this step never merges the trunk into the branch.",
+      "type": "boolean",
+      "const": false
+    },
+    "blockers": {
+      "description": "What a person has to settle first. One of them makes the output fail.",
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/$defs/blocker"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "type": "object",
+        "required": ["output"],
+        "properties": {
+          "output": {
+            "const": "pass"
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "bodyPath": {
+            "type": "string"
+          },
+          "blockers": {
+            "type": "array",
+            "maxItems": 0
+          }
+        }
+      },
+      "else": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "null"
+          },
+          "bodyPath": {
+            "type": "null"
+          },
+          "summary": {
+            "type": "null"
+          },
+          "closes": {
+            "type": "array",
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "blocker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "summary", "evidence"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "spec-defect",
+            "scope",
+            "decision",
+            "environment",
+            "dependency",
+            "guard"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 300
+        },
+        "evidence": {
+          "description": "A line with its place, or a command with its output.",
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 400
+        }
+      }
+    }
+  }
+}

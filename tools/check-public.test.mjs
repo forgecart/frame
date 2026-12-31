@@ -98,10 +98,10 @@ test("reads the list that FRAME_PRIVATE_WORDS names", (t) => {
   execFileSync("git", ["init", "--quiet", repository]);
   writeFileSync(join(repository, "one.ts"), "const a = 1;\n// the Harbour\n");
   execFileSync("git", ["add", "one.ts"], { cwd: repository });
-  const run = (env) =>
+  const run = (env, ...files) =>
     spawnSync(
       process.execPath,
-      [join(import.meta.dirname, "check-public.mjs")],
+      [join(import.meta.dirname, "check-public.mjs"), ...files],
       { cwd: repository, encoding: "utf8", env: { ...process.env, ...env } },
     );
 
@@ -116,4 +116,13 @@ test("reads the list that FRAME_PRIVATE_WORDS names", (t) => {
     1,
   );
   assert.equal(run({ FRAME_PRIVATE_WORDS: undefined }).status, 0);
+
+  // Named files alone, tracked or not.
+  writeFileSync(join(repository, "title"), "feat: a page\nfor the harbour\n");
+  writeFileSync(join(repository, "two.ts"), "const b = 2;\n");
+  assert.equal(
+    run({ FRAME_PRIVATE_WORDS: list }, "two.ts", "title").stderr,
+    "This must not be in a public repository:\ntitle:2: a private word\n",
+  );
+  assert.equal(run({ FRAME_PRIVATE_WORDS: list }, "two.ts").status, 0);
 });

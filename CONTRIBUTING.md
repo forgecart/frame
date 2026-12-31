@@ -6,6 +6,8 @@ Frame is at its very beginning, so a lot will still move. Thank you for having a
 
 Say what you did, what you expected and what happened instead. Please never put a key, a password or the data of a real shop or customer into an issue, a change or a picture.
 
+The label `factory` means that one of us has read an issue and lets our own builder, a program, take it: it writes the change and opens a pull request, which a person reads and merges like every other. Without the label it takes no issue.
+
 ## Changes
 
 1. Open an issue first and say what you want to change, so that nobody works for nothing.

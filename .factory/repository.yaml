@@ -1,0 +1,35 @@
+# How our own builder works in this repository: the image it works in, the
+# workflow that takes an issue to a pull request, and the check a change has
+# to pass. It takes an issue only when one of us has given it the label
+# `factory`, and it merges nothing: a person does.
+
+# cpu and memory are for the machine that tries a new image. A step of a
+# workflow gets at least the floor. The gate below, with both builds and the
+# browser, needed 2 GiB and 75 seconds when it had to download everything.
+stack:
+  recipe: .factory/stack/
+  resources: { cpu: 4, memory: 6Gi }
+  sandbox: { floor: 6Gi, ceiling: 16Gi }
+
+workflows:
+  enabled: [feature, env-probe]
+  default: feature
+  requiredLabel: factory
+
+landing:
+  mode: none
+
+# What the run on GitHub does, and with the list of private words, which only
+# the image has. It ends with 1 for a fault of the change and with 3 when the
+# packages could not be fetched. The step `gate` of workflows/feature.json
+# has the same lines, and workflows/env-probe.json is made from these.
+gate:
+  - name: gate
+    run: |
+      export CI=true NEXT_TELEMETRY_DISABLED=1 FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt
+      said=$(pnpm install --frozen-lockfile --prefer-offline 2>&1) || {
+        printf '%s\n' "$said"
+        case $said in *LOCKFILE* | *JSON_PARSE*) exit 1 ;; *) exit 3 ;; esac
+      }
+      pnpm check && pnpm build || exit 1
+      echo 'gate: the checks and the build pass'

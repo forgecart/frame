@@ -1,0 +1,37 @@
+{
+  "name": "env-probe",
+  "version": 1,
+  "max_attempts": 1,
+  "entry": "gate",
+  "limits": {
+    "maxAttempts": 1,
+    "maxRunMinutes": 120
+  },
+  "steps": {
+    "gate": {
+      "kind": "command",
+      "phase": "verify",
+      "argv": [
+        "sh",
+        "-c",
+        "export CI=true NEXT_TELEMETRY_DISABLED=1 FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt\nsaid=$(pnpm install --frozen-lockfile --prefer-offline 2>&1) || {\n  printf '%s\\n' \"$said\"\n  case $said in *LOCKFILE* | *JSON_PARSE*) exit 1 ;; *) exit 3 ;; esac\n}\npnpm check && pnpm build || exit 1\necho 'gate: the checks and the build pass'\n"
+      ],
+      "cwd": ".",
+      "env": {},
+      "fence": {
+        "memoryMax": "infinity",
+        "swapMax": "0",
+        "cpuWeight": 100,
+        "timeoutSec": 1800
+      },
+      "verdict": {
+        "exitCodes": [0],
+        "artifacts": []
+      },
+      "capture": [],
+      "on_pass": "done",
+      "on_fail": "fail",
+      "on_error": "blocker"
+    }
+  }
+}

@@ -1,0 +1,54 @@
+#!/bin/sh
+# What a new image has to show before a builder works in it. It runs as user
+# 1000 and without network, and ends with 1 at the first thing that is
+# missing.
+set -eu
+
+# no WHAT: say what is missing, and end.
+no() {
+  echo "probe: $1" >&2
+  exit 1
+}
+
+# want NAME GOT WANT: GOT has to be WANT.
+want() {
+  [ "$2" = "$3" ] || no "$1: $2 in the place of $3"
+  echo "probe: $1 $2"
+}
+
+# file PATH: a file with something in it, which this user reads and cannot
+# change.
+file() {
+  [ -s "$1" ] && [ -r "$1" ] || no "$1 is missing or empty"
+  [ ! -w "$1" ] || no "$1 can be changed"
+}
+
+want user "$(id -u)" 1000
+want node "$(node --version)" v24.24.0
+want pnpm "$(pnpm --version)" 10.34.10
+git --version
+
+# The browser of the tests, started once on a page of its own.
+want browsers "${PLAYWRIGHT_BROWSERS_PATH:-}" /ms-playwright
+browser=$(echo /ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell)
+[ -x "$browser" ] || no "no Chromium in $PLAYWRIGHT_BROWSERS_PATH"
+"$browser" --version
+home=$(mktemp -d)
+trap 'rm -rf "$home"' EXIT
+page=$(HOME=$home "$browser" --no-sandbox --dump-dom 'data:text/html,<p>drawn</p>' 2>"$home/said") || no "Chromium does not start: $(tail -n 1 "$home/said")"
+case $page in
+  *'<p>drawn</p>'*) echo "probe: Chromium draws a page" ;;
+  *) no "Chromium drew something else" ;;
+esac
+
+# What a builder reads beside the repository: today's source with the commit
+# it is from, the plan with its tasks, and the list of private words.
+reference=/usr/lib/frame-reference
+file "$reference/today/COMMIT"
+file "$reference/private-words.txt"
+tasks=$(find "$reference/plan" -path '*/tasks/*.json' | wc -l)
+[ "$tasks" -gt 0 ] || no "no task in $reference/plan"
+for task in $(find "$reference/plan" -path '*/tasks/*.json' | head -n 1); do
+  file "$task"
+done
+echo "probe: the reference holds $tasks tasks"

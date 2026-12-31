@@ -8,6 +8,7 @@ test-results/
 /pictures/
 next-env.d.ts
 *.log
+.logs/
 *.tsbuildinfo
 
 # Settings and keys of one machine never belong in the repository.
