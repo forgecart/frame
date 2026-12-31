@@ -101,13 +101,31 @@ function trackedFiles() {
     .filter(Boolean);
 }
 
+/**
+ * What can be read in a file. The pixels of a PNG are packed, and among so many bytes chance writes any word:
+ * they are left out, and what else stands in the picture, such as a remark of the program that made it, is read.
+ */
+export function textOf(file) {
+  if (file.toString("latin1", 0, 8) !== "\x89PNG\r\n\x1a\n")
+    return file.toString("utf8");
+  let text = "";
+  for (let start = 8; start < file.length;) {
+    // The length of what a piece holds, the kind of the piece, what it holds and four bytes to check it.
+    const end = start + file.readUInt32BE(start) + 12;
+    if (file.toString("latin1", start + 4, start + 8) !== "IDAT")
+      text += `${file.toString("utf8", start + 4, end)}\n`;
+    start = end;
+  }
+  return text;
+}
+
 function main() {
   const list = process.env.FRAME_PRIVATE_WORDS;
   const words = list === undefined ? [] : wordsOf(readFileSync(list, "utf8"));
   const named = process.argv.slice(2);
   const paths = named.length > 0 ? named : trackedFiles();
   const faults = paths.flatMap((path) =>
-    faultsOf(path, readFileSync(path, "utf8"), words),
+    faultsOf(path, textOf(readFileSync(path)), words),
   );
   if (faults.length > 0) {
     console.error(
