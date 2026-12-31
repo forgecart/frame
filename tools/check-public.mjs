@@ -3,8 +3,10 @@
 // What is private and has no form of its own, such as a name, stands in a list that is not in the repository:
 // each line is a regular expression, and a line that begins with # is a remark.
 //
-//   node tools/check-public.mjs
-//   FRAME_PRIVATE_WORDS=<file> node tools/check-public.mjs
+//   node tools/check-public.mjs [file ...]
+//   FRAME_PRIVATE_WORDS=<file> node tools/check-public.mjs [file ...]
+//
+// With files it looks through those alone: one that git does not track yet, or a text that is about to go out.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -93,12 +95,17 @@ export function faultsOf(path, text, words = []) {
   return faults;
 }
 
+function trackedFiles() {
+  return execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
+    .split("\0")
+    .filter(Boolean);
+}
+
 function main() {
   const list = process.env.FRAME_PRIVATE_WORDS;
   const words = list === undefined ? [] : wordsOf(readFileSync(list, "utf8"));
-  const paths = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
-    .split("\0")
-    .filter(Boolean);
+  const named = process.argv.slice(2);
+  const paths = named.length > 0 ? named : trackedFiles();
   const faults = paths.flatMap((path) =>
     faultsOf(path, readFileSync(path, "utf8"), words),
   );

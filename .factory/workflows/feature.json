@@ -1,0 +1,193 @@
+{
+  "name": "feature",
+  "version": 1,
+  "max_attempts": 2,
+  "entry": "implement",
+  "description": "One issue to one open pull request. The implementer makes the change; the commit step looks for private words and commits it; the gate does what the run on GitHub does; the author of the pull request gives title and summary; one more look for private words; then the branch is pushed and the pull request opened. A person merges it.",
+  "limits": {
+    "maxAttempts": 3,
+    "maxRunMinutes": 600
+  },
+  "steps": {
+    "implement": {
+      "kind": "agent",
+      "phase": "implement",
+      "description": "The change the issue orders, parked with HEAD unmoved. It comes back with the tail of the step that said no: the scope, the commit or the gate.",
+      "role": "factory-implementer",
+      "resultSchemaRef": "schemas/implementer.result.json",
+      "inputs": {
+        "previousAttempt": "scope: {{run.steps.scope.verdict?}} {{run.steps.scope.tail?}} | commit: {{run.steps.commit.verdict?}} {{run.steps.commit.tail?}} | gate: {{run.steps.gate.verdict?}} {{run.steps.gate.tail?}}",
+        "acceptance": "{{task.acceptance}}",
+        "scope": "{{task.scope}}",
+        "skills": "{{task.skills}}",
+        "allowedChecks": "[{\"template\": \"CI=true pnpm install --frozen-lockfile --prefer-offline\", \"greenPattern\": \"^Done in \"}, {\"template\": \"CI=true pnpm install --no-frozen-lockfile --prefer-offline\", \"greenPattern\": \"^Done in \"}, {\"template\": \"pnpm exec prettier --write <path...>\", \"greenPattern\": \" \\\\d+ms\"}, {\"template\": \"FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt node tools/check-public.mjs <path...>\", \"greenPattern\": \"nothing in them that must stay private\"}, {\"template\": \"node --test <path...>\", \"greenPattern\": \"fail 0$\"}, {\"template\": \"pnpm run types\", \"greenPattern\": \"Successfully ran target \\\\S*types\"}, {\"template\": \"pnpm run lint\", \"greenPattern\": \"Successfully ran target \\\\S*lint\"}, {\"template\": \"pnpm run browser\", \"greenPattern\": \" passed \\\\(\"}, {\"template\": \"FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt pnpm check\", \"greenPattern\": \" passed \\\\(\"}, {\"template\": \"pnpm build\", \"greenPattern\": \"Successfully ran target \\\\S*build\"}]"
+      },
+      "brief": "FACTORY STEP {{step.key}} · run {{run.id}} · role factory-implementer\ntask {{task.id}} ({{task.gh?}}): {{task.title}}\nbranch {{task.branch?}} · L = {{step.logs}}\nYour role file is the law and this brief is the order. Do only the DELIVERABLE; return only the StructuredOutput your schema defines.\nprevious attempt: {{inputs.previousAttempt}}\n\nDELIVERABLE: the change the issue below orders, with its tests, parked as your role file says. An issue with a line `Task: <slug>` is short on purpose: the whole task stands in the image, below /usr/lib/frame-reference, and your role file says how to find and read it. This repository is public: nothing you read there and nothing that names it goes into a file, a commit or your answer, but the code itself, translated.\nTHE NEXT STEPS: the scope check; the commit of your park, which first looks for private words in its files and its message; then the gate, which does what the run on GitHub does (pnpm install, pnpm check, pnpm build). Each sends its tail back to you when it says no. Then the pull request is opened, and a person merges it.\nissue: {{inputs.acceptance}}\nscope: {{inputs.scope}} · skills: {{inputs.skills}}\nallowed checks: {{inputs.allowedChecks}}",
+      "timeoutSec": 14400,
+      "on_pass": "scope",
+      "on_fail": "blocker",
+      "on_error": "implement"
+    },
+    "scope": {
+      "kind": "control",
+      "phase": "verify",
+      "description": "Every path the branch changed lies in the scope of the task; a task without one is not checked.",
+      "verb": "scope-check",
+      "inputs": {
+        "writes": "[]",
+        "defaultBranch": "main"
+      },
+      "timeoutSec": 120,
+      "on_pass": "commit",
+      "on_fail": "implement",
+      "on_error": "blocker"
+    },
+    "commit": {
+      "kind": "command",
+      "phase": "push",
+      "description": "The commit of the park, under its message. Before anything is staged, the check of the trunk looks through the message and the changed files for private words: everybody can read every commit of the branch, also one that a later commit corrects. A park that holds one goes back to the implementer.",
+      "argv": [
+        "sh",
+        "-c",
+        "set -eu\npark=$1\nif test -n \"$park\" && test \"$park\" != null && test -z \"$(git status --porcelain)\" && git for-each-ref --points-at HEAD --format='%(refname:lstrip=1)' | grep -q '^wip/' && test \"$(git log -1 --format='%(trailers:key=Factory-Run,valueonly)' HEAD)\" = \"$2\" && test -z \"$(git log -1 --format='%(trailers:key=Factory-Step,valueonly)' HEAD)\" && test -z \"$(git rev-parse -q --verify 'HEAD^2')\"; then\n  git reset -q --soft 'HEAD^'\n  echo \"commit: HEAD $(git rev-parse --short=12 ORIG_HEAD) is the park inserted for this run: its change is committed under the park's message\"\nfi\nif test -z \"$park\" || test \"$park\" = null; then\n  dirty=$(git status --porcelain)\n  if test -n \"$dirty\"; then\n    echo \"refused: no park in this run and the tree is not the content of HEAD $(git rev-parse HEAD):\"\n    printf '%s\\n' \"$dirty\"\n    exit 1\n  fi\n  echo \"nothing to commit: no park in this run, HEAD $(git rev-parse HEAD) is the branch\"\n  exit 0\nfi\nif git diff --quiet HEAD \"$park\"; then\n  head=$(git rev-parse HEAD)\n  dirty=$(git status --porcelain)\n  if test -n \"$dirty\"; then\n    echo \"refused: HEAD $head already carries the park $park and the tree is not the content of HEAD:\"\n    printf '%s\\n' \"$dirty\"\n    exit 1\n  fi\n  printf 'already committed: %.12s %s\\n' \"$head\" \"$(git log -1 --format=%s \"$head\")\"\n  exit 0\nfi\nif test \"$(git rev-parse HEAD)\" != \"$(git rev-parse \"$park^\")\"; then\n  if git merge-base --is-ancestor \"$park^\" HEAD && test -z \"$(git status --porcelain --untracked-files=no)\"; then\n    echo \"already committed: HEAD $(git rev-parse --short HEAD) descends from the park's parent $(git rev-parse --short \"$park^\") with a clean tree\"\n    exit 0\n  fi\n  echo \"refused: HEAD $(git rev-parse HEAD) is neither the park's parent $(git rev-parse \"$park^\") nor a clean descendant of it\"\n  exit 1\nfi\ndelta() { git diff --name-only --no-renames -z HEAD \"$park\"; }\nown=$(mktemp -d)\ntrap 'rm -rf \"$own\"' EXIT\nexport FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt\ntest -s \"$FRAME_PRIVATE_WORDS\" || exit 3\ngit show origin/main:tools/check-public.mjs >\"$own/check-public.mjs\" || exit 3\ngit log -1 --format=%B \"$park\" >\"$own/message-of-the-commit\"\ngit diff --name-only --no-renames --diff-filter=d -z HEAD \"$park\" | xargs -0 node \"$own/check-public.mjs\" \"$own/message-of-the-commit\" || exit 1\ndelta | xargs -0 -r git --literal-pathspecs ls-files -z -c -- | xargs -0 -r git --literal-pathspecs add -u --\ndelta | xargs -0 -r git --literal-pathspecs ls-files -z -o --exclude-standard -- | xargs -0 -r git --literal-pathspecs add --\nignored=$(delta | xargs -0 -r git -c core.quotePath=false --literal-pathspecs ls-files -o -i --exclude-standard --)\noff=$({ git -c core.quotePath=false diff --cached --name-only --no-renames \"$park\"; git -c core.quotePath=false diff --name-only --no-renames; } | { if test -n \"$ignored\"; then grep -vxF -e \"$ignored\" || :; else cat; fi; })\nif test -n \"$off\"; then\n  echo \"refused: the tree differs from the park $park:\"\n  printf '%s\\n' \"$off\"\n  exit 1\nfi\ngit -c core.hooksPath=/dev/null commit -q -C \"$park\" --trailer \"Factory-Run: $2\" --trailer \"Factory-Step: commit\"\nif test -n \"$ignored\"; then\n  printf 'commit: %s untracked file(s) under ignored path(s) left unstaged: %s\\n' \"$(printf '%s\\n' \"$ignored\" | wc -l | tr -d ' ')\" \"$(printf '%s' \"$ignored\" | tr '\\n' ' ')\"\nfi\necho \"committed: $(git rev-parse --short=12 HEAD) over $(git rev-parse --short=12 HEAD^)\"\n",
+        "fc-commit",
+        "{{run.steps.implement.result.commit.sha?}}",
+        "{{run.id}}"
+      ],
+      "cwd": ".",
+      "env": {
+        "GIT_AUTHOR_NAME": "factory",
+        "GIT_AUTHOR_EMAIL": "factory@frame.example",
+        "GIT_COMMITTER_NAME": "factory",
+        "GIT_COMMITTER_EMAIL": "factory@frame.example"
+      },
+      "fence": {
+        "memoryMax": "2G",
+        "swapMax": "0",
+        "cpuWeight": 100,
+        "timeoutSec": 300
+      },
+      "verdict": {
+        "exitCodes": {
+          "pass": [0],
+          "fail": [1]
+        },
+        "artifacts": []
+      },
+      "capture": [],
+      "on_pass": "gate",
+      "on_fail": "implement",
+      "on_error": "blocker"
+    },
+    "gate": {
+      "kind": "command",
+      "phase": "verify",
+      "description": "The gate of repository.yaml over the committed branch. 1 goes back to the implementer; every other code is no word about the change, and the gate runs again.",
+      "argv": [
+        "sh",
+        "-c",
+        "export CI=true NEXT_TELEMETRY_DISABLED=1 FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt\nsaid=$(pnpm install --frozen-lockfile --prefer-offline 2>&1) || {\n  printf '%s\\n' \"$said\"\n  case $said in *LOCKFILE* | *JSON_PARSE*) exit 1 ;; *) exit 3 ;; esac\n}\npnpm check && pnpm build || exit 1\necho 'gate: the checks and the build pass'\n"
+      ],
+      "cwd": ".",
+      "env": {},
+      "fence": {
+        "memoryMax": "infinity",
+        "swapMax": "0",
+        "cpuWeight": 100,
+        "timeoutSec": 1800
+      },
+      "verdict": {
+        "exitCodes": {
+          "pass": [0],
+          "fail": [1]
+        },
+        "artifacts": []
+      },
+      "capture": [],
+      "on_pass": "pr-author",
+      "on_fail": "implement",
+      "on_error": "gate"
+    },
+    "pr-author": {
+      "kind": "agent",
+      "phase": "push",
+      "description": "Gives the title and a summary for the text of the pull request, which the factory wrote before the call. It holds no key and changes no file.",
+      "role": "factory-pr-author",
+      "resultSchemaRef": "schemas/pr-author.result.json",
+      "inputs": {
+        "previousAttempt": "words: {{run.steps.words.verdict?}} {{run.steps.words.tail?}}",
+        "issue": "{{task.gh?}}",
+        "partOf": "{{task.epic?}}",
+        "ledger": "{{run.ledger}}",
+        "evidence": "{{run.url}}",
+        "mainTip": "{{step.mainTip}}",
+        "watchState": "{{task.inputs.landing?}}"
+      },
+      "brief": "FACTORY STEP {{step.key}} · run {{run.id}} · role factory-pr-author\ntask {{task.id}} ({{task.gh?}}): {{task.title}}\nbranch {{task.branch?}} · L = {{step.logs}}\nYour role file is the law and this brief is the order. Do only the DELIVERABLE; return only the StructuredOutput your schema defines.\nprevious attempt: {{inputs.previousAttempt}}\n\nDELIVERABLE: the title and the closing references that stand beside the text of the pull request at L/pr-body.md, returned as they are, the path of that text, and your summary of the change. Everybody can read all of it: no private word (your role file says what that is). You write no file. The next step looks for private words in the title, the text and the commits; then the pull request is opened, and a person merges it.\nmain tip: {{inputs.mainTip}} · watch state: {{inputs.watchState}} · issue: {{inputs.issue}} · part of: {{inputs.partOf}}\nledger rows:\n{{inputs.ledger}}\nevidence:\n{{inputs.evidence}}",
+      "timeoutSec": 1800,
+      "prefix": "slice",
+      "render": "pr-body",
+      "allowedTools": ["Bash", "Read", "StructuredOutput"],
+      "on_pass": "words",
+      "on_fail": "blocker",
+      "on_error": "pr-author"
+    },
+    "words": {
+      "kind": "command",
+      "phase": "push",
+      "description": "The last look before anything is public: the check of the trunk over the title and the text of the pull request, and over every commit of the branch with its message and its lines. A private word in the title or the text goes back to the author of the pull request; one in a commit ends the run on a blocker with nothing pushed, as does a missing list.",
+      "argv": [
+        "sh",
+        "-c",
+        "set -eu\ntitle=$1 body=$2\nexport FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt\ntest -s \"$FRAME_PRIVATE_WORDS\" && test -s \"$body\" || exit 3\nown=$(mktemp -d)\ntrap 'rm -rf \"$own\"' EXIT\ngit show origin/main:tools/check-public.mjs >\"$own/check-public.mjs\" || exit 3\ngit log -p --format=%B origin/main..HEAD >\"$own/commits\" || exit 3\nprintf '%s\\n' \"$title\" >\"$own/title\"\ncp \"$body\" \"$own/text\"\ncd \"$own\"\nnode check-public.mjs commits || exit 3\nnode check-public.mjs title text || exit 1\necho 'words: nothing private in the title, the text and the commits'\n",
+        "fc-words",
+        "{{run.steps.pr-author.result.title}}",
+        "{{run.steps.pr-author.result.bodyPath}}"
+      ],
+      "cwd": ".",
+      "env": {},
+      "fence": {
+        "memoryMax": "2G",
+        "swapMax": "0",
+        "cpuWeight": 100,
+        "timeoutSec": 300
+      },
+      "verdict": {
+        "exitCodes": {
+          "pass": [0],
+          "fail": [1]
+        },
+        "artifacts": []
+      },
+      "capture": [],
+      "on_pass": "push",
+      "on_fail": "pr-author",
+      "on_error": "blocker"
+    },
+    "push": {
+      "kind": "gateway",
+      "phase": "push",
+      "description": "Pushes HEAD to the branch of the task.",
+      "verb": "push",
+      "timeoutSec": 3600,
+      "on_pass": "pr-open",
+      "on_fail": "blocker",
+      "on_error": "push"
+    },
+    "pr-open": {
+      "kind": "gateway",
+      "phase": "pr",
+      "description": "Opens the pull request of the task, or edits its title and text. The run ends here: a person merges.",
+      "verb": "pr-open",
+      "inputs": {
+        "title": "{{run.steps.pr-author.result.title}}",
+        "bodyPath": "{{run.steps.pr-author.result.bodyPath}}",
+        "closes": "{{run.steps.pr-author.result.closes}}"
+      },
+      "timeoutSec": 600,
+      "on_pass": "done",
+      "on_fail": "blocker",
+      "on_error": "pr-open"
+    }
+  }
+}
