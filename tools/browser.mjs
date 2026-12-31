@@ -42,8 +42,12 @@ function giveUp(why) {
   process.exit(1);
 }
 
-/** Starts the image and gives the address of its browser. The container goes when this program ends, however it ends. */
-async function startBrowser() {
+/**
+ * The address of the browser in the image, which is started for it. Inside the image there is none: the browser is at hand.
+ * The container goes when this program ends, however it ends.
+ */
+export async function browserAddress() {
+  if (process.env.PLAYWRIGHT_BROWSERS_PATH === "/ms-playwright") return;
   const name = `frame-browser-${randomUUID()}`;
   process.once("exit", () => {
     spawnSync("docker", ["rm", "--force", name], { stdio: "ignore" });
@@ -90,6 +94,5 @@ async function startBrowser() {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const inside = process.env.PLAYWRIGHT_BROWSERS_PATH === "/ms-playwright";
-  process.exit(await runTests(inside ? undefined : await startBrowser()));
+  process.exit(await runTests(await browserAddress()));
 }

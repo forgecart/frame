@@ -1,22 +1,23 @@
 import { defineConfig } from "@playwright/test";
 
-/** Starts the build of an app on a free port of this computer and keeps the port in `<APP>_PORT`. */
-function serverOf(app: string) {
+/** Starts the build of an app on a free port of this computer, with `words` in its environment, and keeps the port in `<APP>_PORT`. */
+function serverOf(app: string, words: Record<string, string> = {}) {
   return {
     command: "pnpm run start --hostname 127.0.0.1 --port 0",
     cwd: `apps/${app}`,
+    env: words,
     wait: {
       stdout: new RegExp(`Local: +http://127\\.0\\.0\\.1:(?<${app}_port>\\d+)`),
     },
   };
 }
 
-/** The tests of an app, on the build that was started for it. */
-function testsOf(app: string) {
+/** The tests of an app or a package, on the build of an app that was started for them. */
+function testsOf(folder: string, app: string) {
   const port = process.env[`${app.toUpperCase()}_PORT`];
   return {
-    name: app,
-    testDir: `apps/${app}/browser`,
+    name: folder,
+    testDir: `${folder}/browser`,
     use: { baseURL: `http://127.0.0.1:${port}` },
   };
 }
@@ -34,6 +35,14 @@ export default defineConfig({
       connectOptions: { wsEndpoint: browser, exposeNetwork: "<loopback>" },
     }),
   },
-  webServer: [serverOf("dashboard"), serverOf("storefront")],
-  projects: [testsOf("dashboard"), testsOf("storefront")],
+  webServer: [
+    // With the sheet of the parts, on which packages/ui is tested.
+    serverOf("dashboard", { FRAME_PARTS_SHEET: "1" }),
+    serverOf("storefront"),
+  ],
+  projects: [
+    testsOf("apps/dashboard", "dashboard"),
+    testsOf("apps/storefront", "storefront"),
+    testsOf("packages/ui", "dashboard"),
+  ],
 });

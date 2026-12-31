@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
+  "type": "module",
   "packageManager": "pnpm@10.34.10",
   "engines": {
     "node": ">=24"
@@ -17,14 +18,18 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "nx run-many --targets=lint && oxlint --deny-warnings tools playwright.config.ts",
+    "pictures": "nx run-many --targets=build --projects=@frame/dashboard && node tools/pictures.ts",
     "test": "nx run-many --targets=test && node --test \"tools/**/*.test.{mjs,ts}\"",
     "types": "nx run-many --targets=types && tsc"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
+    "@types/pngjs": "6.0.5",
     "nx": "24.2.1",
     "oxlint": "1.99.0",
+    "pixelmatch": "8.0.0",
+    "pngjs": "7.0.0",
     "prettier": "3.10.3",
     "typescript": "6.0.3"
   }
