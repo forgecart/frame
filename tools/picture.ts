@@ -38,12 +38,14 @@ async function statesOf(
     throw new Error(
       "There is no sheet: the server has to be started with FRAME_PARTS_SHEET=1.",
     );
-  const states = await page.getByRole("link").evaluateAll((links) =>
-    links.map((link) => ({
-      state: (link.getAttribute("href") ?? "").slice("/parts/".length),
-      wholePage: link.hasAttribute("data-whole-page"),
-    })),
-  );
+  const states = await page
+    .locator("a:not([data-no-picture])")
+    .evaluateAll((links) =>
+      links.map((link) => ({
+        state: (link.getAttribute("href") ?? "").slice("/parts/".length),
+        wholePage: link.hasAttribute("data-whole-page"),
+      })),
+    );
   await page.close();
 
   const unknown = parts.filter(
@@ -99,12 +101,17 @@ export async function takePictures(
         }
       });
       // A page painted in several steps has now and then a pixel of a slightly other shade: it goes and is painted at once.
-      await page.evaluate(() => {
+      const focused = await page.evaluateHandle(() => {
+        const { activeElement } = document;
         document.documentElement.style.display = "none";
+        return activeElement;
       });
       await page.screenshot();
-      await page.evaluate(() => {
+      await focused.evaluate((element) => {
         document.documentElement.style.display = "";
+        // What is out of sight loses the keyboard, and with it the ring that shows it.
+        if (element instanceof HTMLElement)
+          element.focus({ preventScroll: true });
       });
       taken.set(
         [...state.split("/"), look, size].join("--"),

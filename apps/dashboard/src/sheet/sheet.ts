@@ -25,14 +25,18 @@ export function PartList() {
     "ul",
     null,
     [...sheet].flatMap(([part, states]) =>
-      states.map(({ name, wholePage }) => {
+      states.map(({ name, wholePage, noPicture }) => {
         const address = `/parts/${part}/${name}`;
         return createElement(
           "li",
           { key: address },
           createElement(
             "a",
-            { href: address, "data-whole-page": wholePage },
+            {
+              href: address,
+              "data-whole-page": wholePage,
+              "data-no-picture": noPicture,
+            },
             `${part} ${name}`,
           ),
         );
