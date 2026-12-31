@@ -6,10 +6,15 @@
 # cpu and memory are for the machine that tries a new image. A step of a
 # workflow gets at least the floor. The gate below, with both builds and the
 # browser, needed 2 GiB and 75 seconds when it had to download everything.
+#
+# seeds: the packages of pnpm-lock.yaml are fetched once for each state of that
+# file, and every run starts with them in node_modules, because a builder may
+# not install anything itself.
 stack:
   recipe: .factory/stack/
   resources: { cpu: 4, memory: 6Gi }
   sandbox: { floor: 6Gi, ceiling: 16Gi }
+  seeds: [pnpm]
 
 workflows:
   enabled: [feature, env-probe]
