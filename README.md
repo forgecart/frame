@@ -9,12 +9,50 @@ Take it, change it and run your own version. The ForgeCart command line will mak
 
 ## Where it stands
 
-**There is nothing to run yet.** Frame is built in the open from its first day, step by step.
+**Both apps start, and there is nothing in them yet:** each has one plain page. Frame is built in the open from its first day, step by step.
 
 Until the first stable release:
 
 - Folders, names and the calls to the ForgeCart engine can change at any time.
 - The engine is not open to callers from outside, so a copy cannot be connected to it yet.
+
+## Starting it
+
+You need [Node](https://nodejs.org) 24 and, for the browser tests, [Docker](https://docs.docker.com/get-started/get-docker/).
+
+```sh
+corepack enable
+pnpm install
+pnpm dev
+```
+
+`pnpm dev` starts both apps and says at which address each of them is.
+
+| Command       | What it does                                                                            |
+| ------------- | --------------------------------------------------------------------------------------- |
+| `pnpm dev`    | starts both apps; a change of a file shows at once                                      |
+| `pnpm check`  | everything a change has to pass: layout, lint, types, tests, and the pages in a browser |
+| `pnpm build`  | builds both apps; `pnpm start` in the folder of an app then starts its build            |
+| `pnpm format` | brings every file into the layout that `pnpm check` asks for                            |
+
+The browser tests run in the browser of one container image, so a page looks the same on every computer. The first run fetches that image, about 1 GB.
+
+## What stands where
+
+| Folder            | What                                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------------- |
+| `apps/storefront` | the storefront; it cannot use a file of the dashboard                                                    |
+| `apps/dashboard`  | the dashboard; [`src/custom`](apps/dashboard/src/custom/README.md) is the place for pages of your own    |
+| `packages/ui`     | the parts of a page that both apps can use                                                               |
+| `packages/data`   | what the apps ask the ForgeCart engine for; only here and in `src/server` of an app is the engine called |
+
+A small part is an `atom`, a part made of atoms a `molecule`, a whole area of a page an `organism`. A part never uses one of a larger kind.
+
+## What it sends to others
+
+- **To ForgeCart:** nothing.
+- **To the makers of [Nx](https://nx.dev),** which runs the tasks of this repository: nothing. Three settings in `nx.json` see to it: it does not count what you do, it cannot be connected to its cloud, and the background process that fetches its newest version does not start. You can also do without Nx: `pnpm build` in the folder of an app builds that app alone.
+- **To the makers of [Next.js](https://nextjs.org/telemetry):** `pnpm dev` and `pnpm build` tell them how Next.js is used, without your name. That is how Next.js comes. `NEXT_TELEMETRY_DISABLED=1` in your environment turns it off.
 
 ## What you may do with it
 

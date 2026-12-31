@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
-import { faultsOf } from "./check-public.mjs";
+import { faultsOf, wordsOf } from "./check-public.mjs";
 
 // Each example is put together here, so that this file does not hold the form it speaks of.
 const long = "a1B2c3D4e5".repeat(4);
@@ -41,4 +45,59 @@ test("lets ordinary code and words pass", () => {
   const text =
     'import { Button } from "@forgecart/ui";\nfetch("https://example.com:8443/a@b");\nconst version = "10.34.10";';
   assert.deepEqual(faultsOf("apps/one.ts", text), []);
+});
+
+test("finds a private word of the list in a file and in its name, and never repeats it", () => {
+  const words = wordsOf("# our names\n\nblue-?harbour\nnumber \\d+\n");
+  assert.deepEqual(
+    faultsOf(
+      "apps/BlueHarbour/one.ts",
+      "// made for blue-harbour\nconst a = 1;\n// see number 12",
+      words,
+    ),
+    [
+      "apps/…/one.ts: a private word in its name",
+      "apps/…/one.ts:1: a private word",
+      "apps/…/one.ts:3: a private word",
+    ],
+  );
+  assert.deepEqual(faultsOf("apps/one.ts", "// a harbour, number", words), []);
+});
+
+test("refuses a list of private words that would find nothing", () => {
+  assert.throws(() => wordsOf("# only a remark\n"), {
+    message: "The list of private words is empty.",
+  });
+  assert.throws(() => wordsOf("harbour\n(blue"), {
+    message: "Line 2 of the list of private words is no regular expression.",
+  });
+});
+
+test("reads the list that FRAME_PRIVATE_WORDS names", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "frame-public-"));
+  t.after(() => rmSync(folder, { recursive: true }));
+  const list = join(folder, "words.txt");
+  writeFileSync(list, "harbour\n");
+  const repository = join(folder, "repository");
+  execFileSync("git", ["init", "--quiet", repository]);
+  writeFileSync(join(repository, "one.ts"), "const a = 1;\n// the Harbour\n");
+  execFileSync("git", ["add", "one.ts"], { cwd: repository });
+  const run = (env) =>
+    spawnSync(
+      process.execPath,
+      [join(import.meta.dirname, "check-public.mjs")],
+      { cwd: repository, encoding: "utf8", env: { ...process.env, ...env } },
+    );
+
+  const found = run({ FRAME_PRIVATE_WORDS: list });
+  assert.equal(
+    found.stderr,
+    "This must not be in a public repository:\none.ts:2: a private word\n",
+  );
+  assert.equal(found.status, 1);
+  assert.equal(
+    run({ FRAME_PRIVATE_WORDS: join(folder, "none.txt") }).status,
+    1,
+  );
+  assert.equal(run({ FRAME_PRIVATE_WORDS: undefined }).status, 0);
 });

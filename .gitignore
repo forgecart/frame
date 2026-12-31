@@ -1,7 +1,11 @@
 node_modules/
+.pnpm-store/
 dist/
 .next/
+.nx/
 coverage/
+test-results/
+next-env.d.ts
 *.log
 *.tsbuildinfo
 

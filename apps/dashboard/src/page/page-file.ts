@@ -1,0 +1,34 @@
+import type { ComponentType } from "react";
+
+/** Where a page stands in the menu. */
+export interface PageMenu {
+  /** The heading above the row; empty for the first section. */
+  readonly section: string;
+  readonly label: string;
+  /** The name of the icon, for example `lucide--house`. */
+  readonly icon: string;
+  /** The rows of a section stand in the order of this number. */
+  readonly place: number;
+  /** The address of the row under which this one stands, for a group. */
+  readonly below?: string;
+}
+
+/** What a page says of itself: `export const page: PageFile` in the `page.ts` beside its component. */
+export interface PageFile {
+  /** The path, with `:name` for a part that changes: `/dashboard/orders/:id`. */
+  readonly address: string;
+  /** What the page is called while it has no heading of its own. */
+  readonly title: string;
+  /** Its row in the menu; a page without one is opened from another page. */
+  readonly menu?: PageMenu;
+  /** One word for all pages that share one set of data. */
+  readonly family?: string;
+  /** The right without which the page is not offered. */
+  readonly needs?: string;
+  /** Fetches the component, once the page is opened. */
+  readonly load: () => Promise<ComponentType>;
+  /** The page has pages of its own, as the settings do; they name this word in `under`. */
+  readonly panes?: string;
+  /** The word in `panes` of the page that this one stands in. */
+  readonly under?: string;
+}

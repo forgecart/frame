@@ -1,0 +1,118 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error"
+  },
+  "env": {
+    "browser": true,
+    "node": true
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error"
+  },
+  "overrides": [
+    {
+      "files": ["apps/*/src/**", "packages/*/src/**"],
+      "rules": {
+        "max-lines": [
+          "error",
+          {
+            "max": 600,
+            "skipBlankLines": true,
+            "skipComments": true
+          }
+        ],
+        "no-restricted-globals": [
+          "error",
+          "fetch",
+          "XMLHttpRequest",
+          "EventSource",
+          "WebSocket"
+        ],
+        "no-restricted-properties": [
+          "error",
+          {
+            "object": "window",
+            "property": "fetch"
+          },
+          {
+            "object": "globalThis",
+            "property": "fetch"
+          }
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@forgecart/sdk", "@forgecart/sdk/*"],
+                "message": "Only packages/data and the server folder of an app call the engine."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/src/molecule/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@forgecart/sdk", "@forgecart/sdk/*"],
+                "message": "Only packages/data and the server folder of an app call the engine."
+              },
+              {
+                "group": ["**/organism/**"],
+                "message": "A molecule uses no organism."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/src/atom/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@forgecart/sdk", "@forgecart/sdk/*"],
+                "message": "Only packages/data and the server folder of an app call the engine."
+              },
+              {
+                "group": ["**/molecule/**", "**/organism/**"],
+                "message": "An atom uses no molecule and no organism."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "packages/data/src/**",
+        "apps/*/src/server/**",
+        "apps/dashboard/src/custom/**",
+        "**/*.test.ts"
+      ],
+      "rules": {
+        "no-restricted-globals": "off",
+        "no-restricted-properties": "off",
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": ["apps/dashboard/src/custom/**", "**/*.test.ts"],
+      "rules": {
+        "max-lines": "off"
+      }
+    }
+  ]
+}

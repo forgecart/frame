@@ -14,7 +14,7 @@ Say what you did, what you expected and what happened instead. Please never put 
    ```sh
    corepack enable
    pnpm install
-   pnpm test
+   pnpm check
    ```
 
 3. One of us reads every change before it is merged.
