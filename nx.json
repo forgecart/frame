@@ -1,0 +1,46 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "analytics": false,
+  "neverConnectToCloud": true,
+  "useDaemonProcess": false,
+  "cacheDirectory": ".nx/cache",
+  "tui": {
+    "enabled": false
+  },
+  "pluginsConfig": {
+    "@nx/js": {
+      "analyzeSourceFiles": true
+    }
+  },
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "shared"],
+    "shared": [
+      "{workspaceRoot}/.node-version",
+      "{workspaceRoot}/.oxlintrc.json",
+      "{workspaceRoot}/pnpm-lock.yaml",
+      "{workspaceRoot}/tsconfig.base.json"
+    ]
+  },
+  "targetDefaults": {
+    "build": {
+      "cache": true,
+      "inputs": ["default", "^default"],
+      "outputs": [
+        "{projectRoot}/.next/!(cache|dev)",
+        "{projectRoot}/.next/!(cache|dev)/**/*"
+      ]
+    },
+    "lint": {
+      "cache": true,
+      "inputs": ["default"]
+    },
+    "test": {
+      "cache": true,
+      "inputs": ["default", "^default"]
+    },
+    "types": {
+      "cache": true,
+      "inputs": ["default", "^default"]
+    }
+  }
+}

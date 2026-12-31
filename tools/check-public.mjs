@@ -1,7 +1,10 @@
 // Everybody can read this repository, and what was pushed once cannot be taken back.
 // This check looks through every tracked file for things that must never be in it: keys, passwords and addresses of private networks.
+// What is private and has no form of its own, such as a name, stands in a list that is not in the repository:
+// each line is a regular expression, and a line that begins with # is a remark.
 //
 //   node tools/check-public.mjs
+//   FRAME_PRIVATE_WORDS=<file> node tools/check-public.mjs
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -49,25 +52,50 @@ const TEXTS = [
   },
 ];
 
+/** The expressions of a list of private words. A line that is none is named by its number, since the list is private. */
+export function wordsOf(list) {
+  const words = [];
+  for (const [index, line] of list.split(/\r?\n/).entries()) {
+    if (line.trim() === "" || line.startsWith("#")) continue;
+    try {
+      words.push(new RegExp(line, "gi"));
+    } catch {
+      throw new Error(
+        `Line ${index + 1} of the list of private words is no regular expression.`,
+      );
+    }
+  }
+  if (words.length === 0)
+    throw new Error("The list of private words is empty.");
+  return words;
+}
+
 /** What is wrong with one file, as lines that name the place and never repeat what was found. */
-export function faultsOf(path, text) {
+export function faultsOf(path, text, words = []) {
+  const shown = words.reduce((name, word) => name.replace(word, "…"), path);
   const faults = FILES.filter(({ form }) => form.test(path)).map(
-    ({ what }) => `${path}: ${what}`,
+    ({ what }) => `${shown}: ${what}`,
   );
+  if (shown !== path) faults.push(`${shown}: a private word in its name`);
   for (const [index, line] of text.split("\n").entries()) {
     for (const { what, form } of TEXTS) {
-      if (form.test(line)) faults.push(`${path}:${index + 1}: ${what}`);
+      if (form.test(line)) faults.push(`${shown}:${index + 1}: ${what}`);
+    }
+    if (words.some((word) => line.search(word) !== -1)) {
+      faults.push(`${shown}:${index + 1}: a private word`);
     }
   }
   return faults;
 }
 
 function main() {
+  const list = process.env.FRAME_PRIVATE_WORDS;
+  const words = list === undefined ? [] : wordsOf(readFileSync(list, "utf8"));
   const paths = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
     .split("\0")
     .filter(Boolean);
   const faults = paths.flatMap((path) =>
-    faultsOf(path, readFileSync(path, "utf8")),
+    faultsOf(path, readFileSync(path, "utf8"), words),
   );
   if (faults.length > 0) {
     console.error(
@@ -75,7 +103,10 @@ function main() {
     );
     process.exit(1);
   }
-  console.log(`${paths.length} files, nothing in them that must stay private.`);
+  const how = words.length > 0 ? ", also by the list of private words" : "";
+  console.log(
+    `${paths.length} files, nothing in them that must stay private${how}.`,
+  );
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main();

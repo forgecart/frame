@@ -18,14 +18,22 @@ jobs:
     name: Check
     # GitHub's own machines only: everybody can send a change to a public repository.
     runs-on: ubuntu-latest
+    # The image whose browser the tests use on a computer too: tools/browser.mjs names the same one.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
     timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The files belong to the user of the machine and not to the one of the container; git asks for a word about that.
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      - run: pnpm check
+      - run: pnpm build

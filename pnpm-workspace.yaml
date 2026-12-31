@@ -1,4 +1,3 @@
-# The two apps and the packages they share get their folders here when the first of them comes.
 packages:
   - apps/*
   - packages/*
@@ -9,3 +8,6 @@ minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
   - "@forgecart/*"
 strictDepBuilds: true
+# Packages that would run a script on installing and work without it.
+ignoredBuiltDependencies:
+  - nx
