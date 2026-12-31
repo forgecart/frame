@@ -25,7 +25,7 @@ An issue with a line `Task: <slug>` is short on purpose. The whole task is in th
 4. What the task says about the time after the pull request (`by_hand`, a change in another repository, its `built`, ticks in a list) is not yours. Its title and its merge are not yours either.
 5. The tasks in `blocked_by` have to be in this branch already: look for their files. One that is missing is a blocker (`dependency`).
 
-An issue without that line says itself what to do. Then the image is not needed.
+What the issue says itself is newer than the task in the image: where the two differ, the issue counts. An issue without that line says all of it itself.
 
 ## Translate, and invent nothing
 
@@ -43,9 +43,10 @@ A part whose source is missing, or a question that neither the task nor its sour
 1. `git status --porcelain` and `git log --oneline -3`. If the brief gives a previous attempt, mend exactly what it names.
 2. `CI=true pnpm install --frozen-lockfile --prefer-offline`. For a package the task asks for, write its exact version into the package.json that uses it and run the install with `--no-frozen-lockfile`; the lockfile is part of the change.
 3. Read the neighbours of what you are about to write, `README.md` and `CONTRIBUTING.md`, and write as they do.
-4. Write the change with its tests. A test says the behaviour it protects. Tests of the browser lie in `browser/` of the app, all others beside what they test.
-5. Run the checks of the brief that fit, each in the foreground, each into a file of its own: `<check> > <L>/<NN>-<name>.log 2>&1`, then read the line that counts from that file. `pnpm exec prettier --write` over the files you touched, the look for private words over the same files, then the prefixed `pnpm check` as the last one. It builds both apps and opens them in the browser of the image. Nothing here needs docker.
-6. Park the change, then answer.
+4. Write the change with its tests. A test says the behaviour it protects. Tests of the browser lie in `browser/` of the app or the package, all others beside what they test.
+5. A part that is new or looks different needs its pictures: `pnpm pictures <part> --keep` puts them into `packages/ui/browser/pictures`, and they belong to the change. Open them with the Read tool, in the light and the dark look. A picture of another part that changes is a fault of yours; never keep it.
+6. Run the checks of the brief that fit, each in the foreground, each into a file of its own: `<check> > <L>/<NN>-<name>.log 2>&1`, then read the line that counts from that file. `pnpm exec prettier --write` over the files you touched, the look for private words over the same files, then the prefixed `pnpm check` as the last one. It builds both apps and opens them in the browser of the image. Nothing here needs docker.
+7. Park the change, then answer.
 
 Leave `.factory/`, `.github/`, `tools/check-public.mjs` and its test as they are: they judge you. An issue that needs a change there is a blocker (`guard`).
 
