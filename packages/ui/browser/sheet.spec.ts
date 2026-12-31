@@ -8,8 +8,18 @@ import {
   statusOf,
   tableOf,
   takePictures,
+  type Pictures,
 } from "../../../tools/picture.ts";
 import { startApp } from "../../../tools/start-app.ts";
+
+/** Those of `pictures` that `beside` has not, or has with other bytes. */
+function othersOf(pictures: Pictures, beside: Pictures): Pictures {
+  return new Map(
+    [...pictures].filter(
+      ([name, picture]) => !beside.get(name)?.equals(picture),
+    ),
+  );
+}
 
 test("DFND-0128 the sheet lists each part with its states on a server that was started for it, and answers 404 on any other", async ({
   page,
@@ -56,15 +66,14 @@ test("DFND-0130 two runs in a row give the same bytes for each picture, and each
   const first = await takePictures(browser, baseURL ?? "");
   const second = await takePictures(browser, baseURL ?? "");
   expect([...second.keys()]).toEqual([...first.keys()]);
-  const moved = [...first].filter(
-    ([name, picture]) => !second.get(name)?.equals(picture),
-  );
-  expect(moved.map(([name]) => name)).toEqual([]);
+  expect([...othersOf(first, second).keys()]).toEqual([]);
 
   // A change that is meant keeps its new pictures with `pnpm pictures --keep`.
+  const kept = readPictures(join(import.meta.dirname, "pictures"));
+  // To look for other pixels takes longer than to take a picture: only where the bytes are others.
   const compared = comparePictures(
-    readPictures(join(import.meta.dirname, "pictures")),
-    first,
+    othersOf(kept, first),
+    othersOf(first, kept),
   );
   expect(
     statusOf(compared),
