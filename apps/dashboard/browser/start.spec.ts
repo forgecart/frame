@@ -20,3 +20,18 @@ test("the first address leads to the page to sign in, one that nobody knows to t
     await expect(page).toHaveURL("/dashboard");
   }
 });
+
+test("DFND-0014 the page draws its content and after it the one place for the messages, and nothing else around them", async ({
+  page,
+}) => {
+  await page.goto("/dashboard");
+  await page.waitForLoadState("networkidle");
+  // What Next puts there draws nothing.
+  const drawn = await page
+    .locator("body > :not(script, [hidden], next-route-announcer)")
+    .evaluateAll((elements) => elements.map((element) => element.outerHTML));
+  expect(drawn).toEqual([
+    "<h1>Home</h1>",
+    '<div class="toast toast-top toast-end z-[9999]"></div>',
+  ]);
+});

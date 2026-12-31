@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { faultsOf, wordsOf } from "./check-public.mjs";
+import { faultsOf, textOf, wordsOf } from "./check-public.mjs";
 
 // Each example is put together here, so that this file does not hold the form it speaks of.
 const long = "a1B2c3D4e5".repeat(4);
@@ -55,6 +55,29 @@ test("finds a picture outside of the folders for them", () => {
     "packages/ui/browser/pictures/toast--info--light--phone.png",
   ])
     assert.deepEqual(faultsOf(path, ""), []);
+});
+
+test("reads the remarks in a picture and leaves out its packed pixels", () => {
+  const piece = (kind, text) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(text.length);
+    return Buffer.concat([length, Buffer.from(`${kind}${text}sum.`)]);
+  };
+  const picture = (...pieces) =>
+    Buffer.concat([Buffer.from("\x89PNG\r\n\x1a\n", "latin1"), ...pieces]);
+  const path = "packages/ui/browser/pictures/toast--info--light--phone.png";
+  const words = [/harbour/gi];
+  const pixels = piece("IDAT", "a harbour by chance");
+  const end = piece("IEND", "");
+  const faults = (file) => faultsOf(path, textOf(file), words);
+
+  assert.deepEqual(faults(picture(pixels, end)), []);
+  for (const file of [
+    picture(piece("tEXt", "Author harbour"), pixels, end),
+    picture(pixels, end, Buffer.from("and the harbour behind the end")),
+    Buffer.from("a harbour in a file that is no picture"),
+  ])
+    assert.equal(faults(file).length, 1);
 });
 
 test("lets ordinary code and words pass", () => {

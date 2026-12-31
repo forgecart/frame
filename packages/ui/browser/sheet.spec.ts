@@ -16,16 +16,16 @@ test("DFND-0128 the sheet lists each part with its states on a server that was s
   request,
 }) => {
   await page.goto("/parts");
-  await page.getByRole("link", { name: "sample one-line" }).click();
-  await expect(page).toHaveURL("/parts/sample/one-line");
-  await expect(page.getByText("A state made of text")).toBeVisible();
-  for (const address of ["/parts/sample", "/parts/sample/none"]) {
+  await page.getByRole("link", { name: "avatar two-words" }).click();
+  await expect(page).toHaveURL("/parts/avatar/two-words");
+  await expect(page.getByText("MS", { exact: true })).toBeVisible();
+  for (const address of ["/parts/avatar", "/parts/avatar/none"]) {
     expect((await request.get(address)).status(), address).toBe(404);
   }
 
   const shop = await startApp("dashboard");
   try {
-    for (const path of ["/parts", "/parts/sample/one-line"]) {
+    for (const path of ["/parts", "/parts/avatar/two-words"]) {
       const answer = await request.get(`${shop.address}${path}`);
       expect(answer.status(), path).toBe(404);
     }
@@ -38,12 +38,12 @@ test("a look in the address draws a state in it and keeps nothing", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/parts/sample/one-line?look=dark");
+  await page.goto("/parts/avatar/two-words?look=dark");
   await expect(page.locator("html")).toHaveAttribute(
     "data-theme",
     "forgecart-dark",
   );
-  await page.goto("/parts/sample/one-line");
+  await page.goto("/parts/avatar/two-words");
   await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
 });

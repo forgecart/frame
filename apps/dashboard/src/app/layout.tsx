@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { Toast } from "@frame/ui/atom/toast/toast.tsx";
 import { NAME } from "@frame/ui/name.ts";
 import { FIRST_LOOK } from "@frame/ui/service/first-look.ts";
 import "@frame/ui/styles.css";
@@ -26,7 +27,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: FIRST_LOOK }} />
       </head>
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <Toast />
+        </Providers>
       </body>
     </html>
   );

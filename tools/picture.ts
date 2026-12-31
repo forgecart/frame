@@ -16,6 +16,9 @@ const SIZES = {
 
 type Size = keyof typeof SIZES;
 
+/** The moment at which every picture is taken. */
+const NOW = Date.parse("2026-06-01T12:00:00Z");
+
 /** The theme that each look of the pictures is. */
 const THEMES = { light: "forgecart", dark: "forgecart-dark" } as const;
 type Look = keyof typeof THEMES;
@@ -73,7 +76,9 @@ export async function takePictures(
       colorScheme: look,
       reducedMotion: "reduce",
     });
-    await page.clock.setFixedTime(new Date("2026-06-01T12:00:00Z"));
+    // The clock stands still, or what goes away after its time would be gone.
+    await page.clock.install({ time: NOW - 60_000 });
+    await page.clock.pauseAt(NOW);
     for (const { state, wholePage } of states) {
       if (size === "tablet" && !wholePage) continue;
       await page.goto(`${address}/parts/${state}?look=${look}`);
@@ -84,6 +89,22 @@ export async function takePictures(
       await page.evaluate(async () => {
         await document.fonts.load('16px "Inter Variable"');
         await document.fonts.ready;
+        // No setting stops a drawing that moves by itself, as the spinner does: it is taken without its movement.
+        for (const element of document.querySelectorAll<HTMLElement>(
+          "body *",
+        )) {
+          const { maskImage } = getComputedStyle(element);
+          const still = maskImage.replaceAll(/%3Canimate.*?\/%3E/g, "");
+          if (still !== maskImage) element.style.maskImage = still;
+        }
+      });
+      // A page painted in several steps has now and then a pixel of a slightly other shade: it goes and is painted at once.
+      await page.evaluate(() => {
+        document.documentElement.style.display = "none";
+      });
+      await page.screenshot();
+      await page.evaluate(() => {
+        document.documentElement.style.display = "";
       });
       taken.set(
         [...state.split("/"), look, size].join("--"),
