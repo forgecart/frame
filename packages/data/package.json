@@ -9,6 +9,7 @@
   },
   "scripts": {
     "lint": "oxlint --deny-warnings",
+    "test": "node --test \"src/**/*.test.ts\"",
     "types": "tsc"
   },
   "dependencies": {
