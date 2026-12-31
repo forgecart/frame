@@ -56,6 +56,7 @@ A small part is an `atom`, a part made of atoms a `molecule`, a whole area of a 
 ## What it sends to others
 
 - **To ForgeCart:** nothing.
+- **To [Gravatar](https://gravatar.com):** where a page shows a person who has an e-mail address and no picture of their own, the browser asks there for one. It sends a code made from the e-mail address, its SHA-256, and the address of your dashboard, as with every picture from elsewhere. For a person without a picture there the page draws initials. An `Avatar` that is given no `email` asks nobody.
 - **To the makers of [Nx](https://nx.dev),** which runs the tasks of this repository: nothing. Three settings in `nx.json` see to it: it does not count what you do, it cannot be connected to its cloud, and the background process that fetches its newest version does not start. You can also do without Nx: `pnpm build` in the folder of an app builds that app alone.
 - **To the makers of [Next.js](https://nextjs.org/telemetry):** `pnpm dev` and `pnpm build` tell them how Next.js is used, without your name. That is how Next.js comes. `NEXT_TELEMETRY_DISABLED=1` in your environment turns it off.
 
