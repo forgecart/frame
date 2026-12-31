@@ -1,0 +1,130 @@
+/* == Overlays ==
+   What dims a page, and where an overlay drawn over a page may stand. */
+
+/* The backdrop token. A scrim follows the theme and always dims: on a light page
+   it is the theme's own ink at 30 %, on a dark one its ground, deepened, and more
+   of it, for there is less light to take away. `static` keeps the variable in the
+   sheet whether or not a template names the utility; `bg-backdrop` is its utility
+   form, for the hand-rolled overlays (a drawer's scrim, a lightbox) that are not a
+   `.modal`. */
+@theme static {
+  --color-backdrop: color-mix(
+    in oklab,
+    var(--color-base-content) 30%,
+    transparent
+  );
+}
+
+:root[data-mode="dark"] {
+  --color-backdrop: color-mix(
+    in oklab,
+    color-mix(in oklab, var(--color-base-200) 40%, black) 60%,
+    transparent
+  );
+}
+
+/* ONE scrim per modal, and it reads the token. daisyUI paints the scrim on the
+   open `.modal` box itself (a literal `oklch(0% 0 0 / 0.4)`); its
+   `.modal-backdrop` child is the transparent press target behind the box and
+   stays one — painting it too would stack a second scrim on every modal. */
+.modal.modal-open,
+.modal[open],
+.modal:popover-open,
+.modal:target,
+.modal-toggle:checked + .modal,
+.drawer-side > .drawer-overlay {
+  background-color: var(--color-backdrop);
+}
+
+/* == The overlay band ==
+   The command bar floats over the foot of the app surface and stays in reach
+   while a page is open. A modal drawn over a page therefore ends at the bar's
+   top edge: its scrim dims the page and never the bar, and its action row is
+   never under the bar.
+
+   The bar's top is read two ways, and both agree:
+   - CSS anchor positioning against the box of the pieces that stand over the
+     bar (`.fc-command-bar-pieces`), whose top edge is the bar's own while there
+     are none — so queued messages and a taller composer move the band by
+     themselves;
+   - `--fc-stream-bar-h`, the height the bar publishes on the app surface, as
+     the fallback arm for a browser without anchor positioning. Absent (no bar
+     drawn: the sign-in page) it is 0 and the modal runs to the window's foot
+     as it always has.
+
+   Not the band's: a native `showModal()` dialog (`:modal` — the top layer, the
+   palette's and the bar's own) and a modal that must cover the whole screen,
+   which opts out with `data-overlay="screen"`. */
+html[data-layout] .fc-command-bar-pieces {
+  anchor-name: --fc-stream-bar;
+}
+
+html[data-layout] .modal.modal-open:not(:modal):not([data-overlay="screen"]) {
+  bottom: var(--fc-stream-bar-h, 0px);
+  height: auto;
+  /* One row that takes the band: the box's percentage height resolves against
+     it, so a tall box scrolls inside itself instead of running under the bar. */
+  grid-template-rows: minmax(0, 1fr);
+}
+
+@supports (bottom: anchor(top)) {
+  html[data-layout] .modal.modal-open:not(:modal):not([data-overlay="screen"]) {
+    bottom: anchor(--fc-stream-bar top, var(--fc-stream-bar-h, 0px));
+  }
+}
+
+html[data-layout]
+  .modal.modal-open:not(:modal):not([data-overlay="screen"])
+  > .modal-box {
+  max-height: calc(100% - 2rem);
+}
+
+/* A WINDOW STAYS WITH THE PAGE THAT OPENED IT. The conversation keeps a page
+   the merchant navigated away from, its open question or sheet included; drawn,
+   it would lie over the page they went to. The turn says when they have gone on
+   (`data-stream-turn-left`, `stream-turn-frame.component.ts`). */
+[data-stream-turn-left] .modal.modal-open:not(:modal) {
+  display: none;
+}
+
+/* THE SCRIM ROUND THE PLATE. The bar is a plate floating in its row, and the
+   page runs beside and under it — so a scrim that stopped at the plate's top
+   would leave the row a bright strip with the page undimmed in it. While a
+   band modal stands, the bar's ROW is the rest of the scrim: it is painted the
+   scrim's colour from the plate's top to the window's foot, and so is the strip
+   above it in which the pieces stand. It takes the pointer as the scrim does, so
+   the page beside the plate is not pressed through it. The plate and its pieces
+   are drawn over it and stay the bar. The menu's foot reaches down beside the
+   plate, so meanwhile the row lies over the menu too.
+
+   The bar marks its own row (`data-under-modal`, `layout/command-bar`). It is
+   not asked of the root with `:has()`: the browser would look through the whole
+   page again for every node added anywhere, and a graph adds hundreds. */
+html[data-layout] .fc-command-bar-row[data-under-modal] {
+  z-index: 41;
+  background-color: var(--color-backdrop);
+  pointer-events: auto;
+
+  &::before {
+    @apply absolute inset-x-0 bottom-full;
+    height: calc(
+      var(--fc-stream-bar-h, 0px) - var(--fc-stream-bar-line-h, 0px)
+    );
+    background-color: var(--color-backdrop);
+    content: "";
+  }
+}
+
+/* == Popover menus ==
+   A menu opened from a control — daisyUI's popover `dropdown` — stands in the
+   top layer, so no card's clipping cuts it. It opens under its control, on the
+   side the control names (`dropdown-end`). Where that side has no room — the
+   first button of a toolbar on a phone, the last row of a page — it takes the
+   other side, the space above, or both, instead of being pushed over the
+   control that opened it. */
+.dropdown[popover] {
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-block flip-inline;
+}

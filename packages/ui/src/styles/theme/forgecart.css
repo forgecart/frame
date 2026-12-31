@@ -1,0 +1,52 @@
+/* FROSTED, the light theme of the house and the default: cool, faintly blue
+   greys, black for what one does, one cold blue. It says no word about its
+   material: what the shared styles fall back to is Frosted. */
+@plugin "../plugins/daisyui.mjs" {
+  name: "forgecart";
+  default: true;
+  color-scheme: light;
+
+  /* Base — cool, faintly-blue neutrals. base-200 is the frozen substrate the
+       glass panels float over (kept a touch cool + deep so the glass reads);
+       base-100 is the solid surface for dense data. */
+  --color-base-100: #ffffff;
+  --color-base-200: #e9ebef;
+  --color-base-300: #d9dce2;
+  --color-base-content: #0e1116;
+
+  /* Action colours are monochrome — primary is near-black. */
+  --color-primary: #111418;
+  --color-primary-content: #ffffff;
+  --color-secondary: #3b4453;
+  --color-secondary-content: #ffffff;
+  /* The one cold refraction, used minimally (focus). Dark enough that white
+       words stand on it and it can be read as a word on white (4.5 : 1). */
+  --color-accent: #0272ae;
+  --color-accent-content: #ffffff;
+  --color-neutral: #0e1116;
+  --color-neutral-content: #fafcff;
+
+  /* The menu marks the open page with it (styles/pages/layout.css). */
+  --fc-theme-color: var(--color-accent);
+
+  /* Semantic status — the one exception to black & white. */
+  --color-info: #0272ae;
+  --color-info-content: #ffffff;
+  --color-success: #15803d;
+  --color-success-content: #ffffff;
+  --color-warning: #b45309;
+  --color-warning-content: #ffffff;
+  --color-error: #dc2626;
+  --color-error-content: #ffffff;
+
+  /* Frozen structure. */
+  --radius-selector: 0.75rem;
+  --radius-field: 0.625rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --card-p: 20px;
+  --card-fs: var(--text-base);
+  --depth: 0;
+  --noise: 0;
+}

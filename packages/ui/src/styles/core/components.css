@@ -1,0 +1,201 @@
+/*--  Overrides  --*/
+
+/* == Components == */
+
+/* A badge holds one line. daisyUI's `.badge` is `inline-flex`
+   at a fixed `height` and states no `white-space`, so its label took its
+   parent's and, in a table column sized to min-content, broke at a space or a
+   hyphen into a text box taller than its pill. `nowrap` makes every badge's
+   min-content its whole label. Written outside every layer, like the
+   overrides beside it, it outranks every layered utility: no badge wraps, and
+   no badge states a `whitespace-*` class of its own to hold its line. */
+.badge {
+  white-space: nowrap;
+}
+
+.btn {
+  @apply font-medium;
+}
+
+.card {
+  .card-title {
+    @apply font-medium;
+  }
+}
+
+/* A card body draws its parts flush unless it states a gap, and then it draws
+   that gap: `card-body gap-4` spaces its parts 16px.
+
+   So the flush default lives INSIDE the utilities layer, at zero specificity.
+   daisyUI nests its own `.card-body { gap: 0.5rem }` in sub-layers of
+   `utilities`, and every rule written directly in the layer outranks its
+   sub-layers — this default beats daisyUI's gap. Within the layer a `gap-*`
+   utility's one class outranks `:where()` — the body's own gap beats the
+   default. Written outside every layer, as it was, the default outranked every
+   layered utility, and no `card-body gap-*` in the dashboard spaced anything. */
+@layer utilities {
+  :where(.card .card-body) {
+    gap: 0;
+  }
+}
+
+.table {
+  th {
+    @apply font-medium;
+  }
+}
+
+/* The list frame (design language, lists): a list is ONE card holding its
+   toolbar, its grid and its pager. The card's edge is the glass inset ring
+   (core/glass.css), painted UNDER the card's children, so a head row, a
+   selection bar or a pager with a fill of its own would paint over it. The
+   frame pads by exactly the ring's width — every part sits inside the edge at
+   every setting of the Border knob — and the table gives up its own corners,
+   because the frame's `overflow-clip` is what rounds the list. What a theme draws
+   inside a card's edge would break off where the table begins: this card has none.
+
+   A card that holds a table and no more (the team, its roles) is the same, and so
+   is every other card a table fills from side to side. */
+.fc-list-frame,
+.card:has(> .overflow-x-auto > .table) {
+  --glass-inner: 0 0 #0000;
+  padding: var(--glass-border);
+}
+
+.fc-list-frame .table {
+  border-radius: 0;
+}
+
+/* A row takes the second ground under the pointer, in focus and while it is selected.
+   What stands on that ground in it, a quiet label or a customer's initials, could not be
+   seen there and takes the third. Only a row that opens can be focused, and only it turns
+   under the pointer. */
+.fc-list-frame
+  tbody
+  > tr:is([tabindex]:hover, :focus-visible, .bg-base-200)
+  > td {
+  --color-base-200: var(--color-base-300);
+}
+
+/* There the box the table scrolls in has the card's corners, whatever their shape. */
+.card > .overflow-x-auto:has(> .table) {
+  border-radius: var(--radius-box);
+  corner-shape: inherit;
+}
+
+/* Where a list's sticky head and its pinned pager stick (molecule/list-view).
+   A sticky box sticks at its scroller's CONTENT edge, so inside a scroller that
+   pads its content — `#layout-content`, one rem above and below — a head at
+   `top: 0` would stop a pad short of the scroller's own edge and the rows would
+   show through the gap. The offsets are that pad, negated; anywhere else they
+   are 0, so the kit is safe in a scroller that pads nothing.
+
+   A RAIL — a side menu, a detail page's sidebar: a box that stays beside its
+   page for the whole scroll — pins at `--fc-page-rail-top`: one rem under the
+   scroller's own edge, which inside `#layout-content` is the content edge
+   itself. It is a line that does not move while the page is open: in a stream
+   turn it lies under the compact title pill's row whether or not the pill
+   stands yet (`stream-turn-frame.component.css`), so a rail never hops when
+   the pill comes or goes. A rail that caps its own height takes this line off
+   the scroller's height, and so always ends inside the scroller. */
+:root {
+  --fc-page-stick-top: 0px;
+  --fc-page-stick-bottom: 0px;
+  --fc-page-rail-top: 1rem;
+}
+
+#layout-content {
+  --fc-page-stick-top: -1rem;
+  --fc-page-stick-bottom: -1rem;
+  --fc-page-rail-top: 0px;
+}
+
+.menu {
+  .menu-title {
+    @apply text-base-content/70 font-medium;
+  }
+}
+
+.timeline:not(.timeline-vertical) > li > hr {
+  height: 2px;
+}
+
+.timeline.timeline-vertical > li > hr {
+  width: 2px;
+}
+
+/* == Forms == */
+.cally {
+  ::part(button) {
+    @apply font-sans;
+  }
+}
+
+/* == Forms == */
+
+@layer utilities {
+  .no-spinner::-webkit-outer-spin-button,
+  .no-spinner::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .no-spinner {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+.fieldset {
+  .fieldset-legend {
+    @apply text-base-content/80 text-sm font-normal;
+  }
+  .fieldset-label,
+  .label {
+    @apply text-base-content/80 text-sm;
+  }
+}
+
+.checkbox,
+.radio,
+.range,
+.toggle {
+  &:disabled {
+    @apply opacity-35;
+  }
+}
+
+.label {
+  @apply text-base-content/80 cursor-pointer;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-background-clip: text;
+}
+
+/* == Media == */
+
+/* The transparency checkerboard every asset frame paints behind its media:
+   a white logo on a transparent canvas reads as a blank tile over a
+   near-white surface, a black one over a near-black surface. Both squares mix
+   the theme's own base-content into its base-100, so the pattern tracks every
+   theme by construction — light squares on Frosted, dark squares on Obsidian —
+   and a light-on-transparent or dark-on-transparent asset stays legible on
+   either. */
+.fc-checkerboard {
+  --fc-checker-cell: 0.5rem;
+  background-color: color-mix(
+    in oklab,
+    var(--color-base-content) 6%,
+    var(--color-base-100)
+  );
+  background-image: repeating-conic-gradient(
+    color-mix(in oklab, var(--color-base-content) 18%, var(--color-base-100)) 0
+      25%,
+    transparent 0 50%
+  );
+  background-size: calc(2 * var(--fc-checker-cell))
+    calc(2 * var(--fc-checker-cell));
+}

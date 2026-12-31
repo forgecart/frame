@@ -1,0 +1,29 @@
+/* Root Styling */
+@import "./styles/typography.css";
+@import "./styles/tailwind.css";
+@import "./styles/daisyui.css";
+
+/* Custom Declarations */
+@import "./styles/core/animation.css";
+@import "./styles/core/components.css";
+@import "./styles/core/overlay.css";
+
+/* Frozen Glass — the single frozen visual material (after components, so it
+   wins over daisyUI's flat .card surface). */
+@import "./styles/core/glass.css";
+
+/* Focus normalization for form fields on glass surfaces (after glass.css —
+   it corrects the global focus outline where it doubles up on fields). */
+@import "./styles/core/focus.css";
+
+/* Page wise */
+@import "../../../apps/dashboard/src/styles/pages/layout.css";
+
+/****  Plugins  ****/
+/* Animations */
+@plugin "tailwindcss-motion";
+
+/* Iconify (Lucide icons) */
+@plugin "@iconify/tailwind4" {
+  prefixes: lucide, hugeicons, ri;
+}

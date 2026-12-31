@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { NAME } from "@frame/ui/name.ts";
+import { FIRST_LOOK } from "@frame/ui/service/first-look.ts";
+import "@frame/ui/styles.css";
 
 import { Providers } from "./providers.ts";
 
@@ -18,7 +20,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="group group/html">
+    // The script in the head writes on <html> what no server knows, so the two differ on purpose.
+    <html lang="en" className="group group/html" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: FIRST_LOOK }} />
+      </head>
       <body>
         <Providers>{children}</Providers>
       </body>

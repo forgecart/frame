@@ -9,9 +9,18 @@
   },
   "scripts": {
     "lint": "oxlint --deny-warnings",
+    "test": "node --test \"src/**/*.test.ts\"",
     "types": "tsc"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.0",
+    "@iconify-json/hugeicons": "1.2.23",
+    "@iconify-json/lucide": "1.2.94",
+    "@iconify-json/ri": "1.2.10",
+    "@iconify/tailwind4": "1.2.1",
+    "daisyui": "5.7.14",
+    "tailwindcss": "4.3.5",
+    "tailwindcss-motion": "1.1.1",
     "zustand": "5.1.1"
   },
   "peerDependencies": {

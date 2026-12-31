@@ -1,0 +1,1481 @@
+:root {
+  --layout-sidebar-small-width: 90px;
+}
+
+/* == Layout: the app surface == */
+
+/* The app rides on its own opaque copy of the ground (core/glass.css, the ground
+   behind the glass). It must be opaque: the orchestrator's obsidian machine layer
+   sits fixed BENEATH it, and opening the orchestrator lifts and slides this
+   surface aside — radius + drop shadow come from the layout component's state
+   classes. The ground is not fixed to the window there: it belongs to the surface
+   and travels with it during the slide (fixed-attachment also degrades inside
+   transforms). */
+.fc-app-surface {
+  height: 100vh;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fc-app-surface {
+    transition:
+      margin 420ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      border-radius 420ms cubic-bezier(0.22, 0.61, 0.36, 1),
+      box-shadow 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+}
+
+/* Lifted: the app SHRINKS — the left/top/bottom edges stay flush to the
+   viewport and only the right side opens (the content reflows, like the
+   left-sidebar collapse; nothing slides off-screen). Radius on the RIGHT
+   corners only, generous regardless of the Sharp setting. The plate throws its
+   shadow rightward onto the orchestrator; the visible "cast" onto the chat
+   itself is an inset shadow on the dock column (black-on-near-black would
+   otherwise be imperceptible). */
+.fc-app-surface--lifted {
+  /* The plate's glass goes solid (below), and so does the ground a layer
+     paints over a card's content (`--glass-ground`, styles/core/glass.css). */
+  --glass-ground: var(--color-base-100);
+  margin-right: min(26rem, 85vw);
+  border-radius: 0 max(var(--radius-box), 1.75rem)
+    max(var(--radius-box), 1.75rem) 0;
+  overflow: hidden;
+  box-shadow:
+    1px 0 0 0 rgba(255, 255, 255, 0.09),
+    16px 0 40px -12px rgba(0, 0, 0, 0.65),
+    48px 0 120px -24px rgba(0, 0, 0, 0.9);
+  /* Isolate the plate's paint so scrolls inside it never invalidate the
+       machine layer beneath. */
+  contain: layout paint;
+}
+
+/* Below `md` the drawer takes the page's place, and the plate slides aside at its full
+   width. Shrunk to the strip that is left there, a page is laid out for that strip, and
+   does not find its own place again when the drawer is shut. */
+@media (width < 48rem) {
+  .fc-app-surface--lifted {
+    margin-left: calc(-1 * min(26rem, 85vw));
+  }
+}
+
+/* PERFORMANCE: while lifted, the plate is clipped by a rounded overflow —
+   compositing dozens of backdrop-filter layers into that clip on every
+   scrolled frame is the glass cliff (slow scroll + texture memory). The app is
+   secondary while the machine is open, so its glass goes SOLID: same visual
+   language, zero backdrop sampling. The orchestrator's own glass (outside the
+   plate) keeps its frost. */
+.fc-app-surface--lifted .fc-glass,
+.fc-app-surface--lifted .fc-command-bar-pieces,
+.fc-app-surface--lifted .card,
+.fc-app-surface--lifted #layout-sidebar,
+.fc-app-surface--lifted #layout-topbar,
+.fc-app-surface--lifted .dropdown-content,
+.fc-app-surface--lifted .dropdown[popover],
+.fc-app-surface--lifted .modal-box,
+.fc-app-surface--lifted .drawer-side > :not(.drawer-overlay),
+.fc-app-surface--lifted .fc-glass-float,
+.fc-app-surface--lifted #layout-sidebar.fc-sidebar-floats::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: var(--glass-opaque, var(--color-base-100));
+}
+
+/* == Layout: Sidebar == */
+
+/* What is open has the theme's colour in its icon and its words, and stands on a
+   pale ground of that colour with a soft edge: found at a glance in every theme.
+   One entry has it, and nothing else in the menu is lit like that. The entry
+   under the pointer, and a group whose pages are open, get a faint grey ground. */
+.sidebar-menu {
+  --fc-entry-light: var(--fc-theme-color);
+  /* Dark enough on a light ground and light enough on a dark one to be read easily. */
+  --fc-entry-open: light-dark(
+    oklch(from var(--fc-entry-light) min(l, 0.5) c h),
+    oklch(from var(--fc-entry-light) max(l, 0.74) c h)
+  );
+  --fc-entry-hover: color-mix(
+    in oklab,
+    var(--color-base-content) 7%,
+    transparent
+  );
+  /* How the colour comes into an entry and leaves it. */
+  --fc-entry-turn: color 0s;
+
+  @media (prefers-reduced-motion: no-preference) {
+    --fc-entry-turn: color 300ms ease-out, font-weight 300ms ease-out;
+  }
+
+  .menu-item {
+    @apply rounded-box flex h-8 items-center gap-2 px-2.5 text-sm;
+    transition: var(--fc-entry-turn);
+  }
+
+  /* A quiet badge is a word alone in a row, without a ground of its own. */
+  .menu-item .badge-ghost {
+    @apply text-base-content/60 border-transparent bg-transparent px-0 font-normal;
+  }
+
+  a,
+  .menu-item-link {
+    @apply cursor-pointer;
+
+    &.menu-item {
+      @apply hover:bg-(--fc-entry-hover);
+
+      &.active {
+        @apply bg-transparent font-semibold text-(--fc-entry-open);
+      }
+    }
+  }
+
+  /* An entry of the menu: the icon over its label. In the small sidebar its height
+     follows the plate's: 46px where there is room, and where there is not down to 37px,
+     the icon and the whole line of its word. A tile for a finger says larger measures
+     (layout/command-bar/command-bar-nav). Its ground and its light stand round
+     the pill the icon sits in, never the whole tile. */
+  .menu-tile {
+    @apply rounded-box hover:text-base-content relative flex flex-col items-center justify-center;
+    flex: 0 1 46px;
+    gap: var(--fc-tile-gap, 1px);
+    padding-inline: var(--fc-tile-side, calc(var(--spacing) * 0.5));
+    min-height: var(--fc-tile-least, 37px);
+    font-size: var(--fc-tile-words, var(--text-2xs));
+    line-height: var(--fc-tile-line, 13px);
+    color: color-mix(in oklab, var(--color-base-content) 78%, transparent);
+    transition: var(--fc-entry-turn);
+
+    .iconify {
+      @apply text-base-content;
+      width: var(--fc-tile-icon, 18px);
+      height: var(--fc-tile-icon, 18px);
+      transition: var(--fc-entry-turn);
+    }
+
+    @media (hover: hover) {
+      &:hover .menu-tile-icon {
+        background-color: var(--fc-entry-hover);
+      }
+    }
+
+    &[aria-expanded="true"] {
+      @apply text-base-content;
+
+      .menu-tile-icon {
+        background-color: var(--fc-entry-hover);
+      }
+    }
+
+    &.active {
+      @apply font-semibold;
+
+      &,
+      .iconify {
+        color: var(--fc-entry-open);
+      }
+
+      .menu-tile-icon {
+        background-color: transparent;
+      }
+    }
+  }
+
+  .menu-tile-icon {
+    @apply rounded-box relative grid place-items-center;
+    flex: 0 1 var(--fc-tile-pill-h, 26px);
+    width: var(--fc-tile-pill-w, calc(var(--spacing) * 11));
+    min-height: 22px;
+  }
+
+  /* THE LIGHT OF THE OPEN ENTRY, behind its words: a pale ground in the theme's
+     colour whose edge is blurred. Where the browser paints its own few colours
+     alone, a line stands round it instead. An entry draws its light itself, so the
+     two never part while groups open and close; from one entry to the next it
+     glides (directive/sidebar-entries). */
+  .menu-item.active,
+  .menu-tile.active .menu-tile-icon {
+    @apply relative isolate;
+
+    &::before {
+      @apply pointer-events-none absolute inset-0 -z-10;
+      border-radius: inherit;
+      content: "";
+      background-color: color-mix(
+        in oklab,
+        var(--fc-entry-light) 17%,
+        transparent
+      );
+      box-shadow:
+        0 0 2px 0.5px
+          color-mix(in oklab, var(--fc-entry-light) 38%, transparent),
+        0 0 10px color-mix(in oklab, var(--fc-entry-light) 24%, transparent);
+
+      @media (forced-colors: active) {
+        border: 2px solid Highlight;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: fc-entry-lights 300ms ease-out;
+      }
+    }
+  }
+
+  /* The store's button, a tile among the others: no pill, only the two arrows of a
+     list beside the icon, which keeps the axis of the icons below it. */
+  .menu-tile.menu-opener {
+    @apply transition-colors hover:bg-(--fc-entry-hover);
+
+    .menu-tile-icon {
+      @apply flex items-center gap-px bg-transparent ps-[13px];
+    }
+
+    .lucide--chevrons-up-down {
+      @apply size-3 opacity-60;
+    }
+  }
+
+  .menu-tile-label {
+    @apply max-w-full shrink-0 truncate;
+    letter-spacing: -0.01em;
+  }
+
+  /* A badge has no room for its words here: a dot in its colour, on the icon's
+     corner, cut out of the plate by a ring in the plate's own colour. */
+  .menu-tile-dot {
+    @apply ring-base-100 absolute size-[7px] rounded-full ring-2;
+    inset-inline-start: calc(50% + var(--fc-tile-icon, 18px) / 2 - 3px);
+    top: calc(50% - var(--fc-tile-icon, 18px) / 2 - 2px);
+    background-color: var(--badge-color, var(--color-base-content));
+
+    /* A quiet badge says its word where there is room for it. */
+    &.badge-ghost {
+      display: none;
+    }
+  }
+}
+
+@keyframes fc-entry-lights {
+  from {
+    opacity: 0;
+  }
+}
+
+/* == Layout: Sidebar == */
+
+/* The plate beside the content, with the small menu. Below `lg` there is none
+   (`service/sidebar-plate.service.ts`): the menu rises out of the command bar there. */
+#layout-sidebar {
+  width: var(--layout-sidebar-small-width);
+  min-width: var(--layout-sidebar-small-width);
+  /* Plate-relative (not vh): the app surface shrinks when the orchestrator
+       opens, and the sidebar must track the plate, not the viewport. */
+  max-height: 100%;
+
+  @apply relative top-0 bottom-0 z-10 flex flex-col transition-[margin,_top,_max-height,_border-radius] duration-300;
+}
+
+.fc-sidebar-content {
+  @apply flex min-h-0 grow flex-col;
+}
+
+/* == Layout: Topbar == */
+
+#layout-topbar {
+  @apply sticky top-0 z-10 min-h-16 transition-[top,_margin,_border-radius] duration-300;
+}
+
+/* == Layout: Content == */
+
+#layout-content {
+  @apply grow px-6 py-4 transition-all;
+}
+
+/* == The menu's entries, on the plate beside the content and over the command bar ==
+   They scroll in the room that is left for them
+   (directive/sidebar-entries). An end that hides more of them dissolves, as
+   deep as they are scrolled past it and no deeper than the scroll padding,
+   which keeps the open entry and a focused one clear of both ends. Entries
+   that all fit have no scroll, no timeline and no fade. */
+.fc-sidebar-entries {
+  --fc-entries-end: calc(var(--spacing) * 7);
+  @apply min-h-0 grow overflow-y-auto;
+  scroll-padding-block: var(--fc-entries-end);
+}
+
+@property --fc-entries-above {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fc-entries-below {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes fc-entries-above {
+  to {
+    --fc-entries-above: var(--fc-entries-end);
+  }
+}
+
+@keyframes fc-entries-below {
+  from {
+    --fc-entries-below: var(--fc-entries-end);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .fc-sidebar-entries {
+    mask-image: linear-gradient(
+      transparent,
+      #000 var(--fc-entries-above) calc(100% - var(--fc-entries-below)),
+      transparent
+    );
+    animation:
+      fc-entries-above linear both,
+      fc-entries-below linear both;
+    animation-timeline: scroll(self);
+    animation-range:
+      0px var(--fc-entries-end),
+      calc(100% - var(--fc-entries-end)) 100%;
+  }
+}
+
+/* The menu's room: as high as its entries need, and lower before anything around it is. */
+.fc-sidebar-menus {
+  @apply grid min-h-0;
+  flex: 1 1 24rem;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+/* == Small sidebar (molecule/sidebar-rail) ==
+   In a low window the head and the tiles give up height first, so that every
+   entry stands without scrolling for as long as it can. Lower still, the
+   entries scroll and everything around them stays. */
+.fc-sidebar-rail {
+  /* What the plate keeps free on either side of a tile. */
+  --fc-rail-inset: 5px;
+  /* What two tiles keep between them. */
+  --fc-rail-gap: 2px;
+
+  > .menu-tile {
+    margin-inline: var(--fc-rail-inset);
+  }
+
+  /* As high as all entries are at their full height. In a lower window every tile
+     gives way by as much, the head's too. */
+  > .fc-sidebar-menus {
+    flex-basis: 37.5rem;
+    container: fc-sidebar-menus / size;
+  }
+
+  > fc-profile-menu > .menu-tile {
+    margin-inline: var(--fc-rail-inset);
+    margin-block-end: 6px;
+  }
+}
+
+.fc-sidebar-rail-head {
+  @apply grid place-items-center;
+  flex: 0 1 64px;
+  min-height: 56px;
+}
+
+.fc-logo-tile {
+  @apply rounded-selector grid size-10 place-items-center;
+}
+
+.fc-sidebar-rail-room {
+  @apply flex min-h-0 flex-col;
+}
+
+/* What the store is built with stands at the menu's foot, and the free room lies above its
+   line. What the line keeps to the entry before it is its own height: in a low window there
+   is no free room. */
+.fc-sidebar-rule {
+  --fc-rule-gap: 6px;
+  flex: none;
+  margin-block: auto var(--fc-rule-gap);
+  padding-block-start: var(--fc-rule-gap);
+  border-block-width: 0 1px;
+}
+
+/* Before the entries scroll they stand closer. */
+@container fc-sidebar-menus (height < 32.5rem) {
+  .fc-sidebar-rail-entries {
+    --fc-rail-gap: 0px;
+    padding-block: 2px;
+  }
+
+  .fc-sidebar-rule {
+    --fc-rule-gap: 2px;
+  }
+}
+
+/* The block inset is room for the first and the last tile's focus ring. */
+.fc-sidebar-rail-entries {
+  @apply flex flex-col py-1;
+  gap: var(--fc-rail-gap);
+  padding-inline: var(--fc-rail-inset);
+  scrollbar-width: none;
+}
+
+/* A TILE'S POP-OUT, beside the plate: a group's pages, or the profile menu. It
+   is anchored to its tile — one is open at a time, so one name is enough — with
+   its top level with it, or its foot where the window's foot is too near. The
+   gap is the tile's inset in the plate and 8px of page. It belongs to the
+   pop-out (`::before`), so a pointer crossing it is on the pop-out already. */
+.menu-tile[aria-expanded="true"] {
+  anchor-name: --fc-sidebar-tile;
+}
+
+.fc-sidebar-flyout.dropdown[popover] {
+  --fc-flyout-gap: calc(var(--fc-rail-inset) + 8px);
+  position-anchor: --fc-sidebar-tile;
+  position-visibility: anchors-visible;
+  position-try-fallbacks: flip-block;
+  margin-inline-start: var(--fc-flyout-gap);
+  margin-block-end: calc(var(--spacing) * 4);
+  overflow: visible;
+
+  &::before {
+    @apply absolute inset-y-0 end-full;
+    width: var(--fc-flyout-gap);
+    content: "";
+  }
+}
+
+/* THE PROFILE MENU above the person's tile in the phone's menu, or under the picture in
+   the top bar. The button has an anchor name of its own: the top bar's menu and one
+   beside the small plate can be open at once. */
+.fc-profile-opener[aria-expanded="true"] {
+  anchor-name: --fc-profile-opener;
+}
+
+/* In the phone's menu it stands over its tile, and beside it where a low window has no room above.
+   Tiles and words lie under it there, so its ground is solid. */
+.fc-profile-above[popover] {
+  background-color: var(--color-base-100);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* A browser that cannot hold it to its tile puts it into the middle of the window. */
+@supports (position-area: top) {
+  .fc-profile-above[popover] {
+    --anchor-h: span-all;
+    margin-block: calc(var(--spacing) * 1);
+    position-try-fallbacks: --fc-profile-beside;
+  }
+}
+
+@position-try --fc-profile-beside {
+  position-area: right span-top;
+  margin: 0 calc(var(--spacing) * 2);
+}
+
+.fc-profile-opener + .dropdown[popover] {
+  position-anchor: --fc-profile-opener;
+}
+
+/* The layout that is not in use is a word to press, and as easy to read. */
+.fc-profile-menu .tab:not(.tab-active, :hover) {
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+
+/* A finger needs more room than a pointer. */
+@media (pointer: coarse) {
+  .fc-profile-menu .menu-item {
+    @apply h-10;
+  }
+
+  .fc-profile-menu .tab {
+    @apply h-8;
+  }
+}
+
+/* == Sidebar: the menu behind its logo ==
+   Over a canvas as large as the window, the shop's site or the workflows, the menu goes while
+   nobody needs it and leaves its logo standing alone
+   (service/sidebar-tuck.service.ts), AT ITS FOOT, on one line with the command bar
+   and as high as that. The menu keeps its size and its place, so nothing around it is
+   laid out anew: what is seen of it is cut down from above, and the logo sinks with the
+   edge. FIRST ITS HEIGHT GOES, THEN ITS WIDTH, from both sides to the middle. Its corners
+   get rounder with the first, so a bar as high as the logo is left, and with the second a
+   circle. Its parts fade out of the logo's way, the first one first. On the way back the
+   circle opens to its width, then the logo rises with the edge and uncovers them. A
+   movement turned round half way goes back from where it stands. The logo keeps the
+   theme's colour all the while.
+
+   The plate floats over the canvas, so its glass is an overlay's, and it is a
+   layer of its own (`::before`, styles/core/glass.css): a cut would take its
+   edge away with it, so it is the layer that gets smaller, edge and all, in
+   step with the cut through what stands on it. Both go by the same three
+   numbers: what is off the width, what is off the height, and the corner. The logo
+   goes by the second, and each part by a number of its own: how much of it is there.
+   All of them run on one clock, so nothing gets ahead while a page is being drawn. */
+@property --fc-cut-width {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fc-cut-height {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fc-cut-corner {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fc-part-there {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+#layout-sidebar.fc-sidebar-floats {
+  /* As high as the command bar while it is one line. */
+  --fc-logo-plate: calc(var(--spacing) * 16.5);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: none;
+  box-shadow: none;
+
+  &::before,
+  > .fc-sidebar-content {
+    --fc-cut-corner: var(--radius-box);
+  }
+
+  &::before {
+    @apply absolute bottom-0 -z-1;
+    inset-inline: calc(var(--fc-cut-width) / 2);
+    height: calc(100% - var(--fc-cut-height));
+    border-radius: var(--fc-cut-corner);
+    content: "";
+  }
+
+  /* The logo's way is measured by the height of this box. */
+  > .fc-sidebar-content {
+    container-type: size;
+    clip-path: inset(
+      var(--fc-cut-height) calc(var(--fc-cut-width) / 2) 0 round
+        var(--fc-cut-corner)
+    );
+  }
+
+  /* The logo goes with the upper edge, over what is still on its way out. */
+  .fc-sidebar-rail-head {
+    @apply z-1;
+    translate: 0 var(--fc-cut-height);
+  }
+
+  .fc-sidebar-step:not(.contents),
+  .fc-sidebar-step.contents > .menu-tile {
+    opacity: var(--fc-part-there);
+    translate: 0 calc((1 - var(--fc-part-there)) * 0.875rem);
+  }
+}
+
+#layout-sidebar.fc-sidebar-tucked {
+  @apply pointer-events-none;
+
+  &::before,
+  > .fc-sidebar-content {
+    --fc-cut-width: calc(100% - var(--fc-logo-plate));
+    --fc-cut-height: calc(100% - var(--fc-logo-plate));
+    --fc-cut-corner: calc(var(--fc-logo-plate) / 2);
+  }
+
+  /* Down to the middle of what is left. The percentage is of the head's own height. */
+  .fc-sidebar-rail-head {
+    --fc-cut-height: calc(100cqh - 50% - var(--fc-logo-plate) / 2);
+  }
+
+  .fc-sidebar-step:not(.contents),
+  .fc-sidebar-step.contents > .menu-tile {
+    --fc-part-there: 0;
+  }
+}
+
+.fc-sidebar-logo {
+  @apply pointer-events-auto absolute inset-x-0 bottom-0 mx-auto cursor-pointer rounded-full;
+  width: var(--fc-logo-plate);
+  height: var(--fc-logo-plate);
+}
+
+/* The room the plate stands in belongs to the canvas beneath it. */
+fc-sidebar:has(> .fc-sidebar-floats) {
+  @apply pointer-events-none;
+
+  > :not(.fc-sidebar-tucked) {
+    @apply pointer-events-auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The way back: the height waits for most of the width, and every part until the logo,
+     which gets slower towards the top, has gone by it. The last one comes first. */
+  #layout-sidebar.fc-sidebar-floats {
+    --fc-tuck-width: 260ms cubic-bezier(0.3, 0, 0.2, 1);
+    --fc-tuck-height: 480ms cubic-bezier(0.25, 0.7, 0.2, 1) 180ms;
+
+    &::before,
+    > .fc-sidebar-content,
+    .fc-sidebar-rail-head {
+      transition:
+        --fc-cut-width var(--fc-tuck-width),
+        --fc-cut-height var(--fc-tuck-height),
+        --fc-cut-corner var(--fc-tuck-height);
+    }
+
+    .fc-sidebar-step:not(.contents),
+    .fc-sidebar-step.contents > .menu-tile {
+      --fc-tuck-step: calc(
+        220ms + 240ms * pow(1 - var(--fc-at) / var(--fc-steps), 3)
+      );
+      transition:
+        var(--fc-entry-turn),
+        --fc-part-there 220ms ease-out var(--fc-tuck-step);
+    }
+  }
+
+  /* The way to the logo: the width waits for the height to come to rest, and every part is
+     gone just before the logo gets to it. */
+  #layout-sidebar.fc-sidebar-tucked {
+    --fc-tuck-height: 560ms cubic-bezier(0.5, 0, 0.15, 1) 60ms;
+    --fc-tuck-width: 320ms cubic-bezier(0.5, 0, 0.15, 1) 540ms;
+
+    .fc-sidebar-step:not(.contents),
+    .fc-sidebar-step.contents > .menu-tile {
+      --fc-tuck-step: calc(240ms * var(--fc-at) / var(--fc-steps));
+      transition: --fc-part-there 130ms ease-out var(--fc-tuck-step);
+    }
+  }
+}
+
+/* == Layout: Material style (applied to all themes) == */
+
+#layout-sidebar {
+  max-height: calc(100% - 32px);
+  @apply rounded-box top-4 bottom-4 ms-4;
+}
+
+#layout-topbar {
+  @apply rounded-box static mx-5 mt-4;
+}
+
+/* Depth and the width of every edge live in the Frozen Glass material
+   (styles/core/glass.css), the radius in the theme tokens (styles/daisyui.css)
+   and its knob beside the glass. */
+
+/* == Document behavior: no horizontal-glide history navigation ==
+   overscroll-behavior only consumes a glide whose scroll chain terminates
+   inside the styled subtree, and a swipe that starts over non-scrollable chrome elsewhere
+   on the page chains to the document and triggers swipe-back. Suppress it app-wide; the
+   back button and keyboard navigation are untouched. */
+html,
+body {
+  overscroll-behavior-x: none;
+}
+
+/* == Sidebar: Logo heartbeat ==
+ *
+ * forgecart-animation.svg ported onto fc-logo's mark, choreography intact
+ * and CONTINUOUS at the source's native percentages: the DOT does one full
+ * ease-in-out spin (0 -> 20.45%), the front S pulses 1 -> 1.1 -> 1
+ * (31.8 -> 54.5%), the back S pulses 1 -> 1.12 -> 1 (45.5 -> 72.7%), and
+ * the short 72.7 -> 100% hold is the source loop's own breather. One loop
+ * per 2s (source ran 2.2s), repeating without any idle window. Lives in
+ * this GLOBAL sheet, not the atom: the small sidebar's mark (fc-logo-mark)
+ * wears the same three hooks, which Angular's emulated encapsulation (and its
+ * keyframes-name scoping) would wall off from one component's styles.
+ * `transform-box: fill-box` centers every transform on its own path -- no
+ * hand-computed viewBox origins. Animation is OPT-IN via the host class
+ * `logo-animated` (the small sidebar's) -- every other fc-logo renders the
+ * same asset static, streaks invisible (their base opacity is 0).
+ *
+ * Geometry note: the asset is forgecart-w-w (viewBox 4308x761), whose wordmark
+ * splits "forge" SOLID from "cart" OUTLINED. Nothing here hard-codes a path
+ * origin -- `transform-box: fill-box` re-centers every transform on its own
+ * path -- so the swap from the old 7723x1619 asset carried the mark
+ * choreography over untouched. Only the streak sweep distance is viewBox-
+ * relative and had to be rescaled (see fc-logo-streak below).
+ */
+
+.logo-mark,
+.logo-outline {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes fc-logo-spin {
+  0% {
+    transform: rotate(0deg) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  20.45% {
+    transform: rotate(360deg) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  31.8% {
+    transform: rotate(360deg) scale(1.22);
+    animation-timing-function: ease-in-out;
+  }
+  43%,
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+@keyframes fc-logo-beat-front {
+  0%,
+  31.8%,
+  54.5%,
+  100% {
+    transform: scale(1);
+  }
+  43.2% {
+    transform: scale(1.1);
+  }
+}
+@keyframes fc-logo-beat-back {
+  0%,
+  45.5%,
+  72.7%,
+  100% {
+    transform: scale(1);
+  }
+  59.1% {
+    transform: scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo-animated .logo-mark-dot {
+    animation: fc-logo-spin 2s linear infinite;
+  }
+  .logo-animated .logo-mark-front {
+    animation: fc-logo-beat-front 2s ease-in-out infinite;
+  }
+  .logo-animated .logo-mark-back {
+    animation: fc-logo-beat-back 2s ease-in-out infinite;
+  }
+}
+
+/* Speed streaks (FC-speed.svg): three rounded bars whoosh RIGHT -> LEFT
+ * along the bottom of the wordmark, centered under "cart" with an ease-out sweep and a fade-in/out mid-flight --
+ * the source's per-streak recipe (hold off-screen, sweep ~29% of the loop,
+ * opacity 0 -> 1 -> 0 inside the sweep) on its own 1.4s loop, fully
+ * INDEPENDENT of the 2s mark choreography above. One deliberate deviation:
+ * the source fires all three in the first ~40% and rests; here the staggers
+ * spread across the whole period (0% / 33% / 66%) so a streak is always in
+ * flight -- the requested continuous effect. Decorative: hidden entirely
+ * under reduced motion. Bars are currentColor at 35%, so they follow the
+ * theme primary like the mark. */
+
+.logo-streak {
+  opacity: 0;
+}
+
+/* Travel is in USER UNITS (px on an SVG child = viewBox units), so it is the
+ * one value the asset swap invalidated: the old +-4800 spanned 62% of a
+ * 7723-wide viewBox, which in the 4308-wide one would have flung the bars far
+ * past the edges and left the visible sweep over in a blink. +-2680 keeps the
+ * SAME proportion, so the bar is still mid-flight across the wordmark for the
+ * whole 16%->52% opacity window. */
+@keyframes fc-logo-streak {
+  0% {
+    transform: translateX(2680px);
+    opacity: 0;
+    animation-timing-function: ease-out;
+  }
+  16% {
+    opacity: 1;
+  }
+  52% {
+    opacity: 0;
+  }
+  66.6%,
+  100% {
+    transform: translateX(-2680px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo-animated .logo-streak {
+    animation: fc-logo-streak 1.4s linear infinite;
+  }
+  /* One shared track, phase-shifted by negative delays: each streak launches
+   * when its predecessor is 50% through its sweep (sweep 66.6%, spacing
+   * 33.3%), and the wrap across the loop boundary stays seamless. */
+  .logo-animated .logo-streak-2 {
+    animation-delay: -0.466s;
+  }
+  .logo-animated .logo-streak-3 {
+    animation-delay: -0.933s;
+  }
+}
+/* Outline ripple: forgecart-w-w draws "cart" as OUTLINED glyphs against a
+ * solid "forge", and that outline is what this asset animates that the old
+ * all-solid one could not. Each letter breathes once per streak loop, phased
+ * so the wave runs t -> r -> a -> c, i.e. RIGHT -> LEFT, chasing the streak
+ * that just passed under it. The rest state is scale(1), so a static fc-logo
+ * (every instance without `logo-animated`) is pixel-identical to the asset --
+ * the animation only ever borrows the letter and gives it back.
+ *
+ * Delays place each peak inside the streak's own 16%->52% visible window:
+ * the pulse crests at 6% of its 1.4s track, so delay = peak - 0.084s. */
+@keyframes fc-logo-outline-pop {
+  0%,
+  12%,
+  100% {
+    transform: scale(1);
+  }
+  6% {
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo-animated .logo-outline {
+    animation: fc-logo-outline-pop 1.4s ease-in-out infinite;
+  }
+  .logo-animated .logo-outline-4 {
+    animation-delay: 0.2s;
+  } /* t */
+  .logo-animated .logo-outline-3 {
+    animation-delay: 0.27s;
+  } /* r */
+  .logo-animated .logo-outline-2 {
+    animation-delay: 0.34s;
+  } /* a */
+  .logo-animated .logo-outline-1 {
+    animation-delay: 0.41s;
+  } /* c */
+}
+
+/* == The shell ==
+   The frame of the dashboard in both of its layouts, `html[data-layout]`
+   (layout/stream-shell). The surface follows the DYNAMIC viewport, so the command
+   bar never sits under a phone browser's bottom chrome.
+
+   THE COMMAND BAR FLOATS over the surface's foot (layout/command-bar): its row
+   is laid over the surface, never in it, and the page scrolls on under it.
+
+   THE ROOM UNDER THE BAR is one number, `--fc-stream-bar-h`: the height of the
+   row and of the pieces over it, which the bar measures and writes on the
+   surface, and takes away when it goes (util/stream/stream-bar-height.ts). The
+   surface keeps that much of its height free, so everything in it ends where
+   the bar begins — the offline notice — and the content column takes the room
+   back (below). The sidebar takes it back too: it stands BESIDE the bar, as high
+   as the window.
+
+   `--fc-stream-turn-bar-inset` here is the COMMAND BAR's inset off each side
+   of the surface where no menu stands beside it: a twentieth, so the bar is 90% of
+   the window. A turn's title bar reads the same name off its own frame, where it is
+   declared again (molecule/stream/stream-turn-frame): 80% of its page where the
+   page has the room.
+
+   `--fc-stream-bar-aside` is how far the bar's middle stands from the surface's,
+   for what is centred over the bar.
+
+   `--fc-stream-view-h` is the surface's height by NAME: the content column is
+   that tall too (it runs under the bar, below), so what must fit BETWEEN the
+   two bars reads the window's room off it — a list's least height
+   (molecule/list-view/list-bounds.css). */
+html[data-layout] .fc-app-surface {
+  --fc-stream-turn-bar-inset: 5%;
+  --fc-stream-view-h: 100dvh;
+  height: var(--fc-stream-view-h);
+  padding-bottom: var(--fc-stream-bar-h, 0px);
+
+  fc-sidebar {
+    margin-bottom: calc(-1 * var(--fc-stream-bar-h, 0px));
+  }
+}
+
+/* THE BAR'S ROW holds the plate off the surface's sides and off its floor:
+   THE FLOAT (`--fc-stream-bar-float`), over the home indicator where a phone
+   has one. The row's own height is therefore the plate, the float and that
+   inset, which is what `--fc-stream-bar-line-h` says. The float is the row's
+   alone. What pins right
+   above the bar keeps the COLUMN's inset over the plate instead — a list's
+   pager stands where its card's foot comes to rest at the list's end
+   (molecule/list-view/list-bounds.css) — so nothing else reads it. */
+html[data-layout] .fc-command-bar-row {
+  --fc-stream-bar-float: calc(var(--spacing) * 2);
+  padding-inline: var(--fc-stream-turn-bar-inset);
+  padding-bottom: calc(
+    var(--fc-stream-bar-float) + env(safe-area-inset-bottom)
+  );
+}
+
+/* THE MENU OVER THE BAR (layout/command-bar/command-bar-nav). While it is open the row lies over
+   everything on the surface, a window of the page among it, and so does the veil in it: a press
+   there closes the menu, and neither a finger nor a wheel gets to the page. The row comes back down
+   once the menu has gone into the bar again. */
+html[data-layout] .fc-command-bar-row {
+  &[data-nav-open] {
+    z-index: 1000;
+  }
+
+  &:not([data-nav-open], [data-under-modal]) {
+    transition: z-index 0s 520ms;
+  }
+}
+
+.fc-command-bar-veil {
+  @apply fixed inset-0 touch-none;
+  background-color: color-mix(in oklab, var(--color-backdrop) 45%, transparent);
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+
+  .fc-command-bar-row[data-nav-open] > & {
+    @apply pointer-events-auto;
+    opacity: 1;
+  }
+}
+
+/* A finger that drags over the open menu does not pull the page down to load it anew. */
+html:has(.fc-command-bar-row[data-nav-open]) {
+  overscroll-behavior-y: contain;
+}
+
+/* A finger's press on a tile or a row is seen at once. */
+#fc-command-bar-nav .menu-tile:active .menu-tile-icon,
+#fc-command-bar-nav :is(a, button).menu-item:active {
+  background-color: var(--fc-entry-hover);
+}
+
+/* The button's three lines turn into a cross, and back. */
+.fc-nav-opener {
+  > .iconify {
+    grid-area: 1 / 1;
+  }
+
+  @apply grid touch-manipulation place-items-center;
+
+  &[aria-expanded="false"] > .lucide--x,
+  &[aria-expanded="true"] > .lucide--menu {
+    opacity: 0;
+    rotate: 45deg;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    > .iconify {
+      transition:
+        opacity 160ms ease-out,
+        rotate 240ms ease-out;
+    }
+  }
+}
+
+/* What stands over the bar gives way to the menu, and comes back after it: the tabs on the bar's edge.
+   They keep their room, so nothing on the page moves. */
+html[data-layout] {
+  .fc-command-bar-row[data-nav-open] .fc-command-bar-pieces {
+    @apply pointer-events-none;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 140ms ease-out,
+      translate 140ms ease-out,
+      visibility 0s 140ms;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .fc-command-bar-row[data-nav-open] .fc-command-bar-pieces {
+      translate: 0 0.5rem;
+    }
+  }
+
+  .fc-command-bar-row:not([data-nav-open]) .fc-command-bar-pieces {
+    transition:
+      opacity 220ms ease-out 180ms,
+      translate 220ms ease-out 180ms,
+      visibility 0s 180ms;
+  }
+}
+
+/* BESIDE THE MENU the plate begins where the pages do and ends where they end
+   (`#layout-content`: the menu, the page between the two, the column's own inset),
+   and its foot stands on one line with the menu's. */
+@media (width > theme(--breakpoint-lg)) {
+  html[data-layout] .fc-app-surface {
+    --fc-stream-bar-aside: calc(
+      (var(--layout-sidebar-small-width) + var(--spacing) * 4) / 2
+    );
+  }
+
+  html[data-layout] .fc-command-bar-row {
+    --fc-stream-bar-float: calc(var(--spacing) * 4);
+    padding-inline: calc(
+        var(--layout-sidebar-small-width) + var(--spacing) * 10
+      )
+      calc(var(--spacing) * 6);
+  }
+}
+
+/* THE PLATE'S CORNER is concentric with the composer card it holds in `py-2`:
+   the card's `--radius-box`, then the inset — no further than the card's own
+   corner, so Sharp stays square. The corner is the footer's, and its glass
+   takes it (`rounded-[inherit]`): a press in the cut-off corner is the
+   page's.
+
+   WHAT STANDS OVER THE PLATE MOVES on two curves, and never the page with it.
+   What makes room comes to rest without a swing (`--fc-command-bar-give`); what
+   arrives in the room swings over by a hair (`--fc-command-bar-spring`). The
+   open site's buttons take both (layout/command-bar/command-bar-tools.css).
+
+   THE CARD IS ONE WITH THE PLATE. The card with a question and its answer rises
+   from the plate's edge and goes back into it on the first of the two curves
+   (`--fc-command-bar-rise`). It has no glass of its own: the plate's is drawn up
+   behind it, as high as the card stands at every moment (`--fc-command-bar-risen-by`),
+   so there is one outline and one glass, and the corners are always those of the
+   whole. While its lines are written it follows them quickly, for a new line is covered
+   until it does. While it stands the glass is an overlay's, for the page under it is any
+   site, and the lines are read; and a hairline says where the bar begins.
+
+   THE MENU OF A PHONE rises in the same way. It has no hairline: its tiles stand on a
+   ground of their own, like the box in the bar's line. It ends a little under the
+   window's top (`--fc-command-bar-room`). */
+html[data-layout] .fc-command-bar {
+  --fc-command-bar-give: linear(
+    0,
+    0.032 3%,
+    0.106 6%,
+    0.201 9%,
+    0.302 12%,
+    0.433 16%,
+    0.549 20%,
+    0.669 25%,
+    0.762 30%,
+    0.843 36%,
+    0.898 42%,
+    0.944 50%,
+    0.974 60%,
+    0.99 72%,
+    0.996 85%,
+    1
+  );
+  --fc-command-bar-spring: linear(
+    0,
+    0.036 3%,
+    0.124 6%,
+    0.243 9%,
+    0.374 12%,
+    0.547 16%,
+    0.701 20%,
+    0.852 25%,
+    0.955 30%,
+    1.025 36%,
+    1.052 42%,
+    1.05 50%,
+    1.027 60%,
+    1.006 72%,
+    0.998 85%,
+    1
+  );
+  --fc-command-bar-rise: 520ms var(--fc-command-bar-give);
+  --fc-chat-glide-way: 420ms var(--fc-command-bar-give);
+  --fc-command-bar-corner: calc(
+    var(--radius-box) + min(var(--spacing) * 2, var(--radius-box))
+  );
+  --fc-command-bar-room: calc(
+    var(--fc-stream-view-h) - var(--fc-stream-bar-line-h, 0px) - 12px -
+      env(safe-area-inset-top)
+  );
+  --fc-command-bar-risen: clamp(
+    0px,
+    var(--fc-command-bar-risen-by, 0px),
+    var(--fc-command-bar-room)
+  );
+  border-radius: var(--fc-command-bar-corner);
+}
+
+html[data-layout]
+  .fc-command-bar:has(
+    > fc-command-bar-answer[data-grows]:not(.fc-command-bar-answer-out)
+  ) {
+  --fc-command-bar-rise: 200ms var(--fc-command-bar-give);
+}
+
+html[data-layout] .fc-command-bar > .fc-glass {
+  top: calc(-1 * var(--fc-command-bar-risen));
+}
+
+html[data-layout] .fc-command-bar::before {
+  @apply pointer-events-none absolute top-0;
+  inset-inline: var(--glass-border);
+  height: var(--glass-border);
+  background-color: var(--glass-edge);
+  opacity: 0;
+  content: "";
+}
+
+html[data-layout] .fc-command-bar-risen {
+  > .fc-glass {
+    background-color: var(--glass-surface-strong);
+  }
+
+  &::before {
+    opacity: 1;
+  }
+
+  .fc-command-bar-row[data-nav-open] > &::before {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-layout] .fc-command-bar > .fc-glass {
+    transition:
+      top var(--fc-command-bar-rise),
+      background-color var(--fc-command-bar-rise);
+  }
+
+  html[data-layout] .fc-command-bar::before {
+    transition: opacity var(--fc-command-bar-rise);
+  }
+
+  html[data-layout] .fc-command-bar > fc-command-bar-answer {
+    transition:
+      height var(--fc-command-bar-rise),
+      opacity 160ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  html[data-layout] .fc-command-bar > .fc-command-bar-answer-out {
+    animation: fc-command-bar-answer-out var(--fc-command-bar-rise) forwards;
+  }
+}
+
+@keyframes fc-command-bar-answer-out {
+  50% {
+    opacity: 1;
+  }
+
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+/* WHAT STANDS OVER THE BAR IS ONE WITH IT. The bar is one line. What a message
+   carries, what waits to be sent and what is to be said about the conversation
+   stand over it as cells of one small plate: the bar's own glass
+   (styles/core/glass.css), on the bar's edge without a gap, with the template's
+   corner at its top and none at its foot, where it goes on into the bar. A
+   hairline parts the cells. The same things stand in the card of the
+   conversation's panel and have that card's look there: a mark says what one
+   thing is (`fc-chat-piece`) and what holds several (`fc-chat-pieces`), and only
+   here are they cells.
+
+   Every cell draws the line before it and the line above it. Those of the first
+   ones fall outside the plate, which cuts them off, so there is a line between
+   two cells and nowhere else.
+
+   What the assistant is at stands first, in one line with what the next message
+   carries (`fc-chat-line`); on a phone, where the two have no room beside each
+   other, over it. Its cell, and the one that says where the next message goes, open
+   and close by themselves (`fc-chat-glide`): such a cell holds a box that cuts off
+   what is in it, and the room of the cell is on what lies in that box.
+
+   The plate is as wide as its longest row, and stands between the bar's own
+   corners, where the bar's edge is straight. It is a part of the composer and yet
+   stands over the whole bar: nothing between the two is a positioned box. From `lg`
+   it begins over the composer's card, where that card's corner ends: the place it
+   has in the composer, less the card's inset and edge, and the corner. With nothing
+   in it, it has no height.
+ */
+html[data-layout] .fc-command-bar-pieces {
+  @apply pointer-events-none absolute bottom-full flex flex-col items-stretch overflow-clip;
+  inset-inline: var(--fc-command-bar-corner);
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--fc-command-bar-corner));
+  border-start-start-radius: var(--radius-box);
+  border-start-end-radius: var(--radius-box);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
+
+  /* Its foot has no edge: the bar's own is the line between the two. */
+  &:has(.fc-chat-piece) {
+    @apply pointer-events-auto;
+    border: var(--glass-border) solid var(--glass-edge);
+    border-bottom-width: 0;
+  }
+
+  .fc-chat-pieces {
+    @apply max-w-full items-stretch gap-0;
+
+    /* On a phone where the next message goes stands beneath the rest, on a line of its own. */
+    @media (width < theme(--breakpoint-sm)) {
+      &:has(> .fc-chat-glide) {
+        @apply grid grid-cols-[minmax(0,1fr)_auto];
+      }
+
+      > .fc-chat-glide {
+        @apply col-span-full;
+      }
+    }
+  }
+
+  .fc-chat-piece {
+    @apply h-auto min-h-8 max-w-full rounded-none border-0 bg-transparent px-3 py-1;
+    box-shadow:
+      0 -1px var(--glass-edge),
+      -1px 0 var(--glass-edge);
+
+    /* What takes one off, or answers it, stands near its end. */
+    &:not(.fc-chat-glide):has(> button:last-child) {
+      @apply pe-2;
+    }
+
+    &:has(> .btn:last-child) {
+      @apply pe-1;
+    }
+  }
+
+  .fc-chat-line {
+    @apply flex max-w-full items-stretch max-sm:flex-col;
+
+    > fc-chat-context-row > .fc-chat-pieces {
+      flex: 1 1 auto;
+    }
+
+    > .fc-chat-glide {
+      @apply shrink-0;
+    }
+  }
+
+  .fc-chat-glide {
+    --fc-chat-glide-shut: 1fr / 0fr;
+    @apply grid min-h-0 p-0;
+    grid-template: 1fr / 1fr;
+
+    @media (width < theme(--breakpoint-sm)) {
+      --fc-chat-glide-shut: 0fr / 0fr;
+    }
+
+    > * {
+      @apply min-h-0 min-w-0 overflow-clip;
+    }
+
+    > * > * {
+      @apply min-h-8 px-3;
+    }
+  }
+
+  /* The line above a row goes on to the plate's end where the row is shorter. */
+  > .fc-chat-pieces::after,
+  > .fc-chat-line:not(:has(.fc-chat-pieces))::after,
+  > .fc-chat-line > fc-chat-context-row > .fc-chat-pieces::after,
+  .fc-chat-pieces:has(> .fc-chat-glide) > .fc-chat-pieces::after {
+    flex: 1 1 0;
+    box-shadow: 0 -1px var(--glass-edge);
+    content: "";
+  }
+
+  button.fc-chat-piece:hover {
+    background-color: color-mix(
+      in oklab,
+      var(--color-base-content) 8%,
+      transparent
+    );
+  }
+}
+
+@media (width >= 64rem) {
+  html[data-layout] .fc-command-bar-pieces {
+    inset-inline: auto;
+    width: auto;
+    max-width: none;
+    margin-inline: calc(
+        var(--radius-box) - var(--spacing) * 2.5 - var(--line-width)
+      )
+      var(--fc-command-bar-corner);
+  }
+}
+
+/* The plate comes up from behind the bar's edge with its first cell and goes back
+   behind it with the last; what is not over the edge is cut off there. A cell that
+   comes to others, or leaves them, fades in its place. One that opens by itself comes
+   up from behind the edge there as well: the others glide aside for it, and back when
+   it goes. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-layout] .fc-command-bar-pieces {
+    &:has(.fc-chat-piece) {
+      animation: fc-command-bar-pieces-up 420ms var(--fc-command-bar-give)
+        backwards;
+    }
+
+    &:has(.fc-chat-piece):not(
+        :has(
+          .fc-chat-piece:not(
+            .fc-chat-piece-out,
+            .fc-chat-pieces-out .fc-chat-piece
+          )
+        )
+      ) {
+      animation: fc-command-bar-pieces-down 180ms ease-in forwards;
+    }
+
+    .fc-chat-piece {
+      transition:
+        opacity 240ms ease-out,
+        background-color 150ms ease-out;
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    .fc-chat-piece-out,
+    .fc-chat-pieces-out .fc-chat-piece {
+      animation: fc-chat-piece-out 180ms ease-in forwards;
+    }
+
+    .fc-chat-pieces-out {
+      animation: fc-chat-pieces-out 180ms forwards;
+    }
+
+    &:has(.fc-chat-piece:not(.fc-chat-glide)) .fc-chat-glide {
+      transition:
+        grid-template var(--fc-chat-glide-way),
+        opacity 240ms ease-out;
+
+      > * > * {
+        transition: translate var(--fc-chat-glide-way);
+
+        @starting-style {
+          translate: 0 100%;
+        }
+      }
+
+      @starting-style {
+        grid-template: var(--fc-chat-glide-shut);
+        opacity: 0;
+      }
+
+      &.fc-chat-piece-out {
+        animation: fc-chat-glide-out var(--fc-chat-glide-way) forwards;
+
+        > * > * {
+          animation: fc-chat-glide-sinks var(--fc-chat-glide-way) forwards;
+        }
+      }
+    }
+  }
+}
+
+@keyframes fc-command-bar-pieces-up {
+  from {
+    clip-path: inset(0 0 100%);
+    translate: 0 100%;
+  }
+
+  to {
+    clip-path: inset(0);
+    translate: 0 0;
+  }
+}
+
+@keyframes fc-command-bar-pieces-down {
+  from {
+    clip-path: inset(0);
+    translate: 0 0;
+  }
+
+  to {
+    clip-path: inset(0 0 100%);
+    translate: 0 100%;
+  }
+}
+
+@keyframes fc-chat-piece-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fc-chat-pieces-out {
+  to {
+    visibility: hidden;
+  }
+}
+
+@keyframes fc-chat-glide-out {
+  to {
+    grid-template: var(--fc-chat-glide-shut);
+    opacity: 0;
+  }
+}
+
+@keyframes fc-chat-glide-sinks {
+  to {
+    translate: 0 100%;
+  }
+}
+
+/* THE COLUMN RUNS UNDER THE BAR. It takes back the room the surface keeps
+   free — a bottom margin of minus the bar's height — so its box ends at the
+   surface's floor, and the page shows through the plate's glass and round the
+   plate. It pads its foot by the same height on top of its own rem, so its
+   CONTENT still ends where the bar begins: a page scrolled to its end rests
+   above the bar, and a box pinned to the column's foot (a list's pager, the
+   "New reply" pill) pins there — a sticky box sticks at its scroller's content
+   edge. And it tells the browser of the same height (`scroll-padding`), so a
+   focused field or a find-in-page hit is brought into view above the bar,
+   never behind it.
+
+   All three go back by themselves when the bar does (the `0px` fallbacks).
+
+   They change AT ONCE, never over the column's `transition-all`
+   (#layout-content, above). The room the surface keeps and the margin that
+   takes it back are one value and must move as one: a margin still easing
+   after the surface has made the room would leave the column short of the
+   floor — or past it, a scrollbar on the document — for as long as it eased,
+   and the feed's keeper would be holding the reader in a box still moving.
+   The LAST entry of a transition list that names a property decides it, so
+   the three follow `all` at no duration; `all` keeps the duration the utility
+   gave it. */
+html[data-layout] #layout-content {
+  margin-bottom: calc(-1 * var(--fc-stream-bar-h, 0px));
+  padding-bottom: calc(var(--spacing) * 4 + var(--fc-stream-bar-h, 0px));
+  scroll-padding-bottom: var(--fc-stream-bar-h, 0px);
+  transition-property:
+    all, margin-bottom, padding-bottom, scroll-padding-bottom;
+  transition-duration:
+    var(--tw-duration, var(--default-transition-duration)), 0s, 0s, 0s;
+}
+
+/* Below `lg` the lifted plate SLIDES aside instead of shrinking: it keeps its
+   width, so nothing in it is laid out again. Up to eleven pages are live in
+   the stream's column, and a plate shrunk to the 15 % the panel leaves there
+   reflowed every one of them on each frame of the lift and again on the way
+   back — where the reader's place did not survive it (390 x 844: the column
+   came back 441 px off). The bar leaves with the plate, so the open panel
+   writes for itself there (layout/command-bar/command-bar-chat.component.ts,
+   the same boundary). From `lg` up the plate shrinks. */
+@media (width < 64rem) {
+  html[data-layout] .fc-app-surface--lifted {
+    margin-left: calc(-1 * min(26rem, 85vw));
+  }
+}
+
+/* A turn's heading takes the keyboard when its page arrives, so a reader of the
+   accessibility tree lands on the page's name. The stream gives it
+   `tabindex="-1"` for that one programmatic move — never a keyboard stop, and
+   nothing can be done to a heading — so the global `[tabindex]:focus-visible`
+   ring (core/glass.css, unlayered) is noise there. Only a heading the stream
+   itself marked: a page's own focus stop keeps its ring. */
+html[data-layout] [data-stream-greeted]:focus-visible {
+  outline: none;
+}

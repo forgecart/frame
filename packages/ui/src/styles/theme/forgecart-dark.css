@@ -1,0 +1,43 @@
+/* OBSIDIAN, the dark theme of the house, and the default where the system is
+   dark. */
+@plugin "../plugins/daisyui.mjs" {
+  name: "forgecart-dark";
+  prefersdark: true;
+  color-scheme: dark;
+
+  --color-base-100: #111318;
+  --color-base-200: #08090c;
+  --color-base-300: #23262e;
+  --color-base-content: #eef2f7;
+
+  --color-primary: #f4f7fa;
+  --color-primary-content: #0a0c0f;
+  --color-secondary: #c3ccd8;
+  --color-secondary-content: #0a0c0f;
+  --color-accent: #38bdf8;
+  --color-accent-content: #06121b;
+  --color-neutral: #eef2f7;
+  --color-neutral-content: #0a0c0f;
+
+  --fc-theme-color: var(--color-accent);
+
+  --color-info: #38bdf8;
+  --color-info-content: #06121b;
+  --color-success: #34d399;
+  --color-success-content: #04140c;
+  --color-warning: #fbbf24;
+  --color-warning-content: #1a1200;
+  --color-error: #f87171;
+  --color-error-content: #1a0606;
+
+  --radius-selector: 0.75rem;
+  --radius-field: 0.625rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --theme-solid: 62%;
+  --card-p: 20px;
+  --card-fs: var(--text-base);
+  --depth: 0;
+  --noise: 0;
+}

@@ -1,0 +1,113 @@
+/**
+ * Focus normalization for form fields on glass surfaces.
+ *
+ * ROOT CAUSE of the "weird focus border": glass.css ships an UNLAYERED global
+ * rule —
+ *
+ *   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+ *       outline: 2px solid var(--color-accent); outline-offset: 2px;
+ *   }
+ *
+ * Unlayered author CSS beats @layer rules regardless of specificity, so that
+ * outline (a) overrides Tailwind's `outline-none` / `focus:outline-none`
+ * utilities (which live in @layer utilities — the palette input and the chat
+ * composer both opt out and still got ringed), and (b) stacks on top of
+ * daisyUI's own field focus treatment (border + outline), so a focused
+ * `.input` / `.textarea` on a glass panel shows a DOUBLED edge: the field's
+ * border plus a detached accent outline hovering 2px outside it.
+ *
+ * FIX: inside glass contexts (the surfaces glass.css frosts), form fields drop
+ * the outline entirely and carry ONE clean accent ring instead — box-shadow,
+ * :focus-visible only, so keyboard focus stays clearly visible (a11y
+ * preserved; focus indication is replaced, never removed). Buttons and links
+ * keep the global accent outline — the doubling only afflicts bordered fields.
+ *
+ * The glass-context list mirrors the surfaces glass.css applies the material
+ * to. `:where()` keeps the container part at zero specificity so any local
+ * override stays cheap; this file is imported after daisyui.css and glass.css,
+ * so equal-specificity ties resolve in its favour.
+ */
+:where(
+    .fc-glass,
+    .fc-glass-float,
+    .card,
+    .modal-box,
+    .dropdown-content,
+    .dropdown[popover],
+    .drawer-side,
+    #layout-sidebar,
+    #layout-topbar
+  )
+  :is(input, textarea, select, .input, .textarea, .select, .file-input):is(
+    :focus,
+    :focus-within,
+    :focus-visible
+  ) {
+  outline: none;
+}
+
+:where(
+    .fc-glass,
+    .fc-glass-float,
+    .card,
+    .modal-box,
+    .dropdown-content,
+    .dropdown[popover],
+    .drawer-side,
+    #layout-sidebar,
+    #layout-topbar
+  )
+  :is(input, textarea, select, .input, .textarea, .select, .file-input):is(
+    :focus-visible,
+    :has(:focus-visible)
+  ) {
+  outline: none;
+  box-shadow: 0 0 0 2px
+    color-mix(in oklab, var(--color-accent) 35%, transparent);
+}
+
+/* The command palette input: NO ring at all — deliberate. The palette surface
+   itself is the focus context (one input on a floating pane whose frost + edge
+   ring already announce it), and while the palette is open DOM focus never
+   leaves this input — arrow keys move an aria-activedescendant highlight, not
+   focus. A ring here would be pure noise, not an affordance. */
+.fc-palette-input:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+/* The chat composer (orchestrator dock, chat panel, thread bubbles): the
+   borderless textarea opts out via `focus:outline-none`, which the global rule
+   was overriding. Honour the opt-out on the textarea and let the composer's
+   rounded shell carry the single ring instead — targeted from here, CSS-only,
+   so the chat component files stay untouched. `.textarea` lends the selector
+   its weight only: inside a card the rule for fields on glass would win over
+   the bare element. */
+fc-chat-message-input :is(textarea, .textarea):is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+fc-chat-message-input > div:has(textarea:focus-visible) {
+  box-shadow: 0 0 0 2px
+    color-mix(in oklab, var(--color-accent) 35%, transparent);
+}
+
+/* The command bar's card draws NO ring of its own: the caret is the focus cue
+   there (the design's command bar), and every button on the card keeps the
+   global indicator. */
+fc-chat-message-input > div[data-appearance="bar"]:has(textarea:focus-visible) {
+  box-shadow: none;
+}
+
+/* What stands on the storefront's page has the keyboard's ring in two tones, a dark
+   line between two white ones: the page under it has any colour, and the accent of
+   the theme gets lost on many. A thread's box takes the focus from a script, which
+   `:focus-visible` may not count, so its own state is asked for. */
+.fc-page-ring:is(:focus-visible, [role="group"]:focus) {
+  outline: 2px solid #0b0d12;
+  outline-offset: 1px;
+  box-shadow:
+    0 0 0 4px #fff,
+    var(--tw-shadow, 0 0 #0000);
+}
