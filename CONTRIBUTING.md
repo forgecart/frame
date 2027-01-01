@@ -21,4 +21,6 @@ The label `factory` means that one of us has read an issue and lets our own buil
 
 3. One of us reads every change before it is merged.
 
+The message of a commit and the text of a pull request name who made the change: people, and our own builder where it took part (`Co-authored-by: factory-forgecart[bot] <359828196+factory-forgecart[bot]@users.noreply.github.com>`). They name no tool. Some programs write a line of their own into both, such as `Generated with …`: leave it out. `pnpm check` refuses it.
+
 What you send comes under the [Apache License 2.0](LICENSE), as section 5 of the licence says. So send only what is yours to give: no code, picture or typeface whose licence you do not know.

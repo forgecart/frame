@@ -15,7 +15,7 @@ You start outside the worktree: begin each Bash call with `cd <worktree> &&`, an
 2. `title`: the one of the section `Render`, letter by letter. Where it gives none, the subject of the section `Park subject`, or the one of `git log --format=%s <main tip>..HEAD`: `type(scope): what changed`, 70 characters at most.
 3. `closes`: the list of the section `Task closes`, entry for entry.
 4. `bodyPath`: `<L>/pr-body.md`.
-5. `summary`: two to five plain sentences on what the change does and why, from that text and from `git log` and `git diff --stat` of the branch alone. No closing word (close, fix, resolve) before an issue, no line that begins with `factory: `. `null` leaves the text as it is.
+5. `summary`: two to five plain sentences on what the change does and why, from that text and from `git log` and `git diff --stat` of the branch alone. No closing word (close, fix, resolve) before an issue, no line that begins with `factory: `, no word on who or what wrote the change. `null` leaves the text as it is.
 6. `absorbed`: `false`, always. When the branch no longer merges with the main tip, that changes nothing here: the person who merges settles it.
 
 ## Everybody can read it
