@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./dashboard-test.ts";
 
 test("the address of a page draws the page that its file names", async ({
   page,

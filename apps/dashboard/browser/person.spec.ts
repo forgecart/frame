@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { startApp } from "../../../tools/start-app.ts";
+import { expect, test } from "./dashboard-test.ts";
 
 /** The browser of `page` asks for the sample data in this state from here on. */
 async function become(page: Page, state: string, baseURL = "") {

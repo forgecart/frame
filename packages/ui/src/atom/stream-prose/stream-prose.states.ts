@@ -1,8 +1,8 @@
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 
 import type { PartState } from "../../sheet/part-state.ts";
 import type { Cell, Piece } from "../../type/stream/piece.types.ts";
-import { StreamPieces } from "./stream-prose.tsx";
+import { StreamPieces, StreamProse } from "./stream-prose.tsx";
 
 const text = (words: string): Piece => ({ kind: "text", text: words });
 
@@ -135,10 +135,18 @@ const asText: Piece[] = [
   paragraph(link(MARKS, "/dashboard")),
 ];
 
+/** A text that would run a program twice and fetch two pictures, if anything drew the HTML in it. */
+const HARMFUL = [
+  "A script <script>window.ran = true</script> in a line.",
+  '<img src="/none.png" onerror="window.ran = true">',
+  "A picture: ![x](/seen.png)",
+  "A link: [to a script](javascript:window.ran=true)",
+].join("\n\n");
+
 /** In a box that sets the size of the letters, as the box of an answer does. */
 const stateOf = (
   name: string,
-  pieces: readonly Piece[],
+  part: ReactElement,
   noPicture?: boolean,
 ): PartState => ({
   name,
@@ -147,12 +155,19 @@ const stateOf = (
     createElement(
       "div",
       { className: "text-base-content text-sm leading-6" },
-      createElement(StreamPieces, { pieces, "data-testid": "stream-prose" }),
+      part,
     ),
 });
 
+const ofPieces = (pieces: readonly Piece[]) =>
+  createElement(StreamPieces, { pieces, "data-testid": "stream-prose" });
+
+const ofText = (source: string) =>
+  createElement(StreamProse, { source, "data-testid": "stream-prose" });
+
 export const states: PartState[] = [
-  stateOf("everything", everything),
-  stateOf("long-table", longTable),
-  stateOf("as-text", asText, true),
+  stateOf("everything", ofPieces(everything)),
+  stateOf("long-table", ofPieces(longTable)),
+  stateOf("as-text", ofPieces(asText), true),
+  stateOf("read", ofText(HARMFUL), true),
 ];

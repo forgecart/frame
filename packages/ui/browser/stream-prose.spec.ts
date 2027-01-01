@@ -159,6 +159,30 @@ test("words that look like HTML or like a format are shown as they are", async (
   expect(pictures).toEqual([]);
 });
 
+test("CPNL-0164 what an answer holds runs nothing and asks nobody", async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  const { part, pieces } = await open(page, "read");
+  await page.waitForLoadState("networkidle");
+
+  // `toHaveText` would let another number of blanks pass.
+  expect(await pieces.allTextContents()).toEqual([
+    "A script <script>window.ran = true</script> in a line.",
+    '<img src="/none.png" onerror="window.ran = true">',
+    "A picture: x",
+    "A link: to a script",
+  ]);
+  await expect(part.locator("script, img")).toHaveCount(0);
+  await expect(part.locator("a")).toHaveCount(1);
+  await expect(part.locator("a")).toHaveAttribute("href", "/seen.png");
+  expect(await page.evaluate(() => "ran" in window)).toBe(false);
+  expect(asked).toContain("/parts/stream-prose/read");
+  expect(asked).not.toContain("/seen.png");
+  expect(asked).not.toContain("/none.png");
+});
+
 test("an end of a wide table fades while there are columns past it", async ({
   page,
 }) => {

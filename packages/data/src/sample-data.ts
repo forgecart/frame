@@ -1,3 +1,4 @@
+import { CHAT_STATES } from "./chat/sample-chats.ts";
 import type { Data } from "./data.ts";
 import { DOMAIN_STATES } from "./domains/sample.ts";
 import { FIRST_STEPS_STATES } from "./first-steps/sample.ts";
@@ -15,8 +16,8 @@ export const NO_DATA =
 /**
  * What can be seen with sample data: two people, nobody, a session that is refused,
  * an engine that does not answer, a shop that has no name yet, a person without rights,
- * each way in which a publish can stand, how far a new shop is, and how far its own
- * domains are.
+ * each way in which a publish can stand, how far a new shop is, how far its own
+ * domains are, and how the assistant answers.
  */
 const STATES = [
   "signed-in",
@@ -29,6 +30,7 @@ const STATES = [
   ...PUBLISH_STATES,
   ...FIRST_STEPS_STATES,
   ...DOMAIN_STATES,
+  ...CHAT_STATES,
 ] as const;
 export type SampleState = (typeof STATES)[number];
 

@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "./dashboard-test.ts";
 
 const press = (page: Page, label: string) =>
   page.getByRole("button", { name: label }).click();
