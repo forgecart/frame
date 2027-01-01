@@ -411,9 +411,7 @@ function engineLabel(input: ToolInput, hasCome: boolean): ToolLabel {
   const reach: Pick<ToolLabel, "acts"> = onlyLooks ? {} : { acts: "shop" };
   if (calls.length === 1) return { ...first.part, ...reach };
   return {
-    words: onlyLooks
-      ? wordsOf(LOOK_UP, `${calls.length} things`, "lucide--search")
-      : wordsOf(MAKE, `${calls.length} changes`, "lucide--database"),
+    words: A_CALL,
     detail: null,
     ...reach,
     parts: calls.map((call) => call.part),

@@ -5,10 +5,10 @@ export const MONTH_USED_UP = "agent_run.month_used_up";
 
 const STOPPED_BY_PERSON = "agent_run.stopped_by_person";
 
-const STOPPED = "Stopped. What was changed until then stays changed.";
+const STOPPED = "Stopped.";
 
 /** What stands for a reason that this page does not know. */
-const NOT_FINISHED = "The agent could not finish this.";
+const NOT_FINISHED = "The assistant could not finish this reply.";
 
 /** What stands for each code that ends a run, in the engine's own words. */
 const sentences: ReadonlyMap<string, string> = new Map([
