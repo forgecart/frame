@@ -1,0 +1,15 @@
+/* This file belongs to the shop: no later release of Frame changes it.
+
+   What stands here counts over the look of `packages/ui`. One example, the
+   ground of the page, on a light computer and on a dark one:
+
+   :root {
+     --color-base-200: #faf0e6;
+   }
+
+   @media (prefers-color-scheme: dark) {
+     :root {
+       --color-base-200: #1a1410;
+     }
+   }
+*/
