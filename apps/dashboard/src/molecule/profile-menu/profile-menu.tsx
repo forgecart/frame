@@ -11,7 +11,7 @@ import {
 import { useWords } from "@frame/ui/words/words.ts";
 
 import type { PageFile } from "../../page/page-file.ts";
-import { pages as allPages } from "../../page/pages.ts";
+import { pagesOf } from "../../page/pages.ts";
 import { useRightbar } from "../../service/rightbar.service.ts";
 import { useStreamLayout } from "../../service/stream-layout.service.ts";
 import type {
@@ -64,7 +64,7 @@ const SHAPES: Readonly<Record<ProfileMenuLook, ProfileMenuShape>> = {
 export function ProfileMenu({
   look,
   url,
-  pages = allPages,
+  pages = pagesOf(false),
   className = "",
   style,
 }: {
