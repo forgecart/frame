@@ -70,12 +70,12 @@ export function usePerson() {
   return { person };
 }
 
-/** The open shop, null while none is loaded, what it is called, and the way to rename it. */
+/** The open shop, null while none is loaded, what it is called, and the ways to rename it and to read the shops anew. */
 export function useOpenShop() {
-  const { store, renameStore } = useServices().channel;
+  const { store, renameStore, fetchList } = useServices().channel;
   const shop = useStore(store, openShopOf);
   const name = useStore(store, storeNameOf);
-  return { shop, name, renameStore };
+  return { shop, name, renameStore, fetchList };
 }
 
 /** What the person may do in the open shop: nothing while that is not read. */
