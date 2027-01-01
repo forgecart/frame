@@ -1,7 +1,13 @@
 import { DataFault } from "../fault.ts";
 import { sampleAnswers } from "../person/sample.ts";
 import type { SampleState } from "../sample-data.ts";
-import type { Domains, DomainUse, OwnDomain, Site } from "./domains.ts";
+import type {
+  Domains,
+  DomainUse,
+  OwnDomain,
+  OwnDomains,
+  Site,
+} from "./domains.ts";
 
 /** The states of the sample data that show a shop's own domains. The person and the shop are the ones of `signed-in`. */
 export const DOMAIN_STATES = [
@@ -52,6 +58,8 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 
 /** The address that the site has at ForgeCart. */
 const OUR_ADDRESS = "https://sample-store.example.net";
+
+const DASHBOARD_ADDRESS = "https://d-sample.example.net";
 
 /** A domain that was entered just now. */
 function entered(name: string, use: DomainUse = "storefront"): OwnDomain {
@@ -142,6 +150,16 @@ const SEVERAL: List = {
     taken("team.example.org", "dashboard"),
   ],
   siteAt: AT_SHOP,
+};
+
+/**
+ * What a reading of `domains-several` answers. The sample itself answers by a
+ * timer, and the clock of a picture stands still.
+ */
+export const SEVERAL_DOMAINS: OwnDomains = {
+  names: SEVERAL.names,
+  site: { address: AT_SHOP, published: true },
+  dashboardAddress: DASHBOARD_ADDRESS,
 };
 
 /** The one domain of `domains-moving` at each reading; from the last on it stays. */
@@ -243,7 +261,7 @@ export function sampleDomains(state: SampleState): Domains {
         throw new DataFault({ code: "unavailable", kind: "no-answer" });
       if (state === "domains-moving")
         names = names.map((each) => (each.name === moved.name ? moved : each));
-      return { names, site, dashboardAddress: "https://d-sample.example.net" };
+      return { names, site, dashboardAddress: DASHBOARD_ADDRESS };
     },
 
     async enter(name, use) {
