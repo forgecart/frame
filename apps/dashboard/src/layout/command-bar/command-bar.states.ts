@@ -6,6 +6,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { DataProvider } from "@frame/data/data.ts";
+import { PersonProvider } from "@frame/data/person/person-provider.ts";
 import { ConfirmModal } from "@frame/ui/atom/confirm-modal/confirm-modal.tsx";
 import type { PartState } from "@frame/ui/sheet/part-state.ts";
 
@@ -43,7 +45,7 @@ function windowWith(places?: Places, before?: ReactNode) {
       places,
     }),
   );
-  return createElement(
+  const page = createElement(
     SidebarPlateProvider,
     null,
     createElement(
@@ -51,6 +53,12 @@ function windowWith(places?: Places, before?: ReactNode) {
       { className: "fixed inset-0" },
       createElement("div", { className: "size-full" }, surface),
     ),
+  );
+  // Data of its own: the server that the pictures are taken from gives none.
+  return createElement(
+    DataProvider,
+    { sample: "signed-in" },
+    createElement(PersonProvider, null, page),
   );
 }
 
