@@ -4,7 +4,7 @@ test("the address of a page draws the page that its file names", async ({
   page,
 }) => {
   await page.goto("/dashboard");
-  await expect(page).toHaveTitle("ForgeCart");
+  await expect(page).toHaveTitle("Home · ForgeCart");
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 });
 
