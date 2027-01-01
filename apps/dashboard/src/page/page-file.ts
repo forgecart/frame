@@ -2,14 +2,22 @@ import type { ComponentType } from "react";
 
 /** Where a page stands in the menu. */
 export interface PageMenu {
-  /** The heading above the row; empty for the first section. */
+  /**
+   * The heading above the row; empty for the first section. The others stand in
+   * the order of the smallest `place` among their own rows, and then of their
+   * headings.
+   */
   readonly section: string;
   readonly label: string;
   /** The name of the icon, for example `lucide--house`. */
   readonly icon: string;
   /** The rows of a section stand in the order of this number. */
   readonly place: number;
-  /** The address of the row under which this one stands, for a group. */
+  /**
+   * The address of the row under which this one stands, for a group, whatever
+   * `section` says. That row must have no `below` of its own: the menu has two
+   * levels. Where no such row is there, this one stands by itself in its section.
+   */
   readonly below?: string;
 }
 
