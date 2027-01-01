@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 import { useRights } from "@frame/data/person/person-provider.ts";
 
@@ -8,6 +8,7 @@ import { StreamFeed } from "../../molecule/stream/stream-feed/stream-feed.tsx";
 import type { PageFile } from "../../page/page-file.ts";
 import { menuOf } from "../../service/sidebar.service.ts";
 import { streamLabels } from "../../service/stream-labels.service.ts";
+import { useStreamLayout } from "../../service/stream-layout.service.ts";
 import { useFirstPage } from "../../service/stream-turn-outlet.service.ts";
 import { useStream } from "../../service/stream.service.ts";
 import type { StreamPageTurn } from "../../type/stream/stream.types.ts";
@@ -25,6 +26,8 @@ export function OpenedPages({
   const first = useFirstPage(url);
   const entries = useStream((stream) => stream.entries);
   const mounted = useStream((stream) => stream.mounted);
+  const restoreColumn = useStream((stream) => stream.restoreColumn);
+  const { layout } = useStreamLayout();
   const { rights } = useRights();
   const { nameOf } = streamLabels(pages, menuOf(pages, rights));
 
@@ -32,6 +35,11 @@ export function OpenedPages({
   // The turn that gets it later is drawn in the same place, or the page would be drawn a second time.
   const [firstId, setFirstId] = useState(mounted);
   if (firstId === null && mounted !== null) setFirstId(mounted);
+
+  // Another layout draws the column anew: it stands on the page in view.
+  useLayoutEffect(() => {
+    restoreColumn();
+  }, [layout, restoreColumn]);
 
   const turns = entries.flatMap(({ turn }) =>
     turn.kind === "page" ? [turn] : [],
