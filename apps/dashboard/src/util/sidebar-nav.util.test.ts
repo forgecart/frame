@@ -1,17 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import {
-  HOME_ENTRY,
-  type MenuItem,
-  type MenuSection,
-} from "../type/sidebar.types.ts";
-import {
-  isRouteActive,
-  openEntryOf,
-  withOwnState,
-} from "./sidebar-nav.util.ts";
+import type { MenuItem, MenuSection } from "../type/sidebar.types.ts";
+import { isRouteActive, openEntryOf } from "./sidebar-nav.util.ts";
 
+const home: MenuItem = { label: "Home", route: "/dashboard" };
 const orders: MenuItem = { label: "Orders", route: "/dashboard/orders" };
 const returns: MenuItem = {
   label: "Returns",
@@ -33,7 +26,7 @@ const reports: MenuItem = {
   activeUnder: ["/dashboard/charts"],
 };
 const sections: MenuSection[] = [
-  { label: "", items: [HOME_ENTRY] },
+  { label: "", items: [home] },
   { label: "Shop", items: [sales, reports] },
 ];
 
@@ -47,8 +40,8 @@ test("DFRM-0005 the row of the open page is the nearest one above it, by whole p
   assert.equal(rowOf("/dashboard/orders/returns/7?page=2"), returns);
   assert.equal(openEntryOf("/dashboard/orders-old", sections), null);
 
-  assert.equal(rowOf("/dashboard"), HOME_ENTRY);
-  assert.equal(rowOf("/dashboard?tab=1#top"), HOME_ENTRY);
+  assert.equal(rowOf("/dashboard"), home);
+  assert.equal(rowOf("/dashboard?tab=1#top"), home);
   assert.equal(openEntryOf("/dashboard/nobody", sections), null);
 
   assert.equal(isRouteActive("/dashboard/orders/7", "/dashboard/orders"), true);
@@ -69,14 +62,4 @@ test("an entry stands for the pages that belong to it without a row", () => {
   assert.deepEqual(openEntryOf("/dashboard/import", sections)?.item, sales);
   assert.equal(rowOf("/dashboard/import"), null);
   assert.equal(rowOf("/dashboard/charts/7"), reports);
-});
-
-test("whoever writes into a menu of their own leaves the shared one as it was", () => {
-  const own = withOwnState(sections);
-  const row = own[1].items[0].children?.[0];
-  assert.equal(row?.label, "Orders");
-  if (row) row.badge = { text: "3", class: "badge" };
-  own[0].items[0].label = "Start";
-  assert.equal(orders.badge, undefined);
-  assert.equal(HOME_ENTRY.label, "Home");
 });

@@ -61,14 +61,29 @@ export interface StreamSaidTurn {
   readonly at: number;
   /** Where it went when a workplace beside the conversation runs it; `null` when it is answered here. */
   readonly handoff: ChatHandoff | null;
+  /** The member of the team who wrote it. */
+  readonly byMemberId?: string | null;
+  /** The pictures it was sent with. */
+  readonly pictures?: readonly {
+    readonly id: string;
+    readonly kind: string;
+    readonly bytes: number;
+  }[];
 }
 
 /** Where a tool call stands: in flight, back, back with an error, or cut off by the turn's end. */
 export type StreamToolStatus = "running" | "done" | "failed" | "unfinished";
 
+/** What a tool was asked, or what came back from it, as plain text. */
+export interface StreamToolText {
+  readonly text: string;
+  /** Only its beginning is kept. */
+  readonly isCut: boolean;
+}
+
 /**
- * One tool the answer called, as the stream keeps it: its words in every state it can reach and
- * one line of what it was called with — never its raw name, never its whole input.
+ * One tool the answer called, as the stream keeps it: its words in every state it can reach, one
+ * line of what it was called with, and what was asked and what came back — never its raw name.
  */
 export interface StreamToolLine {
   readonly kind: "tool";
@@ -83,6 +98,15 @@ export interface StreamToolLine {
   /** What it does once it came back well; absent on a step that only looks. */
   readonly acts?: ToolReach;
   readonly status: StreamToolStatus;
+  /** What it did, one by one, when it did several things at once. */
+  readonly parts?: readonly {
+    readonly words: ToolWords;
+    readonly detail: string | null;
+  }[];
+  /** What was asked; absent or `null` while that is not known. */
+  readonly asked?: StreamToolText | null;
+  /** What came back; absent or `null` while nothing did. */
+  readonly came?: StreamToolText | null;
 }
 
 /** A block of markdown the assistant wrote. */
@@ -92,27 +116,81 @@ export interface StreamTextLine {
   readonly text: string;
   /** It says that something went wrong with the reply. */
   readonly trouble?: true;
+  /** It is still being written. */
+  readonly isGrowing?: true;
+}
+
+/**
+ * A quiet line between the others: what was written is taken back, the answer begins anew,
+ * something came that is not known, or the answer came to its end.
+ */
+export interface StreamQuietLine {
+  readonly kind: "quiet";
+  readonly entryId: string;
+  readonly says: "taken-back" | "anew" | "unknown" | "end";
+  /** The sentence of an end; `null` for the three others. */
+  readonly text: string | null;
+}
+
+/** A version of the shop that did not work. */
+export interface StreamCrash {
+  /** The version that did not work and was left. */
+  readonly leftVersion: number;
+  /** The version the shop runs instead. */
+  readonly liveVersion: number;
+  readonly stillBroken: boolean;
+  /** How far its repair is. */
+  readonly state: "working" | "repaired" | "given_up" | "left" | "unknown";
+  /** The code of how the repair ended; `null` when there is none. */
+  readonly endCode: string | null;
+}
+
+/** A version of the shop that did not work, as a line of the answer. */
+export interface StreamCrashLine {
+  readonly kind: "crash";
+  readonly entryId: string;
+  readonly crash: StreamCrash;
+  /** Epoch ms. */
+  readonly at: number;
 }
 
 /**
  * One line of an answer, in the order the assistant produced them: a block of
- * markdown it wrote, or a tool it called. `entryId` is the chat session's own entry id.
+ * markdown it wrote, a tool it called, a quiet line, or a version of the shop
+ * that did not work. `entryId` is the chat session's own entry id.
  */
-export type StreamAnswerLine = StreamTextLine | StreamToolLine;
+export type StreamAnswerLine =
+  StreamTextLine | StreamToolLine | StreamQuietLine | StreamCrashLine;
 
-/** What an answer draws, in order: a block of prose, or the tools called between two of them as one row. */
+/**
+ * What an answer draws, in order: a block of prose, the tools called between two other blocks as
+ * one row, a quiet line, or a version of the shop that did not work.
+ */
 export type StreamAnswerBlock =
   | {
       readonly kind: "prose";
       readonly key: string;
       readonly text: string;
-      /** It is still being written: no line of the answer yet. */
+      /** It is still being written. */
       readonly isGrowing?: true;
     }
   | {
       readonly kind: "tools";
       readonly key: string;
       readonly steps: readonly StreamToolLine[];
+    }
+  | {
+      readonly kind: "quiet";
+      readonly key: string;
+      readonly says: StreamQuietLine["says"];
+      readonly text: string | null;
+    }
+  | {
+      readonly kind: "crash";
+      readonly key: string;
+      readonly crash: StreamCrash;
+      /** Epoch ms. */
+      readonly at: number;
     };
 
 /** What the assistant answered — a turn on the left, growing while it streams. */
@@ -125,6 +203,8 @@ export interface StreamAnswerTurn {
   readonly at: number;
   /** Still being written. */
   readonly pending: boolean;
+  /** It stands above the first line while older ones are read. */
+  readonly isOlder?: true;
 }
 
 export type StreamTurn = StreamPageTurn | StreamSaidTurn | StreamAnswerTurn;

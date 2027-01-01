@@ -84,14 +84,3 @@ function ownAddresses(
     ? under
     : [{ address: route, pairs: Object.entries(query) }, ...under];
 }
-
-/** The same menu in objects of its own: nobody who has it writes into the menu everybody shares. */
-export function withOwnState(sections: readonly MenuSection[]): MenuSection[] {
-  return sections.map((section) => ({
-    ...section,
-    items: section.items.map((item) => ({
-      ...item,
-      children: item.children?.map((child) => ({ ...child })),
-    })),
-  }));
-}

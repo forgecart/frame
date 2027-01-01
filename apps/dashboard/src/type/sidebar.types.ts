@@ -99,10 +99,3 @@ export interface ProfileMenuShape {
   /** The picture's size in pixels. */
   face: number;
 }
-
-/** The first entry of the menu. */
-export const HOME_ENTRY: MenuItem = {
-  label: "Home",
-  icon: "lucide--house",
-  route: "/dashboard",
-};
