@@ -17,7 +17,8 @@
     "@frame/ui": "workspace:*",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zustand": "5.1.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
