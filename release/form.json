@@ -1,0 +1,25 @@
+{
+  "major": 1,
+  "npm": "closed",
+  "kept": [
+    "SHOP.md",
+    "apps/storefront/src/app/(custom)/",
+    "apps/storefront/src/theme.css",
+    "apps/dashboard/src/custom/"
+  ],
+  "left_out": [
+    ".factory/",
+    ".github/",
+    "release/",
+    "tools/",
+    "!tools/check-release.mjs",
+    "**/browser/",
+    "**/*.test.ts",
+    "**/*.test.mjs",
+    "playwright.config.ts",
+    "tsconfig.json",
+    "CONTRIBUTING.md",
+    "SECURITY.md"
+  ],
+  "scripts": ["dev", "build", "format", "format:check", "lint", "types", "test"]
+}
