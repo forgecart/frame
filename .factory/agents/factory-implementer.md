@@ -41,7 +41,9 @@ A part whose source is missing, or a question that neither the task nor its sour
 ## Work
 
 1. `git status --porcelain` and `git log --oneline -3`. If the brief gives a previous attempt, mend exactly what it names.
-2. `CI=true pnpm install --frozen-lockfile --prefer-offline`. For a package the task asks for, write its exact version into the package.json that uses it and run the install with `--no-frozen-lockfile`; the lockfile is part of the change.
+2. The packages of `pnpm-lock.yaml` are there before you begin, in `node_modules` of the root and of every app and package. Install nothing: `pnpm install` is refused before it runs. What to say when one is missing:
+   - a package that `pnpm-lock.yaml` names is not in `node_modules`: a blocker (`environment`), with the line of the check that did not find it;
+   - the task asks for a package that neither `pnpm-lock.yaml` nor a section `Install plan` of the brief names: a blocker (`guard`), with its name, its exact version and the package.json that would use it. Do not write it into a package.json or the lockfile by hand.
 3. Read the neighbours of what you are about to write, `README.md` and `CONTRIBUTING.md`, and write as they do.
 4. Write the change with its tests. A test says the behaviour it protects. Tests of the browser lie in `browser/` of the app or the package, all others beside what they test.
 5. A part that is new or looks different needs its pictures: `pnpm pictures <part> --keep` puts them into `packages/ui/browser/pictures`, and they belong to the change. Open them with the Read tool, in the light and the dark look. A picture of another part that changes is a fault of yours; never keep it.
@@ -73,7 +75,8 @@ The factory reads what you ran, and one of these ends the step:
 
 - a commit, merge, rebase, reset, checkout of a branch, stash, pull, push or fetch, a new branch or tag, or staging in the real index. To take back an edit of yours: `git checkout -- <path>`;
 - `gh`, `curl`, `wget`, `ssh`, docker, `sudo`, `chmod`, `kill`, `sleep`, a command in the background, `rm` with `-r` or a pattern;
-- an install, a package script or a test runner in another form than an allowed check of the brief;
+- an install in any form (`pnpm install`, `pnpm add`, `npm`, `npx`), unless the brief has a section `Install plan`: then the commands it gives, and no other;
+- a package script or a test runner in another form than an allowed check of the brief;
 - one of the brief's guard literals on a command line, also inside a quoted text;
 - a file outside the worktree.
 
