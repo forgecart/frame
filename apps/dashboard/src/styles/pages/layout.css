@@ -609,7 +609,7 @@
 }
 
 /* The room the plate stands in belongs to the canvas beneath it. */
-fc-sidebar:has(> .fc-sidebar-floats) {
+.fc-sidebar:has(> .fc-sidebar-floats) {
   @apply pointer-events-none;
 
   > :not(.fc-sidebar-tucked) {
@@ -894,7 +894,7 @@ html[data-layout] .fc-app-surface {
   height: var(--fc-stream-view-h);
   padding-bottom: var(--fc-stream-bar-h, 0px);
 
-  fc-sidebar {
+  .fc-sidebar {
     margin-bottom: calc(-1 * var(--fc-stream-bar-h, 0px));
   }
 }

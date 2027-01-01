@@ -42,3 +42,23 @@
 .fc-chat-place > * {
   grid-area: 1 / 1;
 }
+
+/* WHAT WAS DONE comes into the empty box from below, softly. The box's own placeholder is unseen under it. */
+.fc-chat-box-confirms::placeholder {
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fc-chat-confirmation {
+    transition:
+      opacity 320ms ease-out,
+      translate 460ms var(--fc-command-bar-give, ease-out);
+  }
+
+  @starting-style {
+    .fc-chat-confirmation {
+      opacity: 0;
+      translate: 0 60%;
+    }
+  }
+}

@@ -17,6 +17,7 @@ export const CHAT_COMPOSER_LOOK: ChatComposerLook = {
   row: "flex min-w-0 items-end gap-1 max-sm:gap-0",
   // The placeholder never wraps: a wrapped one counts into the box's scroll height, and an emptied box would keep its lines.
   box: "text-base-content placeholder:text-base-content/60 m-0 max-h-26 min-h-8 w-full min-w-0 flex-1 resize-none overflow-y-auto border-0 bg-transparent px-1 py-1 text-base leading-6 placeholder:truncate focus:outline-none max-sm:px-0.5 max-sm:text-ellipsis max-sm:placeholder:text-sm/6",
+  mirror: "px-1 py-1 text-base leading-6 max-sm:px-0.5",
   stop: "btn btn-error btn-sm btn-circle shrink-0 max-sm:ms-1",
   stopIcon: "iconify lucide--square size-3.5",
   send: "btn btn-accent btn-sm btn-circle shrink-0",

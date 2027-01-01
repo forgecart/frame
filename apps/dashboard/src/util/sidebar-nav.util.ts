@@ -16,6 +16,13 @@ interface MenuAddress extends OpenEntry {
   readonly pairs: readonly (readonly [string, string])[];
 }
 
+/** The address of a link: the route, and its query where it has one. */
+export function addressOf({ route, query }: MenuItem): string | undefined {
+  return query === undefined
+    ? route
+    : `${route}?${new URLSearchParams(query).toString()}`;
+}
+
 /**
  * Whether an entry's page is the open one. An entry stays active on the pages
  * below its own, by whole path segments: `/subscriptions` never matches

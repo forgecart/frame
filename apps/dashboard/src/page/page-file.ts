@@ -8,7 +8,8 @@ export interface PageMenu {
   /**
    * The heading above the row; empty for the first section. The others stand in
    * the order of the smallest `place` among their own rows, and then of their
-   * headings.
+   * headings. A page of the settings names the band of their menu that it stands
+   * in, `store` or `account`.
    */
   readonly section: string;
   readonly label: string;

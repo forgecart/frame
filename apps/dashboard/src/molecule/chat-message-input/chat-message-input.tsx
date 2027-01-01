@@ -14,6 +14,8 @@ import {
 
 import { useWords } from "@frame/ui/words/words.ts";
 
+import { DrawnCheck } from "../../atom/drawn-check/drawn-check.tsx";
+import type { ChatConfirmation } from "../../type/chat-composer.types.ts";
 import { CHAT_COMPOSER_LOOK } from "../../util/chat-composer-look.util.ts";
 import { fitBox } from "../../util/chat-composer/box-height.ts";
 import styles from "./chat-message-input.module.css";
@@ -46,6 +48,8 @@ interface ChatMessageInputProps {
   label?: string;
   /** The empty box's words, where they are not the part's own. */
   placeholder?: string;
+  /** What was done, which the empty box says before anything else; `null`: it has nothing to confirm. */
+  confirmation?: ChatConfirmation | null;
   /** The box is closed: no letter goes in, and what stands in it stays. */
   disabled?: boolean;
   /**
@@ -82,6 +86,8 @@ interface ChatMessageInputProps {
  * stop stands BESIDE the send and is never closed with the box: a message written while the
  * assistant works is taken and waits its turn, and with `queueing` the arrow and the empty box say so.
  *
+ * While not a sign stands in it the box says what was done (`confirmation`).
+ *
  * WHAT OTHER PARTS STAND IN IT: `top` over the row, each thing there a piece of its own above the
  * bar (`fc-chat-piece`, styles/pages/layout.css); in the row `start` before the words and `children`
  * right behind them.
@@ -94,6 +100,7 @@ interface ChatMessageInputProps {
 export function ChatMessageInput({
   label,
   placeholder,
+  confirmation = null,
   disabled = false,
   sendable = true,
   queueing = false,
@@ -111,6 +118,10 @@ export function ChatMessageInput({
   const boxRef = useRef<HTMLTextAreaElement>(null);
   /** A character that shows stands in the box. */
   const [written, setWritten] = useState(false);
+  /** Not a sign stands in the box, also no space. */
+  const [isBlank, setIsBlank] = useState(true);
+  /** What was done, as it stands in the box. */
+  const confirmed = isBlank ? confirmation : null;
   const canSend = !disabled && sendable && written;
 
   /** Who hears of the words now: the handle stays the same one. */
@@ -120,6 +131,7 @@ export function ChatMessageInput({
   const read = useCallback((box: HTMLTextAreaElement) => {
     fitBox(box);
     setWritten(box.value.trim() !== "");
+    setIsBlank(box.value === "");
   }, []);
 
   useLayoutEffect(() => {
@@ -219,14 +231,31 @@ export function ChatMessageInput({
               >
                 <textarea
                   ref={boxRef}
-                  className={`relative ${look.box}`}
+                  className={`relative ${look.box} ${confirmed === null ? "" : styles["fc-chat-box-confirms"]}`.trim()}
                   rows={1}
-                  placeholder={emptyBoxWords(said, queueing, placeholder)}
+                  placeholder={
+                    confirmation?.words ??
+                    emptyBoxWords(said, queueing, placeholder)
+                  }
                   aria-label={label ?? said.label}
                   disabled={disabled}
                   onInput={onInput}
                   onKeyDown={onKeyDown}
                 />
+                {/* WHAT WAS DONE stands in the empty box with a check mark, in a stronger ink than a
+                    placeholder has. It lies over the box, whose own placeholder has the same words
+                    unseen: a screen reader reads those. The box's caret is seen in front of it. */}
+                {confirmed !== null && (
+                  <div
+                    key={confirmed.words}
+                    className={`${styles["fc-chat-confirmation"]} text-base-content/85 pointer-events-none absolute inset-0 flex items-center gap-2 max-sm:text-sm ${look.mirror}`}
+                    aria-hidden="true"
+                    data-testid="chat-confirmation"
+                  >
+                    <DrawnCheck className="ms-1 size-4" />
+                    <span className="min-w-0 truncate">{confirmed.words}</span>
+                  </div>
+                )}
               </div>
               {children}
             </div>
@@ -268,7 +297,7 @@ export function ChatMessageInput({
   );
 }
 
-/** What the empty box says: the queue's words while a send would wait, else those of whoever uses it, or the part's own. */
+/** What the empty box says while it has nothing to confirm: the queue's words while a send would wait, else those of whoever uses it, or the part's own. */
 function emptyBoxWords(
   said: { readonly queuePlaceholder: string; readonly placeholder: string },
   queueing: boolean,
