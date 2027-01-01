@@ -1296,7 +1296,6 @@ html[data-layout] .fc-command-bar-pieces {
   html[data-layout] .fc-command-bar-pieces {
     inset-inline: auto;
     width: auto;
-    max-width: none;
     margin-inline: calc(
         var(--radius-box) - var(--spacing) * 2.5 - var(--line-width)
       )
