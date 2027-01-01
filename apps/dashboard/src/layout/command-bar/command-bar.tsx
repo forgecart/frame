@@ -178,7 +178,7 @@ export function CommandBar({
         />
       )}
       <footer
-        className={`fc-command-bar pointer-events-auto relative isolate grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-2 px-3 py-2 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-0.5 max-sm:ps-1.5 max-sm:pe-2 sm:gap-3 sm:px-4 lg:gap-0 lg:px-0${shown ? " fc-command-bar-risen" : ""}`}
+        className={`fc-command-bar pointer-events-auto relative isolate grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-2 px-3 py-2 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-0.5 max-sm:ps-1.5 max-sm:pe-2 sm:gap-3 sm:px-4 lg:gap-0 lg:px-0 ${shown ? "fc-command-bar-risen" : ""}`}
         style={RISE}
         data-stream-bar=""
         data-testid="command-bar"

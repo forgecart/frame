@@ -50,7 +50,10 @@ test("DFRM-0071 a free place draws nothing and takes no room; one that is filled
     expect(middle.right).toBeCloseTo(last.left - gap, 1);
   }
 
-  const { cells, button } = await open(page, "filled");
+  const { bar, cells, button } = await open(page, "filled");
+  // On a desktop the cells reach the plate's sides: what stands in them keeps the room.
+  await expect(bar).toHaveCSS("padding-left", "0px");
+  await expect(bar).toHaveCSS("padding-right", "0px");
   const middle = cells.nth(1);
   await expect(middle.locator("> *")).toHaveCount(2);
   await expect(middle.getByRole("button")).toHaveText(["Changes", "Publish"]);
