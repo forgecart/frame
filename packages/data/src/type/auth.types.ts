@@ -21,10 +21,3 @@ export const SessionCheckOutcome = {
 } as const;
 export type SessionCheckOutcome =
   (typeof SessionCheckOutcome)[keyof typeof SessionCheckOutcome];
-
-/**
- * The window the engine holds between two accepted requests of a link for one
- * address. The page to sign in counts it down, since a repeat within it is
- * answered silently.
- */
-export const LOGIN_LINK_RESEND_COOLDOWN_SECONDS = 30;

@@ -43,7 +43,7 @@ test("DFND-0082 whoever is not signed in and opens a page is led to sign in, and
 }) => {
   for (const state of ["signed-out", "refused"]) {
     await become(page, state, baseURL);
-    for (const [asked, returnTo] of [
+    for (const [asked, wanted] of [
       ["/dashboard", "%2Fdashboard"],
       [
         "/dashboard?page=2&tag=a&tag=b",
@@ -52,20 +52,25 @@ test("DFND-0082 whoever is not signed in and opens a page is led to sign in, and
       ["/dashboard/a%20b", "%2Fdashboard%2Fa%2520b"],
     ]) {
       const { ended } = await open(page, asked);
-      expect(ended, `${state} ${asked}`).toBe(`/login?returnTo=${returnTo}`);
+      expect(ended, `${state} ${asked}`).toBe(
+        `/_forgecart/sign-in?return=${wanted}`,
+      );
     }
   }
 });
 
-test("DFND-0216 a person who is not signed in gets from a page of the dashboard to /login by one redirect, and an address outside of /dashboard that no page has answers 404 and leads nowhere", async ({
+test("DFND-0216 a person who is not signed in gets from a page of the dashboard to /_forgecart/sign-in by one redirect, and an address outside of /dashboard that no page has answers 404 and leads nowhere", async ({
   page,
   baseURL,
 }) => {
   await become(page, "signed-out", baseURL);
-  for (const address of ["/dashboard", "/dashboard/nobody/knows"]) {
+  for (const [address, wanted] of [
+    ["/dashboard", "%2Fdashboard"],
+    ["/dashboard/nobody/knows", "%2Fdashboard%2Fnobody%2Fknows"],
+  ]) {
     const { redirects, ended } = await open(page, address);
     expect(redirects, address).toBe(1);
-    expect(ended, address).toMatch(/^\/login\?/);
+    expect(ended, address).toBe(`/_forgecart/sign-in?return=${wanted}`);
   }
   for (const state of ["signed-out", "signed-in"]) {
     await become(page, state, baseURL);
@@ -75,6 +80,35 @@ test("DFND-0216 a person who is not signed in gets from a page of the dashboard 
       status: 404,
     });
   }
+});
+
+test("DFND-0222 the dashboard has no page to sign in with, and its first address leads to /dashboard", async ({
+  page,
+  baseURL,
+}) => {
+  for (const state of ["signed-out", "signed-in"]) {
+    await become(page, state, baseURL);
+    for (const address of [
+      "/login",
+      "/sign-in",
+      "/onboarding/profile",
+      "/onboarding/shop",
+    ])
+      expect(await open(page, address), `${state} ${address}`).toEqual({
+        redirects: 0,
+        ended: address,
+        status: 404,
+      });
+    // Only the first step: whoever is not signed in is sent on from /dashboard.
+    const first = await page.request.get("/", { maxRedirects: 0 });
+    expect(first.status(), state).toBe(307);
+    expect(first.headers()["location"], state).toBe("/dashboard");
+  }
+  expect(await open(page, "/")).toEqual({
+    redirects: 1,
+    ended: "/dashboard",
+    status: 200,
+  });
 });
 
 test("DFND-0099 two people ask one running server at the same moment, 50 times, and each answer holds the name of its own person alone", async ({
@@ -136,7 +170,7 @@ test("DFND-0102 after signing out nothing of the person is left in the browser's
   await become(page, "signed-out", baseURL);
   await page.goto("/dashboard");
   await page.waitForLoadState("networkidle");
-  expect(page.url()).toContain("/login");
+  expect(new URL(page.url()).pathname).toBe("/_forgecart/sign-in");
   expect(await page.content()).not.toContain("mira@shop.example");
   expect(await kept(), "signed out").toEqual(nothing);
 });

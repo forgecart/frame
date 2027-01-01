@@ -62,8 +62,8 @@ test("DFND-0089 a refused session leads to the page to sign in, and no notice co
   assert.equal(await nobody, false);
   assert.equal(check().unconfirmed, false);
   assert.deepEqual(visited, [
-    "/login?returnTo=%2Fdashboard%2Fproducts%3Fpage%3D2",
-    "/login",
+    "/_forgecart/sign-in?return=%2Fdashboard%2Fproducts%3Fpage%3D2",
+    "/_forgecart/sign-in",
   ]);
 });
 

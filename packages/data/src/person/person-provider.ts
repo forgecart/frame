@@ -40,17 +40,17 @@ function useServices(): PersonServices {
   return services;
 }
 
-/** The person who is signed in, null while that is not known, and the way to rename them. */
+/** The person who is signed in, null while that is not known. */
 export function usePerson() {
-  const { store, admin } = useServices();
+  const { store } = useServices();
   const person = useStore(store, (state) => state.person);
-  return { person, updateProfile: admin.updateProfile };
+  return { person };
 }
 
-/** The ways in and out: ask for a link, open it, sign out. */
+/** The way out: sign out. */
 export function useAuth() {
-  const { requestLoginLink, loginWithLink, logout } = useServices().auth;
-  return { requestLoginLink, loginWithLink, logout };
+  const { logout } = useServices().auth;
+  return { logout };
 }
 
 /** Whether the session still holds, as the latest check found, and the way to check it again. */
