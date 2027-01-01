@@ -4,22 +4,14 @@ import { expect, test } from "@playwright/test";
 
 import {
   comparePictures,
+  othersOf,
   readPictures,
   statusOf,
   tableOf,
   takePictures,
-  type Pictures,
+  uncutPictures,
 } from "../../../tools/picture.ts";
 import { startApp } from "../../../tools/start-app.ts";
-
-/** Those of `pictures` that `beside` has not, or has with other bytes. */
-function othersOf(pictures: Pictures, beside: Pictures): Pictures {
-  return new Map(
-    [...pictures].filter(
-      ([name, picture]) => !beside.get(name)?.equals(picture),
-    ),
-  );
-}
 
 test("DFND-0128 the sheet lists each part with its states on a server that was started for it, and answers 404 on any other", async ({
   page,
@@ -67,18 +59,28 @@ test("DFND-0130 two runs give the same bytes for each picture, and each part loo
   // Each part brings pictures of its own, so the time it may take grows with them.
   test.setTimeout(60_000 + 1_000 * kept.size);
   const first = await takePictures(browser, baseURL ?? "");
-  // One with the bytes of its kept picture is the same in two runs already: only the parts of the others are taken again.
-  const others = othersOf(first, kept);
+  // One that is its kept picture to the pixel is the same in two runs already: only the parts of the others are taken again.
+  const others = othersOf(kept, first);
   const parts = new Set([...others.keys()].map((name) => name.split("--")[0]));
   if (parts.size > 0) {
     const second = await takePictures(browser, baseURL ?? "", [...parts]);
-    expect([...othersOf(others, second).keys()]).toEqual([]);
+    const changing = [...others].filter(
+      ([name, { window }]) => !second.get(name)?.window.equals(window),
+    );
+    expect(changing.map(([name]) => name)).toEqual([]);
   }
 
-  // To look for other pixels takes longer than to take a picture: only where the bytes are others.
-  const compared = comparePictures(othersOf(kept, first), others);
+  // To look for other pixels takes longer than to take a picture: only where one is another.
+  const beside = [...kept].filter(
+    ([name]) => !first.has(name) || others.has(name),
+  );
+  const compared = comparePictures(new Map(beside), others);
   expect(
     statusOf(compared),
     tableOf(compared.filter(({ result }) => result !== "same")),
   ).toBe(0);
+  expect(
+    uncutPictures(kept, first),
+    "Each of these shows a whole window for a part alone. `pnpm pictures --keep` cuts them and leaves the others as they are.",
+  ).toEqual([]);
 });
