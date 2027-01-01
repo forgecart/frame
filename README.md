@@ -1,15 +1,16 @@
 # Frame
 
-The storefront and the dashboard of a ForgeCart shop in one open repository, written in React.
+Frame holds the application layer of a customer's workspace at ForgeCart: the apps that run in it, the parts these apps share, and the one place where they ask the ForgeCart engine for data.
 
-- **Storefront:** the shop that customers see.
-- **Dashboard:** the place where a merchant runs it.
+- **A workspace** is the place where a customer builds their own apps. They and their agents change code in it, see the change at once and publish it.
+- **The application layer** is the code they change there. It is everything that people see and use: pages, parts, words and looks.
+- **The ForgeCart engine** is the layer below. It keeps the data and the rules, runs at ForgeCart and is no part of this repository. Frame only calls it.
 
-Take it, change it and run your own version. The ForgeCart command line will make new shops from this repository, and the code of a shop belongs to its merchant from then on.
+A new workspace will begin with a copy of Frame. From then on the code belongs to the customer, who can change every file of it and add pages of their own. You can also take Frame without a workspace, change it and run your own version.
 
 ## Where it stands
 
-**Both apps start, and there is nothing in them yet:** each has one plain page. Frame is built in the open from its first day, step by step.
+**The apps start, and each has one plain page so far.** Most of what is finished is single parts, which you can look at on [one page](#what-stands-where); putting them together into whole pages comes next. Frame is built in the open from its first day, step by step.
 
 Until the first stable release:
 
@@ -26,7 +27,7 @@ pnpm install
 FRAME_SAMPLE_DATA=1 pnpm dev
 ```
 
-`pnpm dev` starts both apps and says at which address each of them is.
+`pnpm dev` starts every app and says at which address each of them is.
 
 **The dashboard shows made-up people, and only when you ask for them.** It has no engine to ask yet. With `FRAME_SAMPLE_DATA=1` at the start it opens for a made-up person who is signed in; without it `/dashboard` answers with an error, so that nobody takes made-up data for real. The cookie `frame-sample` names another state: `second-person`, `signed-out`, `refused` (the session has ended), `no-answer` (the engine cannot be reached), `shop-without-name` (the shop goes by its short code) or `without-rights` (the person may do nothing in the shop). Words that begin with `publish-` show a publish; the list of them stands in `packages/data/src/publish/sample.ts`.
 
@@ -34,9 +35,9 @@ FRAME_SAMPLE_DATA=1 pnpm dev
 
 | Command         | What it does                                                                                     |
 | --------------- | ------------------------------------------------------------------------------------------------ |
-| `pnpm dev`      | starts both apps; a change of a file shows at once                                               |
+| `pnpm dev`      | starts every app; a change of a file shows at once                                               |
 | `pnpm check`    | everything a change has to pass: layout, lint, types, tests, and the pages in a browser          |
-| `pnpm build`    | builds both apps; `pnpm start` in the folder of an app then starts its build                     |
+| `pnpm build`    | builds every app; `pnpm start` in the folder of an app then starts its build                     |
 | `pnpm format`   | brings every file into the layout that `pnpm check` asks for                                     |
 | `pnpm pictures` | takes a picture of every part in every state; `--compare <folder>` puts them beside earlier ones |
 
@@ -44,12 +45,13 @@ The browser tests run in the browser of one container image, so a page looks the
 
 ## What stands where
 
-| Folder            | What                                                                                                     |
-| ----------------- | -------------------------------------------------------------------------------------------------------- |
-| `apps/storefront` | the storefront; it cannot use a file of the dashboard                                                    |
-| `apps/dashboard`  | the dashboard; [`src/custom`](apps/dashboard/src/custom/README.md) is the place for pages of your own    |
-| `packages/ui`     | the parts of a page that both apps can use, and the light and the dark look                              |
-| `packages/data`   | what the apps ask the ForgeCart engine for; only here and in `src/server` of an app is the engine called |
+| Folder            | What                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps`            | the apps of the workspace, a folder for each; two so far                                                                                    |
+| `apps/dashboard`  | the app in which the customer and their people work; [`src/custom`](apps/dashboard/src/custom/README.md) is the place for pages of your own |
+| `apps/storefront` | the app that the customer's visitors open; it cannot use a file of the dashboard                                                            |
+| `packages/ui`     | the parts of a page that every app can use, and the light and the dark look                                                                 |
+| `packages/data`   | what the apps ask the ForgeCart engine for; only here and in `src/server` of an app is the engine called                                    |
 
 A small part is an `atom`, a part made of atoms a `molecule`, a whole area of a page an `organism`. A part never uses one of a larger kind.
 
