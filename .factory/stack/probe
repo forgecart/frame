@@ -42,8 +42,8 @@ case $page in
 esac
 
 # What a builder reads beside the repository: today's source with the commit
-# it is from, the plan with its tasks, the pictures of today's parts, and the
-# list of private words.
+# it is from, the plan with its tasks, the pictures of today's parts, the list
+# of private words, and the program that moves a part of today's dashboard.
 reference=/usr/lib/frame-reference
 file "$reference/today/COMMIT"
 file "$reference/private-words.txt"
@@ -58,3 +58,11 @@ for picture in $(find "$reference/pictures" -name '*.png' | head -n 1); do
   file "$picture"
 done
 echo "probe: the reference holds $tasks tasks and $pictures pictures"
+# The program moves one part into an empty folder, so the packages it reads
+# the source with are there too.
+file "$reference/mover/main.ts"
+mkdir -p "$home/moved/apps/dashboard/src"
+moved=atom/drawn-check/drawn-check
+(cd "$home/moved" && node "$reference/mover/main.ts" "$moved" -into apps/dashboard) >"$home/said" 2>&1 || no "the mover fails: $(tail -n 1 "$home/said")"
+[ -s "$home/moved/apps/dashboard/src/$moved.tsx" ] || no "the mover wrote no $moved.tsx"
+echo "probe: the mover moves a part"
