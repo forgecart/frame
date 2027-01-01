@@ -21,20 +21,22 @@ test("DFND-0014 the page draws its content and after it the one place for the me
   await page.goto("/dashboard");
   await page.waitForLoadState("networkidle");
   // What Next puts there draws nothing.
-  const drawn = await page
-    .locator("body > :not(script, [hidden], next-route-announcer)")
-    .evaluateAll((elements) =>
-      elements.map((element) =>
-        // The number of the opened page is another one each time.
-        element.outerHTML.replace(
-          /data-stream-turn="[^"]+"/,
-          "data-stream-turn",
-        ),
-      ),
-    );
-  // In the comments React marks where a page begins and ends.
-  expect(drawn).toEqual([
-    '<div><article aria-label="Home" data-stream-turn data-stream-turn-address=""><!--$--><h1>Home</h1><!--/$--></article></div>',
+  const drawn = page.locator(
+    "body > :not(script, [hidden], next-route-announcer)",
+  );
+  await expect(drawn).toHaveCount(2);
+  await expect(drawn.first()).toHaveClass("size-full");
+  expect(await drawn.last().evaluate((element) => element.outerHTML)).toBe(
     '<div class="toast toast-top toast-end z-[9999]"></div>',
+  );
+
+  const inFrame = drawn.first().locator(".fc-app-surface > *");
+  await expect(inFrame).toHaveClass([
+    "relative flex min-h-0 flex-1",
+    /(^| )fc-command-bar-row( |$)/,
+    /(^| )drawer( |$)/,
   ]);
+  const opened = inFrame.first().locator("#layout-content article");
+  await expect(opened).toHaveCount(1);
+  await expect(opened).toHaveAccessibleName("Home");
 });

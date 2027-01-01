@@ -8,6 +8,7 @@ import {
 } from "next/navigation";
 import { createElement, createRef, useState } from "react";
 
+import { StreamShell } from "../../layout/stream-shell/stream-shell.tsx";
 import { StreamTurnFailed } from "../../molecule/stream/stream-turn-failed/stream-turn-failed.tsx";
 import { StreamTurnScope } from "../../molecule/stream/stream-turn-scope/stream-turn-scope.tsx";
 import { pagesOf } from "../../page/pages.ts";
@@ -28,7 +29,7 @@ const HOME = "/dashboard";
 
 /**
  * The open pages, one below the other, in plain boxes: it stands in for the frame
- * of a page, the column and the shell until those are here.
+ * of a page and the column until those are here.
  */
 export function Column({
   withSheetPages,
@@ -52,7 +53,11 @@ export function Column({
     createElement(
       StreamRouterProvider,
       null,
-      createElement(OpenPages, { url: first }),
+      createElement(
+        StreamShell,
+        null,
+        createElement(OpenPages, { url: first }),
+      ),
     ),
   );
 }

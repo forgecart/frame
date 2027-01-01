@@ -1,4 +1,5 @@
 // Takes a picture of every state on the sheet, in the light and the dark look, on a desktop and a phone, and a whole page on a tablet too.
+// The page `/dashboard` itself is taken with them, as the part `dashboard`.
 //
 //   pnpm pictures [part ...]                     into the folder `pictures`, which git ignores
 //   pnpm pictures [part ...] --compare <folder>  and puts each beside the one of the same name there:
@@ -38,7 +39,10 @@ const earlier =
     ? undefined
     : readPictures(resolve(process.env.INIT_CWD ?? ".", values.compare), parts);
 
-const app = await startApp("dashboard", { FRAME_PARTS_SHEET: "1" });
+const app = await startApp("dashboard", {
+  FRAME_SAMPLE_DATA: "1",
+  FRAME_PARTS_SHEET: "1",
+});
 const container = await browserAddress();
 const browser =
   container === undefined
