@@ -76,6 +76,50 @@ async function clearanceOf(list: Locator, entry: Locator) {
   );
 }
 
+/** Opens the list whose entry 15 is marked, in a page that scrolls too, and waits until that entry is in sight. */
+async function openKept(page: Page) {
+  const card = await open(page, "kept");
+  await expectOffset(page, card, 236);
+  return {
+    ...card,
+    entry: (number: number) => card.entries.nth(number - 1),
+    /** The box that gives the card its size. */
+    box: card.card.locator(".."),
+    press: (name: string) =>
+      page.getByRole("button", { name, exact: true }).click(),
+  };
+}
+
+/** The list is scrolled by `offset` px, and the page around the card by none. */
+async function expectOffset(page: Page, { list }: Card, offset: number) {
+  await expect.poll(() => offsetOf(list)).toBe(offset);
+  expect(await offsetOf(page.locator("#page-around"))).toBe(0);
+}
+
+/** Scrolls the marked entry out of sight, as a person does, and waits until the card has heard of it. */
+async function scrollAway(card: Card) {
+  await scrollTo(card.list, 0);
+  await expectHidden(card, [0, 11]);
+}
+
+/** Waits until the card has heard of its size and of a scroll that followed. */
+const settled = (page: Page) =>
+  page.evaluate(async () => {
+    for (let frame = 0; frame < 4; frame += 1)
+      await new Promise((drawn) => requestAnimationFrame(drawn));
+  });
+
+/** How far the lower edge of an entry stands above the foot of the card, in px. */
+async function aboveFoot(list: Locator, entry: Locator) {
+  const around = await boxOf(list);
+  const { y, height } = await boxOf(entry);
+  return around.y + around.height - (y + height);
+}
+
+/** The entry stands in the card, clear of its fading. */
+const expectWhole = (list: Locator, entry: Locator) =>
+  expect.poll(() => clearanceOf(list, entry)).toBeGreaterThanOrEqual(0);
+
 test("SETT-0020 a card whose entries all fit shows no count and no fading at either end; standing and lying", async ({
   page,
 }) => {
@@ -221,6 +265,92 @@ test("SETT-0029 scrolled by 40 px the start fades and has no count yet; scrolled
   await expect.poll(async () => (await fadesOf(list))[0]).toBe("76px");
   await expect(start).toBeVisible();
   await expect(start).toHaveText("2");
+});
+
+test("SETT-0030 a marked entry out of sight is brought into view when the card is drawn and when the mark moves, and the page around the card has not moved; after a person has scrolled it away, a lower card leaves it away", async ({
+  page,
+}) => {
+  const card = await openKept(page);
+  const { list, entry, press } = card;
+  expect(await aboveFoot(list, entry(15))).toBe(76);
+
+  await press("Mark 3");
+  await expectOffset(page, card, 0);
+  await expectWhole(list, entry(3));
+
+  await press("Mark 15");
+  await expectOffset(page, card, 236);
+  await scrollAway(card);
+  await press("Lower");
+  await expectHidden(card, [0, 14]);
+  await settled(page);
+  await expectOffset(page, card, 0);
+});
+
+test("a marked entry that stands in sight stays there when the card gets lower", async ({
+  page,
+}) => {
+  const card = await openKept(page);
+  await card.press("Lower");
+  await expectOffset(page, card, 316);
+  expect(await aboveFoot(card.list, card.entry(15))).toBe(76);
+});
+
+test("a card that gets lower over many frames does not lose its marked entry on the way", async ({
+  page,
+}) => {
+  const card = await openKept(page);
+  await card.box.evaluate(async (box) => {
+    for (let height = 318; height >= 240; height -= 2) {
+      // Between two frames: so the card hears of its last scroll when its box is lower again already.
+      await new Promise((drawn) =>
+        requestAnimationFrame(() => setTimeout(drawn)),
+      );
+      box.style.height = `${height}px`;
+    }
+  });
+  await settled(page);
+  await expectOffset(page, card, 316);
+});
+
+test("a mark that moves is followed, also when the person had scrolled the old entry away", async ({
+  page,
+}) => {
+  const card = await openKept(page);
+  await scrollAway(card);
+  await card.press("Mark 20");
+  await expectOffset(page, card, 320);
+  expect(await aboveFoot(card.list, card.entry(20))).toBe(0);
+  await expectWhole(card.list, card.entry(20));
+});
+
+test("a card that was hidden and is shown again stands where the person left it", async ({
+  page,
+}) => {
+  const card = await openKept(page);
+  await scrollAway(card);
+  await card.press("Hide");
+  await expect(card.list).toBeHidden();
+  await settled(page);
+  await card.press("Hide");
+  await expect(card.list).toBeVisible();
+  await settled(page);
+  await expectOffset(page, card, 0);
+});
+
+test("a mark that moved while the card was hidden is shown once the card is there again", async ({
+  page,
+}) => {
+  const card = await openKept(page);
+  await scrollAway(card);
+  await card.press("Hide");
+  await expect(card.list).toBeHidden();
+  await card.press("Mark 20");
+  await settled(page);
+  await card.press("Hide");
+  await expectOffset(page, card, 320);
+  expect(await aboveFoot(card.list, card.entry(20))).toBe(0);
+  await expectWhole(card.list, card.entry(20));
 });
 
 test("SETT-0031 the counts are called by the words the card was given, and with less motion asked for one press moves the list at once", async ({
