@@ -6,6 +6,7 @@ import type {
   StreamSaidLine,
   StreamSaidTurn,
   StreamState,
+  StreamTextLine,
   StreamToolLine,
   StreamToolStatus,
   StreamTurn,
@@ -97,7 +98,9 @@ export function openAnswer(state: StreamState, at: number): StreamState {
  * is open, and the first line of a new answer when something else — a page the
  * reply opened, the merchant's next line — stands there now. A line of nothing
  * but blank space is not written: it draws nothing, and under a page it would
- * open an answer with nothing in it.
+ * open an answer with nothing in it. A line that stands there already is passed
+ * over, except a text that is still growing: the longer one, and at last the
+ * whole one, takes its place.
  */
 export function writeAnswer(
   state: StreamState,
@@ -116,9 +119,13 @@ export function writeAnswer(
       pending: true,
     }));
   }
-  if (foot.lines.some((written) => written.entryId === line.entryId))
-    return state;
-  const grown: StreamAnswerTurn = { ...foot, lines: [...foot.lines, line] };
+  const written = foot.lines.find(({ entryId }) => entryId === line.entryId);
+  if (written !== undefined && !isGrowing(written)) return state;
+  const lines =
+    written === undefined
+      ? [...foot.lines, line]
+      : foot.lines.map((each) => (each === written ? line : each));
+  const grown: StreamAnswerTurn = { ...foot, lines };
   return { ...state, turns: [...state.turns.slice(0, -1), grown] };
 }
 
@@ -128,13 +135,16 @@ export function writeAnswer(
  * line — the turn ended, was refused, or went out of hearing with nothing said
  * — goes. A tool still in flight is left as it is: only the turn's END says it
  * never came back ({@link endAnswers}); a reply that is heard again settles it.
+ * A text that is still growing goes with the answer's close: whoever knows the
+ * whole of it writes it before.
  */
 export function settleAnswers(state: StreamState): StreamState {
   if (!state.turns.some((turn) => turn.kind === "answer" && turn.pending))
     return state;
   const turns = state.turns.flatMap((turn): readonly StreamTurn[] => {
     if (turn.kind !== "answer" || !turn.pending) return [turn];
-    return turn.lines.length === 0 ? [] : [{ ...turn, pending: false }];
+    const lines = turn.lines.filter((line) => !isGrowing(line));
+    return lines.length === 0 ? [] : [{ ...turn, lines, pending: false }];
   });
   return { ...state, turns };
 }
@@ -145,6 +155,13 @@ export function withdrawSaid(state: StreamState, entryId: string): StreamState {
     (turn) => turn.kind !== "said" || turn.entryId !== entryId,
   );
   return turns.length === state.turns.length ? state : { ...state, turns };
+}
+
+/** A text that is still being written. */
+export function isGrowing(
+  line: StreamAnswerLine,
+): line is StreamTextLine & { readonly isGrowing: true } {
+  return line.kind === "text" && line.isGrowing === true;
 }
 
 /** The answer at the foot that is still being written, or `null`. */

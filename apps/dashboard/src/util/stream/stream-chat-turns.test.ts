@@ -12,6 +12,7 @@ import {
   appendSaid,
   endAnswers,
   openAnswer,
+  settleAnswers,
   settleTool,
   writeAnswer,
 } from "./stream-chat-turns.ts";
@@ -168,4 +169,31 @@ test("DFRM-0011 a result that comes after the end changes nothing", () => {
   const ended = endAnswers(written(called("e1", "call-1")));
 
   assert.equal(settleTool(ended, "call-1", false), ended);
+});
+
+test("a growing text is replaced by its whole, and does not stay in an answer that is closed", () => {
+  const growing = (words: string): StreamAnswerLine => ({
+    kind: "text",
+    entryId: "e2",
+    text: words,
+    isGrowing: true,
+  });
+  const look = called("e1", "call-1");
+  const whole = text("e2", "You have twelve orders.");
+
+  const longer = written(look, growing("You "), growing("You have twelve "));
+  assert.deepEqual(answers(longer)[0]?.lines, [
+    look,
+    growing("You have twelve "),
+  ]);
+  const ready = writeAnswer(longer, whole, 4);
+  assert.deepEqual(answers(ready)[0]?.lines, [look, whole]);
+  assert.equal(writeAnswer(ready, whole, 5), ready);
+  assert.equal(writeAnswer(ready, growing("You "), 5), ready);
+
+  const closed = settleAnswers(longer);
+  assert.deepEqual(answers(closed)[0]?.lines, [look]);
+  assert.equal(answers(closed)[0]?.pending, false);
+  assert.deepEqual(answers(settleAnswers(ready))[0]?.lines, [look, whole]);
+  assert.deepEqual(answers(settleAnswers(written(growing("You ")))), []);
 });
