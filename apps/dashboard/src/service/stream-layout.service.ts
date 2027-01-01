@@ -1,5 +1,7 @@
 "use client";
 
+// With its ending: Node runs the tests of this file without a build, and finds the name only so.
+import { useRouter } from "next/navigation.js";
 import {
   createContext,
   createElement,
@@ -125,6 +127,7 @@ const StreamLayoutContext = createContext<StreamLayout | null>(null);
  * is taken off the address, so a reload does not apply it again over a later flip.
  */
 export function StreamLayoutProvider({ children }: { children?: ReactNode }) {
+  const router = useRouter();
   const { layout, setLayout } = useTheme();
   const [{ rules, follow }] = useState(() => rulesOver(layout, setLayout));
 
@@ -134,9 +137,8 @@ export function StreamLayoutProvider({ children }: { children?: ReactNode }) {
     const asked = askedLayout(window.location.href);
     if (asked.layout === null) return;
     setLayout(asked.layout);
-    // The entry keeps its state: Next.js finds the page of the entry by it.
-    window.history.replaceState(window.history.state, "", asked.address);
-  }, [setLayout]);
+    router.replace(asked.address, { scroll: false });
+  }, [router, setLayout]);
 
   return createElement(StreamLayoutContext, { value: rules }, children);
 }
