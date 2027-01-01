@@ -173,6 +173,25 @@ export const states: PartState[] = [
       }),
     ),
   ),
+  stateOf("many-buttons", () =>
+    inColumn(
+      createElement(Turn, {
+        title: "Blue cup",
+        actions: createElement(
+          Fragment,
+          null,
+          ["Preview", "Duplicate", "Archive"].map((label) =>
+            createElement(Counter, {
+              key: label,
+              label,
+              className: "btn btn-ghost btn-sm gap-2",
+            }),
+          ),
+          createElement(Counter, { label: "Save" }),
+        ),
+      }),
+    ),
+  ),
   stateOf("menu", () =>
     inColumn(
       createElement(Turn, { title: "Blue cup", actions: createElement(More) }),

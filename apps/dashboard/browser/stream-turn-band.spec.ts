@@ -42,6 +42,30 @@ async function boxOf(part: Locator) {
   return box;
 }
 
+/** The motions the seat of the buttons names, in their order. */
+async function motionsOf(seat: Locator) {
+  const names = await seat.evaluate(
+    (element) => getComputedStyle(element).animationName,
+  );
+  return names.split(", ");
+}
+
+/**
+ * Whether the page has a motion of exactly this name. A name without one is no fault to the
+ * browser: it moves nothing, and nothing says so.
+ */
+function hasMotion(page: Page, name: string) {
+  return page.evaluate((wanted) => {
+    const isIn = (rules: CSSRuleList): boolean =>
+      [...rules].some((rule) =>
+        rule instanceof CSSKeyframesRule
+          ? rule.name === wanted
+          : "cssRules" in rule && isIn(rule.cssRules as CSSRuleList),
+      );
+    return [...document.styleSheets].some((sheet) => isIn(sheet.cssRules));
+  }, name);
+}
+
 /** What the browser has to complain about from now on. */
 function faultsOf(page: Page) {
   const faults: string[] = [];
@@ -312,4 +336,70 @@ test("each page in the column has its own bar, which leaves with it", async ({
   await expect(seat.nth(1).getByRole("button")).toHaveText(["Send"]);
   await expect(first).not.toBeInViewport();
   expect((await boxOf(row.nth(1))).y).toBe(top);
+});
+
+test("the buttons glide into the small bar, and with less motion they are there at once", async ({
+  page,
+}) => {
+  const { row, seat, scrollTo } = await open(page, "tried");
+  await scrollTo(600);
+  await expectToStand(row);
+  await expect(seat.getByRole("button")).toHaveText(["Preview", "Save"]);
+  // The module put something before the name.
+  await expect(seat).toHaveCSS(
+    "animation-name",
+    /^[^,]+fc-stream-turn-seat-enter$/,
+  );
+  await expect(seat).toHaveCSS("animation-duration", "0.2s");
+  const [enter = ""] = await motionsOf(seat);
+  expect(await hasMotion(page, enter)).toBe(true);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const calm = await open(page, "tried");
+  await calm.scrollTo(600);
+  await expect(calm.seat.getByRole("button")).toHaveText(["Preview", "Save"]);
+  await expect(calm.seat).toHaveCSS("animation-name", "none");
+});
+
+test("buttons without room scroll sideways in the small bar, and the end that is cut fades", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    const { seat, bar, scrollTo } = await open(page, "many-buttons");
+    await scrollTo(600);
+    await expect(bar).toBeVisible();
+    const buttons = seat.getByRole("button");
+    await expect(buttons).toHaveText([
+      "Preview",
+      "Duplicate",
+      "Archive",
+      "Save",
+    ]);
+
+    // It begins at its end: the last button is whole in sight, and the first one is cut.
+    await expect(seat).toHaveCSS("overflow-x", "auto");
+    const { left, most } = await seat.evaluate((element) => ({
+      left: element.scrollLeft,
+      most: element.scrollWidth - element.clientWidth,
+    }));
+    expect(most).toBeGreaterThan(1);
+    expect(Math.abs(most - left)).toBeLessThanOrEqual(1);
+    await expect(buttons.last()).toBeInViewport({ ratio: 1 });
+    await expect(buttons.first()).not.toBeInViewport({ ratio: 1 });
+
+    await expect(seat).not.toHaveCSS("mask-image", "none");
+    const motions = await motionsOf(seat);
+    expect(motions).toHaveLength(2);
+    const [enter = "", ends = ""] = motions;
+    expect(ends).toMatch(/.fc-stream-turn-seat-ends$/);
+    expect(await hasMotion(page, ends)).toBe(true);
+    if (reducedMotion === "reduce") {
+      expect(enter).toBe("none");
+    } else {
+      expect(enter).toMatch(/.fc-stream-turn-seat-enter$/);
+      expect(await hasMotion(page, enter)).toBe(true);
+    }
+  }
 });

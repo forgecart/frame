@@ -17,7 +17,7 @@ import {
   type TurnCrumb,
 } from "../../../util/stream/stream-heading.ts";
 import { STREAM_PILL_SHARE } from "../../../util/stream/stream-turn-band.ts";
-import "./stream-turn-band.css";
+import styles from "./stream-turn-band.module.css";
 import { words } from "./words.ts";
 
 /** The stream's one scroller — the content column. */
@@ -147,10 +147,11 @@ interface StreamTurnBandProps {
  * `@md` and up the seat stands before that bar's controls, their reach and
  * the bar's gap away from the row's end.
  *
- * Its style sheet is one of the whole page (`fc-stream-turn-pill*`,
- * `fc-stream-turn-bar`, `fc-stream-turn-seat`, `fc-stream-pill-row` and
- * `fc-stream-turn-band` names only) for the row's size container, which the
- * pill's own rules query.
+ * Its style sheet is a module (`stream-turn-band.module.css`): the classes
+ * `fc-stream-turn-pill*`, `fc-stream-turn-bar`, `fc-stream-turn-seat`,
+ * `fc-stream-pill-row` and `fc-stream-turn-band` and the seat's two motions
+ * are this part's alone. The row is the size container which the pill's own
+ * rules query.
  */
 export function StreamTurnBand({ heading, page, title }: StreamTurnBandProps) {
   const said = useWords(words);
@@ -319,7 +320,7 @@ export function StreamTurnBand({ heading, page, title }: StreamTurnBandProps) {
   return (
     <div
       ref={rowRef}
-      className="fc-stream-turn-band fc-stream-pill-row pointer-events-none sticky top-0 z-20 flex h-(--fc-stream-turn-pill-row) min-w-0 shrink-0 items-center gap-2 px-[calc(var(--fc-stream-turn-bar-inset)+var(--spacing)*1.5)] py-1.5"
+      className={`${styles["fc-stream-turn-band"]} ${styles["fc-stream-pill-row"]} pointer-events-none sticky top-0 z-20 flex h-(--fc-stream-turn-pill-row) min-w-0 shrink-0 items-center gap-2 px-[calc(var(--fc-stream-turn-bar-inset)+var(--spacing)*1.5)] py-1.5`}
       data-stream-turn-pill={on ? "on" : "off"}
       data-testid="stream-turn-pill-row"
     >
@@ -328,7 +329,7 @@ export function StreamTurnBand({ heading, page, title }: StreamTurnBandProps) {
           material and corner, inset off each side of the row so it is narrower
           than the page's content. It stands and goes with the pill. */}
       <div
-        className="fc-stream-turn-bar fc-glass pointer-events-auto absolute inset-x-(--fc-stream-turn-bar-inset) top-0"
+        className={`${styles["fc-stream-turn-bar"]} fc-glass pointer-events-auto absolute inset-x-(--fc-stream-turn-bar-inset) top-0`}
         aria-hidden="true"
         data-testid="stream-turn-bar"
       />
@@ -338,14 +339,14 @@ export function StreamTurnBand({ heading, page, title }: StreamTurnBandProps) {
           Hidden and inert while off. */}
       <div
         ref={pillRef}
-        className="fc-stream-turn-pill tabs tabs-box tabs-xs pointer-events-auto relative min-w-0 flex-nowrap items-center"
+        className={`${styles["fc-stream-turn-pill"]} tabs tabs-box tabs-xs pointer-events-auto relative min-w-0 flex-nowrap items-center`}
         aria-hidden={on ? undefined : "true"}
         inert={!on}
         data-testid="stream-turn-pill"
       >
         {crumbs.length > 0 && (
           <ol
-            className="fc-stream-turn-pill-crumbs text-base-content/60 flex shrink-0 items-center gap-1 ps-1.5 text-xs"
+            className={`${styles["fc-stream-turn-pill-crumbs"]} text-base-content/60 flex shrink-0 items-center gap-1 ps-1.5 text-xs`}
             data-testid="stream-turn-pill-crumbs"
           >
             {crumbs.map(({ label, link }, index) => (
@@ -396,7 +397,7 @@ export function StreamTurnBand({ heading, page, title }: StreamTurnBandProps) {
           never gives it a child. */}
       <div
         ref={seatRef}
-        className="fc-stream-turn-seat pointer-events-auto relative ms-auto min-w-0 shrink-0 items-center"
+        className={`${styles["fc-stream-turn-seat"]} pointer-events-auto relative ms-auto min-w-0 shrink-0 items-center`}
         role="group"
         aria-label={said.actions(title)}
         data-testid="stream-turn-seat"
