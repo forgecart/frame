@@ -19,6 +19,7 @@
     "@iconify-json/ri": "1.2.10",
     "@iconify/tailwind4": "1.2.1",
     "daisyui": "5.7.14",
+    "marked": "18.4.5",
     "tailwindcss": "4.3.5",
     "tailwindcss-motion": "1.1.1",
     "zustand": "5.1.1"
