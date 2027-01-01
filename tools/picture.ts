@@ -1,4 +1,4 @@
-// How a picture of the sheet is taken and cut to its part, and how two of them are compared.
+// How a picture of the sheet or of a page of the dashboard is taken and cut to its part, and how two of them are compared.
 
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -27,6 +27,21 @@ type Look = keyof typeof THEMES;
 /** How much of the page a picture shows on each side of its part, in px: as much as the sheet leaves there. */
 const MARGIN = 24;
 
+/** What a picture shows. */
+interface Shown {
+  /** `<part>/<state>`: the names of its pictures begin with the two. */
+  readonly state: string;
+  /** It has a picture in the size of a tablet too. */
+  readonly wholePage: boolean;
+  /** The address of a page of the dashboard itself. A state of the sheet has none. */
+  readonly path?: string;
+}
+
+/** The pages of the dashboard itself, beside the states of the sheet. */
+const PAGES: readonly Shown[] = [
+  { state: "dashboard/home", wholePage: false, path: "/dashboard" },
+];
+
 /** Pictures by their names, `<part>--<state>--<look>--<size>`. */
 export type Pictures = ReadonlyMap<string, Buffer>;
 
@@ -43,19 +58,19 @@ export interface Shot {
 /** What was taken, by the names of the pictures. */
 export type Shots = ReadonlyMap<string, Shot>;
 
-/** The states that the sheet at `address` lists, each as `<part>/<state>`; with `parts` those of these parts alone. */
+/** The states that the sheet at `address` lists, and the pages of the dashboard; with `parts` those of these parts alone. */
 async function statesOf(
   browser: Browser,
   address: string,
   parts: readonly string[],
-): Promise<{ state: string; wholePage: boolean }[]> {
+): Promise<Shown[]> {
   const page = await browser.newPage();
   const answer = await page.goto(`${address}/parts`);
   if (!answer?.ok())
     throw new Error(
       "There is no sheet: the server has to be started with FRAME_PARTS_SHEET=1.",
     );
-  const states = await page
+  const listed = await page
     .locator("a:not([data-no-picture])")
     .evaluateAll((links) =>
       links.map((link) => ({
@@ -65,6 +80,7 @@ async function statesOf(
     );
   await page.close();
 
+  const states: Shown[] = [...listed, ...PAGES];
   const unknown = parts.filter(
     (part) => !states.some(({ state }) => state.startsWith(`${part}/`)),
   );
@@ -134,7 +150,7 @@ function isFixed(page: Page): Promise<boolean> {
 }
 
 /**
- * Takes the pictures of the sheet at `address`, with `parts` of these parts alone:
+ * Takes the pictures of the sheet and of the dashboard at `address`, with `parts` of these parts alone:
  * at one fixed time, without motion, and each once the look and the typeface are there.
  */
 export async function takePictures(
@@ -160,13 +176,19 @@ export async function takePictures(
     await page.clock.install({ time: NOW - 60_000 });
     await page.clock.pauseAt(NOW);
     let ground: PNG | undefined;
-    for (const { state, wholePage } of states) {
+    for (const { state, wholePage, path } of states) {
       if (size === "tablet" && !wholePage) continue;
-      await page.goto(`${address}/parts/${state}?look=${look}`);
-      await page.waitForFunction(
-        (theme) => document.documentElement.dataset.theme === theme,
-        THEMES[look],
-      );
+      if (path === undefined) {
+        await page.goto(`${address}/parts/${state}?look=${look}`);
+        await page.waitForFunction(
+          (theme) => document.documentElement.dataset.theme === theme,
+          THEMES[look],
+        );
+      } else {
+        // It knows no look in its address and follows the browser's own. The mark is there once the browser has taken the page over.
+        await page.goto(`${address}${path}`);
+        await page.locator("[data-stream-turn-address]").waitFor();
+      }
       await page.evaluate(async () => {
         await document.fonts.load('16px "Inter Variable"');
         await document.fonts.ready;
@@ -179,7 +201,7 @@ export async function takePictures(
           if (still !== maskImage) element.style.maskImage = still;
         }
       });
-      const whole = wholePage || (await isFixed(page));
+      const whole = wholePage || path !== undefined || (await isFixed(page));
       const window = await windowOf(page, state);
       ground ??= await groundOf(page);
       taken.set([...state.split("/"), look, size].join("--"), {
