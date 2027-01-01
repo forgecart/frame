@@ -102,10 +102,10 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   const { tryAgain, retrying } = useWords(words);
-  const ink = variant === "banner" ? "" : ` ${TONE_INK[tone]}`;
+  const ink = variant === "banner" ? "" : TONE_INK[tone];
   const icon = (
     <span
-      className={`iconify ${TONE_ICON[tone]} size-4 shrink-0${ink}`}
+      className={`iconify ${TONE_ICON[tone]} size-4 shrink-0 ${ink}`.trim()}
       aria-hidden="true"
     />
   );
