@@ -77,19 +77,22 @@ function pressAndSeeLight(link: Locator) {
     const before = topOfLit() + room.scrollTop;
     pressed.click();
     await new Promise((done) => requestAnimationFrame(done));
-    const lights = document.getAnimations().flatMap(({ effect }) => {
+    const moving = document.getAnimations().flatMap(({ effect, finished }) => {
       if (!(effect instanceof KeyframeEffect)) return [];
       const [first] = effect.getKeyframes();
       const top = first.top ?? first.inset;
       if (effect.pseudoElement !== "::before" || top === undefined) return [];
-      return [
-        {
-          onOpenTile: effect.target?.matches(".active .menu-tile-icon"),
-          top: Number.parseFloat(String(top)),
-        },
-      ];
+      const light = {
+        onOpenTile: effect.target?.matches(".active .menu-tile-icon"),
+        top: Number.parseFloat(String(top)),
+      };
+      return [{ light, finished }];
     });
-    return { lights, way: before - (topOfLit() + room.scrollTop) };
+    const lights = moving.map(({ light }) => light);
+    const way = before - (topOfLit() + room.scrollTop);
+    // Who presses next does not find this light still on its way.
+    await Promise.allSettled(moving.map(({ finished }) => finished));
+    return { lights, way };
   });
 }
 
