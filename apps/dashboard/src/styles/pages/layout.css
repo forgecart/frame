@@ -369,7 +369,7 @@
     container: fc-sidebar-menus / size;
   }
 
-  > fc-profile-menu > .menu-tile {
+  > .fc-profile-menu-host > .menu-tile {
     margin-inline: var(--fc-rail-inset);
     margin-block-end: 6px;
   }
