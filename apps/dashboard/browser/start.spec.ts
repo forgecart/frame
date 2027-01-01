@@ -8,13 +8,9 @@ test("the address of a page draws the page that its file names", async ({
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
 });
 
-test("the first address leads to the page to sign in, one below the dashboard that nobody knows to the dashboard", async ({
+test("an address below the dashboard that nobody knows leads to the dashboard", async ({
   page,
-  request,
 }) => {
-  const first = await request.get("/", { maxRedirects: 0 });
-  expect(first.headers()["location"]).toBe("/login");
-
   await page.goto("/dashboard/nobody/knows");
   await expect(page).toHaveURL("/dashboard");
 });

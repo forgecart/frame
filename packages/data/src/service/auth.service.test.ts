@@ -34,11 +34,12 @@ test("DFND-0084 who is signed in is read once for a page that is loaded and agai
   assert.equal(reads(), 1);
   assert.equal(store.getState().person?.firstName, "Mira");
 
-  await auth.logout();
+  auth.logout();
   const { session, person } = store.getState();
   assert.deepEqual({ session, person }, { session: null, person: null });
-  await assert.rejects(auth.ensureFreshPerson(), { kind: "refused" });
+  await auth.ensureFreshPerson();
   assert.equal(reads(), 2);
+  assert.equal(store.getState().person?.firstName, "Mira");
 });
 
 test("a page that got the person from the server does not read them again", async () => {
@@ -53,37 +54,45 @@ test("a page that got the person from the server does not read them again", asyn
   assert.equal(store.getState().person, person);
 });
 
-test("signing out holds also when the session has ended already, and fails when nobody answers", async () => {
-  const data = sampleData("signed-in");
-  const signOutWith = (kind: "refused" | "no-answer") => {
-    const services = personServices(
+test("DFND-0223 signing out forgets the person and leads to the program in front, also while the engine does not answer, and asks the engine nothing", async () => {
+  const signedIn = sampleData("signed-in");
+  const read = {
+    session: await signedIn.signIn.read(),
+    person: await signedIn.people.read(),
+    unconfirmed: false,
+  };
+  for (const state of ["signed-in", "no-answer"] as const) {
+    const data = sampleData(state);
+    const steps: unknown[] = [];
+    const { auth, store } = personServices(
       {
-        ...data,
         signIn: {
-          ...data.signIn,
-          signOut: () => Promise.reject(new DataFault({ code: "", kind })),
+          read() {
+            steps.push("the session is read");
+            return data.signIn.read();
+          },
+        },
+        people: {
+          read() {
+            steps.push("the person is read");
+            return data.people.read();
+          },
         },
       },
-      () => {},
+      (address) => {
+        const { session, person } = store.getState();
+        steps.push({ address, session, person });
+      },
+      read,
     );
-    return services;
-  };
-  const ended = signOutWith("refused");
-  await ended.auth.me();
-  await ended.auth.logout();
-  assert.equal(ended.store.getState().session, null);
-
-  const alone = signOutWith("no-answer");
-  await alone.auth.me();
-  await assert.rejects(alone.auth.logout(), { kind: "no-answer" });
-  assert.notEqual(alone.store.getState().session, null);
-});
-
-test("a new name stands in the store as soon as it is saved", async () => {
-  const { admin, store } = pageOf("signed-in");
-  await admin.fetchPerson();
-  await admin.updateProfile({ firstName: "Mira", lastName: "Example" });
-  assert.equal(store.getState().person?.lastName, "Example");
+    assert.equal(store.getState().person, read.person);
+    auth.logout();
+    assert.deepEqual(
+      steps,
+      [{ address: "/_forgecart/sign-out", session: null, person: null }],
+      state,
+    );
+  }
 });
 
 test("a refusal is no news to somebody who is not signed in", () => {

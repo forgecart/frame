@@ -4,10 +4,18 @@ import { SessionCheckOutcome } from "../type/auth.types.ts";
 import { classifySessionCheckFailure } from "../util/session-check.util.ts";
 import type { AuthService } from "./auth.service.ts";
 
-/** Where a person signs in. `returnTo` is the page they wanted, and the sign-in continues there. */
+/**
+ * Where a person signs in: at the program in front of the dashboard. `returnTo` is
+ * the page they wanted, and the sign-in continues there.
+ */
 export function signInAddress(returnTo?: string): string {
-  if (returnTo === undefined) return "/login";
-  return `/login?${new URLSearchParams({ returnTo })}`;
+  if (returnTo === undefined) return "/_forgecart/sign-in";
+  return `/_forgecart/sign-in?${new URLSearchParams({ return: returnTo })}`;
+}
+
+/** Where a person signs out: the program in front of the dashboard ends the sign-in there. */
+export function signOutAddress(): string {
+  return "/_forgecart/sign-out";
 }
 
 interface SessionCheckState {
@@ -17,7 +25,7 @@ interface SessionCheckState {
   readonly checking: boolean;
   /**
    * Runs one check and says whether the page may stay open: `false` only for a
-   * refused session, with the person on the way to the page to sign in.
+   * refused session, with the person on the way to sign in.
    */
   check(returnTo?: string): Promise<boolean>;
 }
@@ -27,7 +35,7 @@ interface SessionCheckState {
  *
  * One check is two reads: the session and, for a session the engine answers for,
  * once for each page the person. Its outcome decides. A REFUSED session leads to
- * the page to sign in. A CONFIRMED one opens the page. An UNCONFIRMED one, where
+ * `signInAddress`. A CONFIRMED one opens the page. An UNCONFIRMED one, where
  * the check got no verdict, opens it too, its session kept, and `unconfirmed` is
  * raised until a later check settles. A slow connection is not a sign-out.
  */
