@@ -16,6 +16,7 @@ import type {
   StreamArrival,
   StreamPageTurn,
 } from "../../../type/stream/stream.types.ts";
+import { ColumnKeep } from "../../../util/stream/stream-keep.ts";
 import {
   StreamLanding,
   columnMotion,
@@ -44,6 +45,7 @@ interface ColumnParts {
   readonly glide: ColumnGlide;
   readonly watch: StreamWatch;
   readonly landing: StreamLanding;
+  readonly keep: ColumnKeep;
   /** Carries out the arrival at a page, which is then done with. */
   arrive(
     arrival: StreamArrival,
@@ -63,6 +65,9 @@ interface ColumnParts {
  *   (`StreamLanding`);
  * - when the column SETTLES, the turn most in view becomes the live window's
  *   centre (`centreOn`) — scrolling never writes the address;
+ * - the reader's PLACE is kept through every resize of the column and of the
+ *   feed: a page drawn again at another height, the bar growing, the window
+ *   resizing (`ColumnKeep`);
  * - the FOOT is the blank room that lets a short last page's line reach the
  *   column's top edge; a turn itself never gets a minimum height.
  */
@@ -129,19 +134,20 @@ export function StreamFeed({
   /**
    * A resize of the column or of the feed — after layout, before paint. Both
    * heights are written by hand: the column has to have them before the glide
-   * puts its line back.
+   * puts its line back, and the foot before the reader's place is put back.
    */
   const measure = useEffectEvent(() => {
     const host = hostRef.current;
     const foot = footRef.current;
     const parts = partsRef.current;
     if (host === null || foot === null || parts === null) return;
-    const { column, glide, landing } = parts;
+    const { column, glide, landing, keep } = parts;
     const height = column.clientHeight;
     if (height > 0) host.style.setProperty(TURN_WINDOW, `${height}px`);
     else host.style.removeProperty(TURN_WINDOW);
     foot.style.height = `${landing.footOf(column, framesInOrder(), foot)}px`;
     glide.reseat();
+    keep.resized(glide.busy());
   });
 
   /**
@@ -170,15 +176,20 @@ export function StreamFeed({
   useLayoutEffect(() => {
     const host = hostRef.current;
     const end = endRef.current;
+    const foot = footRef.current;
     const column = host?.closest(CONTENT_COLUMN);
-    if (host === null || end === null || !(column instanceof HTMLElement))
-      return;
+    if (host === null || end === null || foot === null) return;
+    if (!(column instanceof HTMLElement)) return;
+    const keep = new ColumnKeep();
     const watch = new StreamWatch({
       settle: () => settle(),
       parked: () => {},
       near: (changes) => setNear((before) => nearAfter(before, changes)),
     });
-    const glide = new ColumnGlide(() => watch.release());
+    const glide = new ColumnGlide(() => {
+      watch.release();
+      keep.rebase();
+    });
     const landing = new StreamLanding(
       host,
       glide,
@@ -191,12 +202,14 @@ export function StreamFeed({
       glide,
       watch,
       landing,
+      keep,
       arrive(next, frames) {
         setHandled(next.seq);
         landing.arrive(next, column, frames);
       },
     };
     watch.arm(column, end);
+    const release = keep.arm(column, host, () => foot.offsetHeight);
     const boxes =
       typeof ResizeObserver === "undefined"
         ? null
@@ -209,6 +222,7 @@ export function StreamFeed({
       watch.stop();
       landing.stop();
       boxes?.disconnect();
+      release();
       partsRef.current = null;
     };
   }, []);

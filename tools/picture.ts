@@ -8,6 +8,8 @@ import type { Browser, Page } from "@playwright/test";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
+import { atRest } from "../apps/dashboard/browser/at-rest.ts";
+
 /** The windows of the pictures. A part is taken on a desktop and a phone, and only a whole page on a tablet too: every kept picture stays in the history of the repository. */
 const SIZES = {
   desktop: { width: 1440, height: 900 },
@@ -39,6 +41,8 @@ interface Shown {
   readonly size?: Size;
   /** The button that is pressed first, by its name: what it opens is in the picture. */
   readonly press?: string;
+  /** The link that is pressed first, by its name: the page it opens stands below the first one, with the line above it at the top of the column. */
+  readonly open?: string;
 }
 
 /** The pages of the dashboard itself, beside the states of the sheet. */
@@ -50,6 +54,12 @@ const PAGES: readonly Shown[] = [
     path: "/dashboard",
     size: "phone",
     press: "Navigation",
+  },
+  {
+    state: "dashboard/two-pages",
+    wholePage: false,
+    path: "/dashboard/samples/long",
+    open: "Second page",
   },
 ];
 
@@ -118,8 +128,37 @@ async function pictureAtRest(page: Page, state: string): Promise<Buffer> {
   throw new Error(`${state} does not come to rest.`);
 }
 
-/** The window of a page, painted at once: painted in several steps it has now and then a pixel of a slightly other shade. */
-async function windowOf(page: Page, state: string): Promise<Buffer> {
+/** Opens the page that the link `name` leads to, and waits until it has come to rest below the first one. */
+async function openBelow(page: Page, name: string): Promise<void> {
+  await atRest(page);
+  const pages = page.getByRole("article");
+  await pages.last().getByRole("link", { name, exact: true }).click();
+  await pages.nth(1).waitFor();
+  await atRest(page);
+}
+
+/** Brings the line above the page that was opened last to the top of the column, at once. */
+function bringLineToTop(page: Page): Promise<void> {
+  return page.locator("#layout-content").evaluate((column) => {
+    const line = [
+      ...column.querySelectorAll("[data-stream-turn-line='trail']"),
+    ].at(-1);
+    if (line === undefined) throw new Error("No line stands above a page.");
+    const top =
+      line.getBoundingClientRect().top - column.getBoundingClientRect().top;
+    column.scrollBy({ top, behavior: "instant" });
+  });
+}
+
+/**
+ * The window of a page, painted at once: painted in several steps it has now and then a pixel of a slightly other shade.
+ * Out of sight the column of two pages loses its place, so with `isOpened` the line is brought to the top again.
+ */
+async function windowOf(
+  page: Page,
+  state: string,
+  isOpened = false,
+): Promise<Buffer> {
   const focused = await page.evaluateHandle(() => {
     const { activeElement } = document;
     document.documentElement.style.display = "none";
@@ -131,6 +170,11 @@ async function windowOf(page: Page, state: string): Promise<Buffer> {
     // What is out of sight loses the keyboard, and with it the ring that shows it.
     if (element instanceof HTMLElement) element.focus({ preventScroll: true });
   });
+  if (isOpened) {
+    // Nobody keeps this one: with it the page is laid out again.
+    await page.screenshot();
+    await bringLineToTop(page);
+  }
   return pictureAtRest(page, state);
 }
 
@@ -172,7 +216,7 @@ export async function takePictures(
   const states = await statesOf(browser, address, parts);
   const taken = new Map<string, Shot>();
 
-  async function takeAll(look: Look, size: Size) {
+  async function newPage(look: Look, size: Size): Promise<Page> {
     const page = await browser.newPage({
       viewport: SIZES[size],
       deviceScaleFactor: 1,
@@ -183,13 +227,20 @@ export async function takePictures(
     await page.addInitScript(() =>
       Object.defineProperty(crypto, "subtle", { value: undefined }),
     );
+    return page;
+  }
+
+  async function takeAll(look: Look, size: Size) {
+    const timeless = await newPage(look, size);
     // The clock stands still, or what goes away after its time would be gone.
-    await page.clock.install({ time: NOW - 60_000 });
-    await page.clock.pauseAt(NOW);
+    await timeless.clock.install({ time: NOW - 60_000 });
+    await timeless.clock.pauseAt(NOW);
     let ground: PNG | undefined;
-    for (const { state, wholePage, path, size: only, press } of states) {
+    for (const { state, wholePage, path, size: only, press, open } of states) {
       if (size === "tablet" && !wholePage) continue;
       if (only !== undefined && only !== size) continue;
+      // With a clock that stands still no page opens, and with a made-up one that runs it comes to rest too low. Nothing shown here is a time.
+      const page = open === undefined ? timeless : await newPage(look, size);
       if (path === undefined) {
         await page.goto(`${address}/parts/${state}?look=${look}`);
         await page.waitForFunction(
@@ -206,6 +257,10 @@ export async function takePictures(
         // A finger leaves no light on what it pressed.
         await page.mouse.move(0, 0);
       }
+      if (open !== undefined) {
+        await openBelow(page, open);
+        await page.mouse.move(0, 0);
+      }
       await page.evaluate(async () => {
         await document.fonts.load('16px "Inter Variable"');
         await document.fonts.ready;
@@ -219,15 +274,16 @@ export async function takePictures(
         }
       });
       const whole = wholePage || path !== undefined || (await isFixed(page));
-      const window = await windowOf(page, state);
+      const window = await windowOf(page, state, open !== undefined);
       ground ??= await groundOf(page);
       taken.set([...state.split("/"), look, size].join("--"), {
         window,
         ground,
         whole,
       });
+      if (page !== timeless) await page.close();
     }
-    await page.close();
+    await timeless.close();
   }
 
   await Promise.all(
