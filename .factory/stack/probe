@@ -42,7 +42,8 @@ case $page in
 esac
 
 # What a builder reads beside the repository: today's source with the commit
-# it is from, the plan with its tasks, and the list of private words.
+# it is from, the plan with its tasks, the pictures of today's parts, and the
+# list of private words.
 reference=/usr/lib/frame-reference
 file "$reference/today/COMMIT"
 file "$reference/private-words.txt"
@@ -51,4 +52,9 @@ tasks=$(find "$reference/plan" -path '*/tasks/*.json' | wc -l)
 for task in $(find "$reference/plan" -path '*/tasks/*.json' | head -n 1); do
   file "$task"
 done
-echo "probe: the reference holds $tasks tasks"
+pictures=$(find "$reference/pictures" -name '*--*--*--*.png' | wc -l)
+[ "$pictures" -gt 0 ] || no "no picture in $reference/pictures"
+for picture in $(find "$reference/pictures" -name '*.png' | head -n 1); do
+  file "$picture"
+done
+echo "probe: the reference holds $tasks tasks and $pictures pictures"
