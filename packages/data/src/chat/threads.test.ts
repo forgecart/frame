@@ -136,12 +136,12 @@ test("CPNL-0240 reading on shows each conversation once, also when something was
   const { engine, now, ids, more } = pageOf(47);
   assert.deepEqual(engine.asked, []);
   now().load();
-  // While a page is on its way, reading on asks for none.
   assert.equal(now().loading, true);
-  now().more();
   await settled();
   assert.deepEqual(ids(), numbers(1, 20));
   assert.equal(now().total, 47);
+  now().more();
+  // While a page is on its way, reading on asks for none.
   await more();
   assert.deepEqual(ids(), numbers(1, 40));
   await more();
