@@ -30,6 +30,7 @@ import {
   appendSaid,
   endAnswers,
   handOver,
+  isGrowing,
   openAnswer,
   settleAnswers,
   settleTool,
@@ -161,7 +162,11 @@ export interface StreamStore extends StreamView {
    * written in one breath, and the column reads only the newest arrival.
    */
   awaitAnswer(at: number, arrival: "end" | "reply"): void;
-  /** One line of the reply — a block of prose the assistant wrote, or a tool it called. */
+  /**
+   * One line of the reply — a block of prose the assistant wrote, or a tool it called. The
+   * column is told of a text that still grows when its answer is opened, and not at each
+   * piece: it follows the text from there by itself.
+   */
   answer(line: StreamAnswerLine, at: number): void;
   /**
    * A tool the reply called came back. Nothing arrives with it — the step it settles already
@@ -415,7 +420,11 @@ export function createStreamStore(): StoreApi<StreamStore> {
         changeFoot((state) => openAnswer(state, at), arrival);
       },
       answer(line, at) {
-        changeFoot((state) => writeAnswer(state, line, at), "reply");
+        const write = (state: StreamState) => writeAnswer(state, line, at);
+        if (isGrowing(line)) {
+          changeFoot((state) => openAnswer(state, at), "reply");
+          change(write);
+        } else changeFoot(write, "reply");
       },
       settleTool(toolId, failed) {
         change((state) => settleTool(state, toolId, failed));
