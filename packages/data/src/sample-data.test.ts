@@ -51,6 +51,17 @@ test("DFND-0100 the sample answers all calls in all its states, and without the 
     rename: "said-no",
     rights: [],
   });
+  assert.deepEqual(await answersOf("publish-live"), signedIn);
+  assert.deepEqual(await answersOf("publish-read-only"), {
+    ...signedIn,
+    rename: "said-no",
+    rights: ["workspace.deployment.read"],
+  });
+  assert.deepEqual(await answersOf("publish-not-allowed"), {
+    ...signedIn,
+    rename: "said-no",
+    rights: [],
+  });
   assert.deepEqual(await answersOf("signed-out"), {
     session: null,
     person: "refused",
@@ -73,11 +84,22 @@ test("DFND-0100 the sample answers all calls in all its states, and without the 
     rights: "no-answer",
   });
 
-  for (const cookie of [undefined, "signed-in", "second-person", "other"])
+  for (const cookie of [
+    undefined,
+    "signed-in",
+    "second-person",
+    "publish-live",
+    "other",
+  ])
     for (const word of [undefined, "", "0", "true"])
       assert.equal(sampleStateOf(word, cookie), null);
   assert.equal(sampleStateOf("1", undefined), "signed-in");
-  for (const state of ["second-person", "shop-without-name", "without-rights"])
+  for (const state of [
+    "second-person",
+    "shop-without-name",
+    "without-rights",
+    "publish-live",
+  ])
     assert.equal(sampleStateOf("1", state), state);
   assert.equal(sampleStateOf("1", "other"), "signed-in");
 });

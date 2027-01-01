@@ -22,6 +22,13 @@ const SECOND: Shop = {
 
 const WITHOUT_NAME: Shop = { id: FIRST.id, code: FIRST.code, name: "" };
 
+/** What the person may do in a state where that is not everything. */
+const RIGHTS: Partial<Record<SampleState, readonly string[]>> = {
+  "without-rights": [],
+  "publish-read-only": ["workspace.deployment.read"],
+  "publish-not-allowed": [],
+};
+
 function shopIn(state: SampleState): Shop {
   if (state === "second-person") return SECOND;
   return state === "shop-without-name" ? WITHOUT_NAME : FIRST;
@@ -30,7 +37,7 @@ function shopIn(state: SampleState): Shop {
 /** The made-up shop of the person who is signed in, and what they may do there, as `state` says. */
 export function sampleShops(state: SampleState): Pick<Data, "shops"> {
   const { reachSignedIn } = sampleAnswers(state);
-  const rights = state === "without-rights" ? [] : [COVERS_ALL];
+  const rights = RIGHTS[state] ?? [COVERS_ALL];
   let shop = shopIn(state);
 
   return {
@@ -41,7 +48,7 @@ export function sampleShops(state: SampleState): Pick<Data, "shops"> {
       },
       async rename(name) {
         await reachSignedIn();
-        if (state === "without-rights")
+        if (!rights.includes(COVERS_ALL))
           throw new DataFault({ code: "permission_denied", kind: "said-no" });
         shop = { ...shop, name };
         return shop;
