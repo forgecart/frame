@@ -78,6 +78,8 @@ test("CPNL-0005 the pieces of a text give the same text in every order, and one 
   assert.equal(joinWords(six, piece({ start: 7, text: "h" })), six);
   const eight = joinWords(six, piece({ start: 3, text: "DEFGH" }));
   assert.equal(eight[0].text, "abcDEFGH");
+  // A shorter piece that comes late takes no letter away.
+  assert.equal(joinWords(eight, piece({ text: "abc" })), eight);
   assert.equal(joinWords(eight, piece({ text: "abc", whole: true })), eight);
   assert.equal(
     joinWords(eight, piece({ text: "abcDEFGH", whole: true })),
@@ -91,6 +93,12 @@ test("CPNL-0005 the pieces of a text give the same text in every order, and one 
   assert.equal(late[0].text, "");
   assert.equal(late[0].gap, true);
   assert.equal(joinWords(late, piece({ start: 5, text: "fg" })), late);
+  // Its beginning or its whole text opens it.
+  for (const whole of [false, true]) {
+    const open = joinWords(late, piece({ text: "abcdef", whole }));
+    assert.equal(open[0].text, "abcdef");
+    assert.equal(open[0].gap, false);
+  }
 });
 
 test("CPNL-0006 a part that is finished takes its words and those of the parts before it away", () => {
@@ -125,6 +133,9 @@ test("CPNL-0007 half a text goes with its run and its try, and the words of anot
   assert.deepEqual(standingParts(writing, run({ id: "run-2" })), []);
   assert.deepEqual(standingParts(writing, run({ attempt: 2 })), []);
   assert.equal(standingParts(writing, run({})), writing);
+  // The words of a new try can come before the news of it.
+  const newer = join(piece({ attempt: 2, text: "c" }));
+  assert.equal(standingParts(newer, run({})), newer);
 
   for (const other of [{ attempt: 2 }, { runId: "run-2" }]) {
     const anew = joinWords(writing, piece({ ...other, start: 2, text: "c" }));
