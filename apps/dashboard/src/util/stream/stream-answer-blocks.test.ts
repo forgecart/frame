@@ -3,8 +3,6 @@ import { test } from "node:test";
 
 import type {
   StreamAnswerLine,
-  StreamCrash,
-  StreamQuietLine,
   StreamToolLine,
   StreamToolStatus,
 } from "../../type/stream/stream.types.ts";
@@ -95,36 +93,6 @@ test("CPNL-0153 all steps between two texts are one row under the key of the fir
     assert.deepEqual(answerBlocks([first, between, second], NOTHING_SHOWN), [
       { kind: "tools", key: "e2", steps: [first, second] },
     ]);
-
-  const quiet: StreamQuietLine = {
-    kind: "quiet",
-    entryId: "q",
-    says: "end",
-    text: "The answer was stopped.",
-  };
-  const crash: StreamCrash = {
-    leftVersion: 8,
-    liveVersion: 7,
-    stillBroken: false,
-    state: "working",
-    endCode: null,
-  };
-  assert.deepEqual(answerBlocks([first, quiet, second], NOTHING_SHOWN), [
-    { kind: "tools", key: "e2", steps: [first] },
-    { kind: "quiet", key: "q", says: "end", text: "The answer was stopped." },
-    { kind: "tools", key: "e3", steps: [second] },
-  ]);
-  assert.deepEqual(
-    answerBlocks(
-      [first, { kind: "crash", entryId: "c", crash, at: 5 }, second],
-      NOTHING_SHOWN,
-    ),
-    [
-      { kind: "tools", key: "e2", steps: [first] },
-      { kind: "crash", key: "c", crash, at: 5 },
-      { kind: "tools", key: "e3", steps: [second] },
-    ],
-  );
 });
 
 test("an answer with no line yet draws nothing", () => {
@@ -209,7 +177,7 @@ test("each step has the words, the icon and the ink of where it stands", () => {
     ],
     false,
   );
-  const none = { detail: null, asked: null, came: null, parts: [] };
+  const none = { detail: null };
   assert.deepEqual(steps, [
     {
       ...none,
@@ -256,24 +224,19 @@ test("a step says which lane made the call, before what it is doing", () => {
   assert.equal(view.steps[0]?.label, "Storefront designer · Listing orders…");
 });
 
-test("a step keeps what was asked and what came back, and each of its parts reads as the step stands", () => {
-  const asked = { text: "{}", isCut: false };
-  const came = { text: "[1, 2", isCut: true };
-  const parts = [
-    { words: SEARCH, detail: "orders" },
-    { words: LIST, detail: null },
-  ];
-  const stepIn = (status: StreamToolStatus) =>
-    toolRunView([tool("a", status, LIST, { asked, came, parts })], false)
-      .steps[0];
-  assert.deepEqual(stepIn("done")?.asked, asked);
-  assert.deepEqual(stepIn("done")?.came, came);
-  assert.deepEqual(stepIn("done")?.parts, [
-    { label: "Searched the Admin API", detail: "orders" },
-    { label: "Listed orders", detail: null },
-  ]);
-  assert.deepEqual(stepIn("running")?.parts, [
-    { label: "Searching the Admin API…", detail: "orders" },
-    { label: "Listing orders…", detail: null },
+test("a step has its words and one line of what it was called with, and nothing else of the call", () => {
+  const { steps } = toolRunView(
+    [tool("a", "done", LIST, { acts: "shop", detail: "orders" })],
+    false,
+  );
+  assert.deepEqual(steps, [
+    {
+      key: "a",
+      status: "done",
+      label: "Listed orders",
+      detail: "orders",
+      icon: "lucide--list",
+      tone: "text-base-content/80",
+    },
   ]);
 });

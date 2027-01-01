@@ -10,11 +10,11 @@ import {
   nextMonthOf,
 } from "./end-words.ts";
 
-const GENERAL = "The agent could not finish this.";
-const STOPPED = "Stopped. What was changed until then stays changed.";
+const GENERAL = "The assistant could not finish this reply.";
+const STOPPED = "Stopped.";
 
 const SENTENCES: readonly (readonly [code: string, sentence: string])[] = [
-  ["agent_run.failed", "The agent could not finish this."],
+  ["agent_run.failed", "The assistant could not finish this reply."],
   [
     "agent_run.reason_unknown",
     "The agent could not finish this, and gave a reason that this version does not know.",
@@ -92,7 +92,7 @@ test("CPNL-0013 each code that ends the work has its own sentence", () => {
     assert.equal(wordsOf("stopped", code), sentence);
 });
 
-test("a stop says that the changes stay, a code that is not known gets the general sentence, and work that is done or goes on says nothing", () => {
+test("a stop says `Stopped.` and no more, a code that is not known gets the general sentence, and work that is done or goes on says nothing", () => {
   assert.equal(wordsOf("stopped", null), STOPPED);
   assert.equal(wordsOf("stopped", "agent_run.stopped_by_person"), STOPPED);
 

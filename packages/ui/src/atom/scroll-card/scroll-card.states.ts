@@ -27,19 +27,10 @@ interface ListProps extends Omit<
 function List({ entries, length, presses = 0, marked, ...card }: ListProps) {
   const pressed = useRef(0);
   useEffect(() => {
-    const partOf = (id: string) =>
-      document.querySelector<HTMLElement>(`[data-testid=${id}]`);
-    const count = partOf("dl-scroll-card-more-end");
-    const list = partOf("dl-scroll-card-viewport");
-    if (presses === 0 || !count || !list?.parentElement) return;
-    // The browser tells the card of a scroll, and of a count that grew, a frame later. By then the page can be
-    // hidden for its picture, where the card measures nothing: so it hears of both at once, until nothing changes.
-    const tell = () => list.dispatchEvent(new Event("scroll"));
-    const drawings = new MutationObserver(tell);
-    drawings.observe(list.parentElement, { attributes: true, subtree: true });
-    for (; pressed.current < presses; pressed.current += 1) count.click();
-    tell();
-    return () => drawings.disconnect();
+    const count = document.querySelector<HTMLElement>(
+      "[data-testid=dl-scroll-card-more-end]",
+    );
+    for (; pressed.current < presses; pressed.current += 1) count?.click();
   }, [presses]);
 
   const size = card.axis === "horizontal" ? "width" : "height";

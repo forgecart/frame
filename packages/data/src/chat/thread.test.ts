@@ -74,7 +74,6 @@ function standing(change: Partial<Standing> = {}): Standing {
     wait: "none",
     waiting: [],
     earlier: 0,
-    anewAfter: 0,
     ...change,
   };
 }
@@ -208,7 +207,6 @@ test("CPNL-0004 a standing says the title, what waits and for what, and takes th
       waiting: [second],
       wait: "workspace",
       last: run({ state: "done", endAt: AT }),
-      anewAfter: 4,
     }),
     standing({ thread: titled }),
   ];
@@ -223,7 +221,6 @@ test("CPNL-0004 a standing says the title, what waits and for what, and takes th
       earlier: news.earlier,
       working: news.working,
       last: news.last,
-      anewAfter: news.anewAfter,
     });
   }
 });

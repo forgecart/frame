@@ -15,9 +15,7 @@ async function open(page: Page, state: string) {
     toggle: page.getByTestId("stream-tool-run-toggle"),
     list: page.getByTestId("stream-tool-run-steps"),
     step: page.getByTestId("stream-tool-step"),
-    stepToggle: page.getByTestId("stream-tool-step-toggle"),
-    asked: page.getByTestId("stream-tool-step-asked"),
-    came: page.getByTestId("stream-tool-step-came"),
+    detail: page.getByTestId("stream-tool-step-detail"),
     give: (lines: readonly StreamAnswerLine[]) =>
       page.evaluate((detail) => {
         window.dispatchEvent(new CustomEvent("frame-tool-lines", { detail }));
@@ -47,8 +45,6 @@ const stepOf = (
   ...more,
 });
 
-const ASKED = { text: '{ "name": "cup" }', isCut: false };
-
 async function boxOf(part: Locator) {
   const box = await part.boundingBox();
   if (!box) throw new Error("It is not drawn.");
@@ -58,11 +54,11 @@ async function boxOf(part: Locator) {
 test("CPNL-0158 each step says in words and with a sign where it stands, and a closed row is not reached with the keyboard", async ({
   page,
 }) => {
-  const { toggle, list, step, stepToggle, give } = await open(page, "given");
+  const { toggle, list, step, give } = await open(page, "given");
   await give([
     stepOf("one", "running"),
-    stepOf("two", "done", { asked: ASKED }),
-    stepOf("three", "failed", { asked: ASKED }),
+    stepOf("two", "done"),
+    stepOf("three", "failed"),
     stepOf("four", "unfinished"),
     { kind: "text", entryId: "text", text: "Now the next." },
     stepOf("five", "done"),
@@ -102,31 +98,26 @@ test("CPNL-0158 each step says in words and with a sign where it stands, and a c
   for (const item of await step.locator(".iconify").all())
     expect((await item.boundingBox())?.width).toBe(14);
 
-  await expect(stepToggle).toHaveCount(2);
+  // No step is a button: the keyboard goes past an open list as well.
   await first.focus();
   await page.keyboard.press("Tab");
-  await expect(stepToggle.first()).toBeFocused();
+  await expect(toggle.nth(1)).toBeFocused();
 });
 
 test("CPNL-0159 an open row stays open while its step comes to its end and others join it", async ({
   page,
 }) => {
-  const { toggle, step, stepToggle, give } = await open(page, "given");
+  const { toggle, step, give } = await open(page, "given");
   const expectOpen = async (words: string[]) => {
     await expect(step).toHaveText(words);
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     for (const item of await step.all()) await expect(item).toBeVisible();
   };
   await give([stepOf("one", "running")]);
-  await expect(stepToggle).toHaveCount(0);
   await toggle.click();
   await expectOpen(["Doing one…"]);
 
-  await give([stepOf("one", "running", { asked: ASKED })]);
-  await expect(stepToggle).toHaveCount(1);
-  await expectOpen(["Doing one…"]);
-
-  const done = stepOf("one", "done", { asked: ASKED });
+  const done = stepOf("one", "done");
   await give([done]);
   await expectOpen(["Did one"]);
 
@@ -135,124 +126,93 @@ test("CPNL-0159 an open row stays open while its step comes to its end and other
   await expect(step).toHaveCount(3);
 });
 
-test("CPNL-0160 an opened step shows what was asked and what came back as plain text, and says what was cut", async ({
+test("CPNL-0160 a step says what it was called with in one line of plain text, and nothing in it can be opened", async ({
   page,
 }) => {
-  const { step, asked, came } = await open(page, "step-open");
-  await expect(asked).toBeVisible();
-  expect(await asked.textContent()).toBe(
-    '{ "title": "**Larger** <b>now</b>" }',
-  );
-  await expect(asked.locator("b, strong")).toHaveCount(0);
-  await expect(step.getByText("What was asked", { exact: true })).toHaveCount(
-    1,
-  );
-  await expect(step.getByText("What came back", { exact: true })).toHaveCount(
-    1,
-  );
+  const { toggle, step, detail, give } = await open(page, "given");
+  const asked = '{ "title": "**Larger** <b>now</b>" }';
+  // Also where a line brings the whole of it, only the one line of it is drawn.
+  const whole = {
+    asked: { text: "All that was asked", isCut: false },
+    came: { text: "All that came back", isCut: true },
+  };
+  await give([
+    stepOf("one", "done", { detail: asked, ...whole }),
+    stepOf("two", "done"),
+  ]);
+  await toggle.click();
+  await expect(detail).toHaveCount(1);
+  await expect(detail).toBeVisible();
+  expect(await detail.textContent()).toBe(asked);
+  await expect(detail).toHaveAttribute("title", asked);
+  await expect(detail.locator("b, strong")).toHaveCount(0);
 
-  await expect(came).toContainText("Line 40 of the hero section");
-  await came.hover();
-  await page.mouse.wheel(0, 200);
-  await expect.poll(() => came.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
-
-  const cut = page.getByText("Cut here. The beginning is shown.", {
-    exact: true,
-  });
-  await expect(cut).toHaveCount(1);
-  await expect(cut).toBeVisible();
-  const box = await boxOf(came);
-  expect((await boxOf(cut)).y).toBeGreaterThanOrEqual(box.y + box.height);
+  await expect(step.getByRole("button")).toHaveCount(0);
+  await step.first().click();
+  await expect(step).toHaveText([`Did one${asked}`, "Did two"]);
 });
 
-test("the arrow of a step turns with its own step, not with the row, and a press closes each again", async ({
+test("the arrow turns with the row, and a press closes it again", async ({
   page,
 }) => {
-  const { toggle, stepToggle, asked, came, step, give } = await open(
-    page,
-    "given",
-  );
-  await give([stepOf("one", "done", { asked: ASKED }), stepOf("two", "done")]);
-  const arrowOf = (button: Locator) => button.locator(".lucide--chevron-right");
-  await expect(arrowOf(toggle)).toHaveCSS("rotate", "none");
+  const { toggle, step, give } = await open(page, "given");
+  await give([stepOf("one", "done"), stepOf("two", "done")]);
+  const arrow = toggle.locator(".lucide--chevron-right");
+  await expect(arrow).toHaveCSS("rotate", "none");
   await toggle.click();
-  await expect(arrowOf(toggle)).toHaveCSS("rotate", "90deg");
-  await expect(arrowOf(stepToggle)).toHaveCSS("rotate", "none");
-  await expect(asked).toHaveCount(0);
+  await expect(arrow).toHaveCSS("rotate", "90deg");
+  await expect(step.locator(".lucide--chevron-right")).toHaveCount(0);
 
-  await stepToggle.click();
-  await expect(stepToggle).toHaveAttribute("aria-expanded", "true");
-  await expect(arrowOf(stepToggle)).toHaveCSS("rotate", "90deg");
-  await expect(asked).toHaveText(ASKED.text);
-  // What is missing of the two has no heading and no box.
-  await expect(came).toHaveCount(0);
-  await expect(step.getByText("What came back")).toHaveCount(0);
-
-  await stepToggle.click();
-  await expect(asked).toHaveCount(0);
-  await expect(arrowOf(stepToggle)).toHaveCSS("rotate", "none");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(arrow).toHaveCSS("rotate", "none");
   await expect(step.first()).not.toBeInViewport();
 
-  // Where movement is welcome both arrows take the same time.
+  // Where movement is welcome it takes its time.
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  for (const arrow of [arrowOf(toggle), arrowOf(stepToggle)]) {
-    await expect(arrow).toHaveCSS("transition-property", "rotate");
-    await expect(arrow).toHaveCSS("transition-duration", "0.2s");
-  }
+  await expect(arrow).toHaveCSS("transition-property", "rotate");
+  await expect(arrow).toHaveCSS("transition-duration", "0.2s");
 });
 
-test("the ring of a step that the keyboard reaches is not cut at the edges of the list", async ({
+test("on a phone the words of a step wrap, and its detail is cut at the edge of the list", async ({
   page,
 }) => {
-  const { toggle, stepToggle, give } = await open(page, "given");
+  const { toggle, list, step, detail, give } = await open(page, "given");
   await page.setViewportSize({ width: 390, height: 844 });
   await give([
     stepOf("a step whose words need more than one line of a phone", "done", {
-      asked: ASKED,
       detail: "a/path/that/is/longer/than/one/line/of/a/phone/and/is/cut.json",
     }),
   ]);
   await toggle.click();
-  const { x, y, width, height } = await boxOf(stepToggle);
+  await expect(list).toHaveCSS("overflow", "hidden");
+  const words = await boxOf(step.getByText(/^Did a step/));
+  expect(words.height).toBe(2 * 24);
+  const { x, width } = await boxOf(list);
   expect(x + width).toBe(390 - 24);
-  const edges = [
-    { x, y: y - 4, width, height: 4 },
-    { x: x + width, y, width: 4, height },
-  ];
-  const shown = () =>
-    Promise.all(edges.map((clip) => page.screenshot({ clip })));
-  const before = await shown();
-  await page.keyboard.press("Tab");
-  await expect(stepToggle).toBeFocused();
-  const after = await shown();
-  expect(after.map((edge, at) => edge.equals(before[at]!))).toEqual([
-    false,
-    false,
-  ]);
+  const line = await boxOf(detail);
+  expect(line.height).toBe(20);
+  expect(line.x + line.width).toBeLessThanOrEqual(x + width);
+  expect(await detail.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(
+    true,
+  );
 });
 
-test("each thing that one step did stands on a line of its own below its words", async ({
+test("each thing the assistant did is a step of its own, with its detail below its words", async ({
   page,
 }) => {
-  const { toggle, step, give } = await open(page, "given");
-  const { words } = stepOf("the first", "done");
+  const { toggle, step, detail, give } = await open(page, "given");
   await give([
-    stepOf("all", "done", {
-      parts: [
-        { words, detail: "cups.json" },
-        { words: stepOf("the second", "done").words, detail: null },
-      ],
-    }),
+    stepOf("the first", "done", { detail: "cups.json" }),
+    stepOf("the second", "done"),
   ]);
+  await expect(toggle).toHaveText("Used 2 tools");
   await toggle.click();
-  const all = await boxOf(step.getByText("Did all", { exact: true }));
+  await expect(step).toHaveCount(2);
   const first = await boxOf(step.getByText("Did the first", { exact: true }));
-  const detail = await boxOf(step.getByText("cups.json", { exact: true }));
+  const below = await boxOf(detail);
   const second = await boxOf(step.getByText("Did the second", { exact: true }));
-  expect(first.y).toBeGreaterThanOrEqual(all.y + all.height);
-  expect(detail.x).toBeGreaterThanOrEqual(first.x + first.width);
-  expect(detail.y).toBeLessThan(first.y + first.height);
-  expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
+  expect(below.x).toBe(first.x);
+  expect(below.y).toBeGreaterThanOrEqual(first.y + first.height);
+  expect(second.y).toBeGreaterThanOrEqual(below.y + below.height);
 });
