@@ -29,7 +29,7 @@ FRAME_SAMPLE_DATA=1 pnpm dev
 
 `pnpm dev` starts every app and says at which address each of them is.
 
-**The dashboard shows made-up people, and only when you ask for them.** It has no engine to ask yet. With `FRAME_SAMPLE_DATA=1` at the start it opens for a made-up person who is signed in; without it `/dashboard` answers with an error, so that nobody takes made-up data for real. The cookie `frame-sample` names another state: `second-person`, `signed-out`, `refused` (the session has ended), `no-answer` (the engine cannot be reached), `shop-without-name` (the shop goes by its short code) or `without-rights` (the person may do nothing in the shop). Words that begin with `publish-` show a publish; the list of them stands in `packages/data/src/publish/sample.ts`.
+**The dashboard shows made-up people, and only when you ask for them.** It has no engine to ask yet. With `FRAME_SAMPLE_DATA=1` at the start it opens for a made-up person who is signed in; without it `/dashboard` answers with an error, so that nobody takes made-up data for real. The cookie `frame-sample` names another state: `second-person`, `signed-out`, `refused` (the session has ended), `no-answer` (the engine cannot be reached), `shop-without-name` (the shop goes by its short code) or `without-rights` (the person may do nothing in the shop). Words that begin with `publish-` show a publish; the list of them stands in `packages/data/src/publish/sample.ts`. With `FRAME_HOME_GUIDE=1` at the start as well, a page can ask which first steps of its shop are done: change the storefront, connect a domain, publish. The states that begin with `first-steps-` show how far a new shop is.
 
 **Signing in is no part of this repository.** In a workspace a program of ForgeCart stands in front of the dashboard and answers at `/_forgecart/sign-in` and `/_forgecart/sign-out`. A dashboard on a computer of your own has no real sign-in yet, only the made-up people.
 
@@ -56,6 +56,8 @@ The browser tests run in the browser of one container image, so a page looks the
 A small part is an `atom`, a part made of atoms a `molecule`, a whole area of a page an `organism`. A part never uses one of a larger kind.
 
 **Every shared part on one page.** Start the dashboard with `FRAME_PARTS_SHEET=1 pnpm dev` and open `/parts`: it lists each part with its states, for example a button that is busy, and draws each of them alone. A part brings its states in a file `<name>.states.ts` beside it. `pnpm check` compares each one with its picture in `packages/ui/browser/pictures`; when you change a look on purpose, `pnpm pictures --keep` takes the new pictures, and they belong to your change.
+
+**Several pages in one column.** The dashboard keeps every page that was opened, one below the other. Started with `FRAME_PARTS_SHEET=1` it also has three sample pages to try this with: open `/dashboard/samples/first` and go on from there.
 
 ## Settings
 

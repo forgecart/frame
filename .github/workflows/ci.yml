@@ -28,6 +28,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Every commit that is not on main yet is read: tools/check-authors.mjs.
+          fetch-depth: 0
       # The files belong to the user of the machine and not to the one of the container; git asks for a word about that.
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -36,4 +38,9 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+        env:
+          PULL_REQUEST_TEXT: |
+            ${{ github.event.pull_request.title }}
+
+            ${{ github.event.pull_request.body }}
       - run: pnpm build

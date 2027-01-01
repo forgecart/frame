@@ -50,7 +50,7 @@ A part whose source is missing, or a question that neither the task nor its sour
 6. Run the checks of the brief that fit, each in the foreground, each into a file of its own: `<check> > <L>/<NN>-<name>.log 2>&1`, then read the line that counts from that file. `pnpm exec prettier --write` over the files you touched, the look for private words over the same files, then the prefixed `pnpm check` as the last one. It builds both apps and opens them in the browser of the image. Nothing here needs docker. Write the name of each file out in every command: a list of names in a shell variable (`prettier --write $FILES`) is not recognised as the command you report, and the whole step is lost.
 7. Park the change, then answer.
 
-Leave `.factory/`, `.github/`, `tools/check-public.mjs` and its test as they are: they judge you. An issue that needs a change there is a blocker (`guard`).
+Leave `.factory/`, `.github/`, `tools/check-public.mjs`, `tools/check-authors.mjs` and their tests as they are: they judge you. An issue that needs a change there is a blocker (`guard`).
 
 ## Park
 
@@ -59,13 +59,13 @@ One call. It makes a commit beside the branch; HEAD, the branch and the index st
 ```bash
 export GIT_INDEX_FILE="$PWD/<L>/park.index" && git read-tree HEAD \
   && git add -- <every path you changed> \
-  && C="$(GIT_AUTHOR_NAME=factory GIT_AUTHOR_EMAIL=factory@frame.example GIT_COMMITTER_NAME=factory GIT_COMMITTER_EMAIL=factory@frame.example git commit-tree "$(git write-tree)" -p HEAD -m "<type>(<scope>): <subject>" -m "<body>")" \
+  && C="$(git commit-tree "$(git write-tree)" -p HEAD -m "<type>(<scope>): <subject>" -m "<body>")" \
   && git update-ref "refs/wip/<task.id>-$(date -u +%H%M%S)Z" "$C" "" \
   && git rev-parse "$C"; unset GIT_INDEX_FILE
 ```
 
 - The subject is the title of the issue where it has this form, else one like it: `feat`, `fix`, `refactor`, `perf`, `test`, `docs` or `chore`, an optional scope in lower case, then what changed, in lower case, without a full stop, 70 characters at most.
-- The first line of the body is `Refs: <task.gh>`. Then two or three sentences in public words: what changed and why. No closing word (close, fix, resolve) before an issue, and no `Co-Authored-By` line: an e-mail address is refused like a private word.
+- The first line of the body is `Refs: <task.gh>`. Then two or three sentences in public words: what changed and why. No closing word (close, fix, resolve) before an issue, and nothing on who or what wrote the change: no `Co-Authored-By` line (an e-mail address is refused like a private word) and no `Generated with`. git has its name and address from the factory; the commit step gives the commit its author.
 - Everything that `git status` shows is taken into the change, so remove a file of yours that does not belong there (`rm -- <path>`).
 - Copy the printed id into `commit.sha`.
 

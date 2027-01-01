@@ -87,7 +87,8 @@ interface StreamView {
   readonly holding: boolean;
 }
 
-interface StreamStore extends StreamView {
+/** The list of the opened pages with all that changes it. */
+export interface StreamStore extends StreamView {
   /** The shell is on screen and the conversation is running. */
   readonly armed: boolean;
   /** A navigation is in flight. */
@@ -491,9 +492,14 @@ export function StreamProvider({ children }: { children?: ReactNode }) {
   return createElement(StreamContext, { value: store }, children);
 }
 
-/** What `select` takes from the list of the opened pages: `useStream((stream) => stream.entries)`. */
-export function useStream<T>(select: (stream: StreamStore) => T): T {
+/** The list of the opened pages itself, for what changes it. What draws it asks `useStream()`. */
+export function useStreamStore(): StoreApi<StreamStore> {
   const store = useContext(StreamContext);
   if (store === null) throw new Error("useStream() needs a StreamProvider.");
-  return useStore(store, select);
+  return store;
+}
+
+/** What `select` takes from the list of the opened pages: `useStream((stream) => stream.entries)`. */
+export function useStream<T>(select: (stream: StreamStore) => T): T {
+  return useStore(useStreamStore(), select);
 }

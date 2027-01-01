@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -28,4 +37,64 @@ test("the builder's workflow ends in the same gate as the profile", () => {
     .replace(/^ {6}/gm, "");
   assert.equal(gateOf("feature"), inProfile);
   assert.equal(gateOf("env-probe"), inProfile);
+});
+
+test("what the builder commits is by the owner of the repository, whoever the park is by", () => {
+  const { steps } = JSON.parse(read(".factory/workflows/feature.json"));
+  const folder = mkdtempSync(join(tmpdir(), "builder-"));
+  const words = join(folder, "private-words.txt");
+  const tree = join(folder, "tree");
+  const address = ["1+r03t", "users.noreply.github.com"].join("@");
+  const by = (name, email) => ({
+    ...process.env,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_AUTHOR_NAME: name,
+    GIT_AUTHOR_EMAIL: email,
+    GIT_COMMITTER_NAME: name,
+    GIT_COMMITTER_EMAIL: email,
+  });
+  const git = (env, ...args) =>
+    execFileSync("git", args, { cwd: tree, env, encoding: "utf8" }).trim();
+  // A step gets what the workflow names for it, and no author from anywhere else.
+  const step = (name, ...args) => {
+    const env = { ...by("", ""), ...steps[name].env };
+    delete env.GIT_AUTHOR_NAME;
+    delete env.GIT_AUTHOR_EMAIL;
+    const script = steps[name].argv[2].replaceAll(
+      "/usr/lib/frame-reference/private-words.txt",
+      words,
+    );
+    execFileSync("sh", ["-c", script, name, ...args], { cwd: tree, env });
+  };
+  const made = () => git(process.env, "log", "-1", "--format=%an <%ae>, %cn");
+  try {
+    mkdirSync(join(tree, "tools"), { recursive: true });
+    writeFileSync(words, "a word of ours\n");
+    copyFileSync(
+      join(import.meta.dirname, "check-public.mjs"),
+      join(tree, "tools/check-public.mjs"),
+    );
+    const owner = by("r03t", address);
+    const bot = by("another", "another@shop.example");
+    git(owner, "init", "--quiet");
+    git(owner, "add", "--all");
+    git(owner, "commit", "--quiet", "--message=feat: a");
+    git(bot, "commit", "--quiet", "--allow-empty", "--message=feat: b");
+    git(owner, "update-ref", "refs/remotes/origin/main", "HEAD");
+    writeFileSync(join(tree, "one.txt"), "one\n");
+    git(bot, "add", "one.txt");
+    const commitTree = (tree, parent, subject) =>
+      git(bot, "commit-tree", tree, "-p", parent, "-m", subject);
+    const park = commitTree(git(bot, "write-tree"), "HEAD", "feat: c");
+    git(bot, "reset", "--quiet");
+    step("commit", park, "1");
+    assert.equal(made(), `r03t <${address}>, factory-forgecart[bot]`);
+    const main = "origin/main";
+    step("absorb-main", commitTree(`${main}^{tree}`, main, "feat: d"), "1");
+    assert.equal(git(bot, "log", "-1", "--format=%p").split(" ").length, 2);
+    assert.equal(made(), `r03t <${address}>, factory-forgecart[bot]`);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
