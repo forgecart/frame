@@ -5,7 +5,6 @@ export const words = english({
   unsent: "Not sent yet",
   files: (count: number) => `${count} ${count === 1 ? "file" : "files"}`,
   takeBack: "Remove queued message",
-  takeAway: "Remove message",
   more: (count: number) => `+${count} more`,
   fewer: "Fewer",
 });

@@ -9,15 +9,13 @@ import {
 
 test("CPNL-0220 the head line says how many wait and when they go, and the reason says for what the first one waits", () => {
   const heads = [
-    [0, false, false, null],
-    [0, true, true, null],
-    [2, false, true, "2 waiting — they go on after this."],
-    [2, true, true, "2 waiting — they go on after this."],
-    [2, true, false, "Queued · 2"],
-    [2, false, false, "Queued · 2 — sends when the assistant finishes"],
+    [0, false, null],
+    [0, true, null],
+    [2, true, "Queued · 2"],
+    [2, false, "Queued · 2 — sends when the assistant finishes"],
   ] as const;
-  for (const [waiting, hasReason, isStopping, said] of heads)
-    assert.equal(queueHeadLine({ waiting, hasReason, isStopping }), said);
+  for (const [waiting, hasReason, said] of heads)
+    assert.equal(queueHeadLine({ waiting, hasReason }), said);
 
   const oneBefore =
     "Waiting — the assistant finishes another request of your store first.";

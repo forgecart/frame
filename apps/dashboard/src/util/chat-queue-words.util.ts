@@ -9,17 +9,13 @@ import type { Wait } from "@frame/data/chat/chats.ts";
 export function queueHeadLine({
   waiting,
   hasReason,
-  isStopping,
 }: {
   /** How many wait at the engine. */
   waiting: number;
   /** Another line says why the first one waits. */
   hasReason: boolean;
-  /** The work that runs is being stopped. */
-  isStopping: boolean;
 }): string | null {
   if (waiting === 0) return null;
-  if (isStopping) return `${waiting} waiting — they go on after this.`;
   if (hasReason) return `Queued · ${waiting}`;
   return `Queued · ${waiting} — sends when the assistant finishes`;
 }

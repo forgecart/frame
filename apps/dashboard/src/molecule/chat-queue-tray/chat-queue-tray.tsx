@@ -28,8 +28,6 @@ interface ChatQueueTrayProps {
   }[];
   /** Another line says why the first one waits. */
   hasReason: boolean;
-  /** The work that runs is being stopped. */
-  isStopping: boolean;
   /** The runs that are being taken back. */
   takingBack: ReadonlySet<string>;
   /** What became of a message that no longer waits. */
@@ -65,7 +63,6 @@ export function ChatQueueTray({
   waiting,
   unsent,
   hasReason,
-  isStopping,
   takingBack,
   wasTakenBack,
   onTakeBack,
@@ -97,11 +94,7 @@ export function ChatQueueTray({
     if (news !== null) setAnnouncement(news);
   }, [threadId, waiting, wasTakenBack]);
 
-  const head = queueHeadLine({
-    waiting: waiting.length,
-    hasReason,
-    isStopping,
-  });
+  const head = queueHeadLine({ waiting: waiting.length, hasReason });
   // One object, and the same one while it says the same: it is kept while the tray goes.
   const queue = useMemo(() => {
     const rows = [
@@ -193,7 +186,7 @@ export function ChatQueueTray({
                     // daisyUI takes the pointer from a button that is `aria-disabled`, and a press
                     // would fall through it and take the caret out of the box.
                     className={`btn btn-ghost btn-xs btn-circle shrink-0 ${isGoingBack ? "pointer-events-auto" : ""}`.trim()}
-                    aria-label={isUnsent ? said.takeAway : said.takeBack}
+                    aria-label={said.takeBack}
                     aria-disabled={isGoingBack || undefined}
                     data-testid="chat-queue-remove"
                     onMouseDown={keepCaret}

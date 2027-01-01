@@ -40,8 +40,15 @@ async function open(page: Page, state = "given") {
     text: page.getByTestId("chat-queue-text"),
     files: page.getByTestId("chat-queue-files"),
     more: page.getByTestId("chat-queue-more"),
-    takeBack: page.getByRole("button", { name: "Remove queued message" }),
-    takeAway: page.getByRole("button", { name: "Remove message" }),
+    /** The button of the first row and of the second: both have today's one name. */
+    takeBack: page
+      .getByTestId("chat-queue-item")
+      .nth(0)
+      .getByRole("button", { name: "Remove queued message" }),
+    takeAway: page
+      .getByTestId("chat-queue-item")
+      .nth(1)
+      .getByRole("button", { name: "Remove queued message" }),
     box: page.getByRole("textbox", { name: "Box" }),
     told: page.getByTestId("told"),
     give: (queue: Queue) =>

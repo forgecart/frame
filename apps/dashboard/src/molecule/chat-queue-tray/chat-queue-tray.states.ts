@@ -96,7 +96,6 @@ const AT_REST: ComponentProps<typeof ChatQueueTray> = {
   waiting: [],
   unsent: [],
   hasReason: false,
-  isStopping: false,
   takingBack: new Set(),
   wasTakenBack: () => false,
   onTakeBack: () => undefined,
@@ -125,7 +124,6 @@ interface Queue {
   readonly waiting?: readonly Message[];
   readonly unsent?: readonly Message[];
   readonly hasReason?: boolean;
-  readonly isStopping?: boolean;
   /** The runs that are being taken back. */
   readonly takingBack?: readonly string[];
   /** The messages that were taken back. */
@@ -150,7 +148,6 @@ function Given() {
       waiting: (queue.waiting ?? []).map(rowOf),
       unsent: (queue.unsent ?? []).map(unsentOf),
       hasReason: queue.hasReason ?? false,
-      isStopping: queue.isStopping ?? false,
       takingBack: new Set(queue.takingBack),
       wasTakenBack: (id: string) => takenBack.has(id),
     };
