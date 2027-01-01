@@ -9,6 +9,9 @@ const LINKS = [
   ["First page", "/dashboard/samples/first"],
   ["Second page", "/dashboard/samples/second/cups"],
   ["Third page", "/dashboard/samples/third"],
+  ["Long page", "/dashboard/samples/long"],
+  ["Cup", "/dashboard/samples/goods/cup"],
+  ["Plate", "/dashboard/samples/goods/plate"],
   ["All parts", "/parts"],
 ];
 
@@ -34,21 +37,28 @@ function card(title: string, ...inside: readonly ReactNode[]) {
 export function SamplePage({
   title,
   about,
+  actions,
   children,
 }: {
   title: string;
   /** The title of the third card. */
   about: string;
+  /** The buttons in the head. */
+  actions?: ReactNode;
   children?: ReactNode;
 }) {
   const turn = useTurn();
   return createElement(
     "div",
-    { className: "flex flex-col gap-4 p-6" },
+    { className: "flex flex-col gap-4" },
     createElement(PageHeader, {
       title,
-      breadcrumbs: [{ label: "Samples" }, { label: title }],
+      breadcrumbs: [
+        { label: "Samples", route: "/dashboard/samples/first" },
+        { label: title },
+      ],
       meta: [{ label: "Address", value: turn?.url ?? "", mono: true }],
+      actions,
     }),
     card(
       "Pages",

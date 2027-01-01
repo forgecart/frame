@@ -64,6 +64,8 @@ interface StreamTurnBandProps {
   page: HTMLElement;
   /** The turn's title, as its record keeps it. */
   title: string;
+  /** Hears whether the pill stands, and `false` when the band goes. */
+  onStand?: (stands: boolean) => void;
 }
 
 /**
@@ -153,7 +155,12 @@ interface StreamTurnBandProps {
  * are this part's alone. The row is the size container which the pill's own
  * rules query.
  */
-export function StreamTurnBand({ heading, page, title }: StreamTurnBandProps) {
+export function StreamTurnBand({
+  heading,
+  page,
+  title,
+  onStand,
+}: StreamTurnBandProps) {
   const said = useWords(words);
 
   /** The heading is above the column's top edge — the pill stands. */
@@ -300,6 +307,11 @@ export function StreamTurnBand({ heading, page, title }: StreamTurnBandProps) {
   useLayoutEffect(() => {
     settle();
   }, [on, crumbs, sharing, actionsChanged]);
+
+  useLayoutEffect(() => {
+    onStand?.(on);
+    return () => onStand?.(false);
+  }, [on, onStand]);
 
   /** The page's top back into view, and the keyboard on its heading. */
   function toTop() {

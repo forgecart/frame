@@ -77,7 +77,8 @@ const SidebarPlateContext = createContext<StoreApi<SidebarPlateState> | null>(
  * ON A PHONE (below `sm`, `onPhone`) that menu holds what stands beside the bar's box as well.
  * The bar keeps its room for the box one types in.
  *
- * A WINDOW THAT CROSSES between the two widths leaves no menu open behind it.
+ * A WINDOW THAT CROSSES between the two widths leaves no menu open behind it. Nor does the window's
+ * way back: it brings another page, and the menu goes.
  */
 export function SidebarPlateProvider({ children }: { children?: ReactNode }) {
   const [store] = useState(createSidebarPlateStore);
@@ -89,8 +90,13 @@ export function SidebarPlateProvider({ children }: { children?: ReactNode }) {
       ),
       watchMediaQuery(PHONE, (onPhone) => store.setState({ onPhone })),
     ];
+    // Here and not in the menu: the router of the pages lets nobody hear this after it, and what
+    // stands inside it begins to listen before it does.
+    const onBack = () => store.getState().show(false);
+    window.addEventListener("popstate", onBack, { capture: true });
     return () => {
       for (const stop of stops) stop();
+      window.removeEventListener("popstate", onBack, { capture: true });
     };
   }, [store]);
 

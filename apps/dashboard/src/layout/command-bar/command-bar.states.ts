@@ -11,6 +11,8 @@ import { PersonProvider } from "@frame/data/person/person-provider.ts";
 import { ConfirmModal } from "@frame/ui/atom/confirm-modal/confirm-modal.tsx";
 import type { PartState } from "@frame/ui/sheet/part-state.ts";
 
+import { RightbarProvider } from "../../service/rightbar.service.ts";
+import { SidebarMenuProvider } from "../../service/sidebar-menu.service.ts";
 import { SidebarPlateProvider } from "../../service/sidebar-plate.service.ts";
 import { CommandBarTool } from "./command-bar-tool.tsx";
 import { CommandBar } from "./command-bar.tsx";
@@ -45,13 +47,23 @@ function windowWith(places?: Places, before?: ReactNode) {
       places,
     }),
   );
+  const frame = createElement(
+    "div",
+    { className: "fixed inset-0" },
+    createElement("div", { className: "size-full" }, surface),
+  );
+  // The menu over the bar has no page here: its rows are tried in a state of its own.
   const page = createElement(
     SidebarPlateProvider,
     null,
     createElement(
-      "div",
-      { className: "fixed inset-0" },
-      createElement("div", { className: "size-full" }, surface),
+      RightbarProvider,
+      null,
+      createElement(
+        SidebarMenuProvider,
+        { pages: [], address: "/dashboard" },
+        frame,
+      ),
     ),
   );
   // Data of its own: the server that the pictures are taken from gives none.

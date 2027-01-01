@@ -4,8 +4,10 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type ComponentType,
   type CSSProperties,
+  type MouseEvent,
   type PointerEvent,
 } from "react";
 
@@ -13,6 +15,7 @@ import { useWords } from "@frame/ui/words/words.ts";
 
 import { useSidebarPlate } from "../../service/sidebar-plate.service.ts";
 import { publishBarHeight } from "../../util/stream/stream-bar-height.ts";
+import { CommandBarNav } from "./command-bar-nav.tsx";
 import { CommandBarTool } from "./command-bar-tool.tsx";
 import { CommandBarWebsite } from "./command-bar-website.tsx";
 import { changeLog } from "./place/change-log.ts";
@@ -30,9 +33,6 @@ const BAND_MODAL =
 /** The menu over the bar, and the button that opens and closes it. */
 const NAV_OR_OPENER =
   '#fc-command-bar-nav, [aria-controls="fc-command-bar-nav"]';
-
-/** How far the plate's glass reaches up. The menu, when it comes, says how high it is. */
-const RISE = { "--fc-command-bar-risen-by": "0px" } as CSSProperties;
 
 /** What stands in the bar's free places; `null` draws nothing. */
 interface CommandBarPlaces {
@@ -62,7 +62,7 @@ function makeRoom(): void {
  * ON A PHONE the bar has room for the conversation alone: the way to the site stands in the
  * menu (`onPhone` of `service/sidebar-plate.service.ts`).
  *
- * BELOW `lg` THE MENU RISES FROM THE BAR, over a veil on the page.
+ * BELOW `lg` THE MENU RISES FROM THE BAR (`CommandBarNav`), over a veil on the page.
  *
  * THE OUTER ELEMENT IS THE BAR'S ROW, the `<footer>` its plate. The row spans the
  * surface and holds the plate off the surface's sides and floor, and off the menu
@@ -91,6 +91,18 @@ export function CommandBar({
   const said = useWords(words);
   const { beside, onPhone, shown, show, toggle } = useSidebarPlate();
   const row = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+
+  /** The menu was opened once: from then on it is there, and ready for the next time. */
+  const [hasBeenShown, setHasBeenShown] = useState(shown);
+  if (shown && !hasBeenShown) setHasBeenShown(true);
+  const [navHeight, setNavHeight] = useState(0);
+  /** The menu was opened with a key: the keyboard goes into it. */
+  const [navByKey, setNavByKey] = useState(false);
+  /** How far the plate's glass reaches up: as high as the menu stands. */
+  const rise = {
+    "--fc-command-bar-risen-by": `${shown ? navHeight : 0}px`,
+  } as CSSProperties;
 
   useLayoutEffect(() => {
     const surface = row.current?.closest<HTMLElement>(APP_SURFACE);
@@ -122,9 +134,17 @@ export function CommandBar({
     };
   }, []);
 
-  function toggleNav(): void {
+  /** The ☰. A press that came from the keyboard has no pointer detail. */
+  function toggleNav({ detail: presses }: MouseEvent): void {
+    setNavByKey(presses === 0);
     if (!shown) makeRoom();
     toggle();
+  }
+
+  /** The menu goes and the page stays: a keyboard inside it goes back to the button that brought it. */
+  function leaveNav(wasInside: boolean): void {
+    show(false);
+    if (wasInside) opener.current?.focus();
   }
 
   /** The bar itself is used: the menu over it has done its work. */
@@ -169,7 +189,11 @@ export function CommandBar({
           from the plate's corner and stretch the document below the viewport. The footer only
           isolates its stacking — which makes it the containing block of nothing —
           so the glass lies under the cells and over the page; it takes the
-          footer's corners, and the page scrolling beneath shows through it. */}
+          footer's corners, and the page scrolling beneath shows through it.
+
+          THE MENU rises from the plate's edge. It is out of the layout, so the row keeps the
+          height it publishes. It has no glass: the plate's own reaches up behind it, so the
+          two are one shape at every moment of its way. */}
       {!beside && (
         <div
           className="fc-command-bar-veil"
@@ -180,7 +204,7 @@ export function CommandBar({
       )}
       <footer
         className={`fc-command-bar pointer-events-auto relative isolate grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-2 px-3 py-2 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-0.5 max-sm:ps-1.5 max-sm:pe-2 sm:gap-3 sm:px-4 lg:gap-0 lg:px-0 ${shown ? "fc-command-bar-risen" : ""}`}
-        style={RISE}
+        style={rise}
         data-stream-bar=""
         data-testid="command-bar"
         onPointerDown={onBarPress}
@@ -190,10 +214,21 @@ export function CommandBar({
           aria-hidden="true"
         />
 
+        {hasBeenShown && !beside && (
+          <CommandBarNav
+            isOpen={shown}
+            takesFocus={navByKey}
+            onMeasured={setNavHeight}
+            onChosen={() => show(false)}
+            onLeft={leaveNav}
+          />
+        )}
+
         <div className="flex h-12.5 items-center lg:ps-2">
           {/* A button, not a `<label for>`: a label is nothing a keyboard can press. */}
           {!beside && (
             <button
+              ref={opener}
               type="button"
               className="fc-nav-opener btn btn-ghost btn-sm btn-square shrink-0 lg:ms-2 lg:me-3"
               aria-label={said.navigation}
