@@ -158,19 +158,24 @@ test("a connection that ends is opened again after a while, and not once the ses
   disconnect();
   wait(60_000);
   assert.equal(connections.length, 7);
-  const disconnectNext = connect(true);
+  // The same for one that ends because its last listener went.
+  connect(true)();
+  await end();
+  wait(60_000);
   assert.equal(connections.length, 8);
+  const disconnectNext = connect(true);
+  assert.equal(connections.length, 9);
   await end(noAnswer);
   wait(1_000);
-  assert.equal(connections.length, 9);
+  assert.equal(connections.length, 10);
 
   await end(new DataFault({ code: "unauthenticated", kind: "refused" }));
   wait(60_000);
-  assert.equal(connections.length, 9);
+  assert.equal(connections.length, 10);
   assert.deepEqual(known(), before);
   disconnectNext();
   connect(true);
-  assert.equal(connections.length, 9);
+  assert.equal(connections.length, 10);
 });
 
 test("a preparation that runs for 3 minutes counts as over", (t) => {
