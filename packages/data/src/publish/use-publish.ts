@@ -27,13 +27,19 @@ const PublishContext = createContext<PublishServices | null>(null);
 /** Hands down how the last publish stands, from one connection for the whole page. */
 export function PublishProvider({
   calls,
+  newId,
   children,
 }: {
   /** Whom to ask; null where there is nobody. */
   calls: PublishCalls | null;
+  /** Makes the id of a publish. */
+  newId: () => string;
   children?: ReactNode;
 }) {
-  const [services] = useState(() => ({ ...createPublishStore(calls), calls }));
+  const [services] = useState(() => ({
+    ...createPublishStore(calls, newId),
+    calls,
+  }));
   return createElement(PublishContext, { value: services }, children);
 }
 
@@ -43,17 +49,20 @@ function useServices(): PublishServices {
   return services;
 }
 
+const pressNothing = () => Promise.resolve();
+
 /**
- * How the last publish of the open shop stands, and whether that locks the next
- * one. A person without the right to read it gets nothing, whatever is known.
+ * How the last publish of the open shop stands, whether that locks the next one,
+ * the way to start that, and why the last press came to nothing. A person without
+ * the right to read it gets nothing, whatever is known, and starts nothing.
  */
 export function usePublish() {
-  const { store, connect } = useServices();
+  const { store, connect, press } = useServices();
   const mayRead = useRights().has("workspace.deployment.read");
   const known = useStore(store);
   useEffect(() => connect(mayRead), [connect, mayRead]);
-  const { state, locked } = mayRead ? known : NOTHING_KNOWN;
-  return { state, locked };
+  const { state, locked, refusal } = mayRead ? known : NOTHING_KNOWN;
+  return { state, locked, refusal, press: mayRead ? press : pressNothing };
 }
 
 /** Whom a publish is asked of; null where there is nobody, and then nothing offers one. */
