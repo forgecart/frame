@@ -16,19 +16,18 @@ import { useWords } from "@frame/ui/words/words.ts";
 
 import { CHAT_COMPOSER_LOOK } from "../../util/chat-composer-look.util.ts";
 import { fitBox } from "../../util/chat-composer/box-height.ts";
-import { withSentence } from "../../util/chat-composer/box-sentence.ts";
 import styles from "./chat-message-input.module.css";
 import { words } from "./words.ts";
 
 /** The least width a line of words can be read in. */
 const LINE_PX = 240;
 
-/** The key code of a key that a composition takes. */
-const COMPOSED = 229;
-
 /** What another part can do with the box. Each has done its work when it returns. */
 export interface ChatMessageInputHandle {
-  /** Puts a prepared sentence behind what was typed, and the focus into the box. A closed box takes none. */
+  /**
+   * The box holds a prepared sentence, without the blanks around it, in place of what stood there, and takes
+   * the focus, with the caret behind the sentence. One of blanks alone does nothing.
+   */
   putSentence: (text: string) => void;
   /** The box holds `text` in place of what stood there, with the caret behind it. It does not take the focus. */
   hold: (text: string) => void;
@@ -58,21 +57,17 @@ interface ChatMessageInputProps {
   queueing?: boolean;
   /** The work can be stopped. */
   stoppable?: boolean;
-  /** It is being stopped: the button says so and takes no second press. */
-  stopping?: boolean;
   /** What stands over the row. */
   top?: ReactNode;
   /** What stands before the words. */
   start?: ReactNode;
   /** What stands right behind the words. */
   children?: ReactNode;
-  /** What stands right behind the button that stops. */
-  besideStop?: ReactNode;
-  /** Gets the words of a send, without the blanks around them, and says whether they were taken. */
-  onSend: (text: string) => boolean;
+  /** Gets the words of a send, without the blanks around them. */
+  onSend: (text: string) => void;
   /** The button that stops was pressed. */
   onStop: () => void;
-  /** Hears the whole text after each change by the person and after a prepared sentence, and an empty one once a message was taken. */
+  /** Hears the whole text after each change by the person and after a prepared sentence, and an empty one after a send. */
   onTyped?: (text: string) => void;
   ref?: Ref<ChatMessageInputHandle>;
 }
@@ -80,7 +75,7 @@ interface ChatMessageInputProps {
 /**
  * THE BOX IN WHICH A PERSON WRITES TO THE ASSISTANT: a text box that grows with its words, the
  * arrow that sends them and, while work can be stopped, a button that stops it. It knows no
- * conversation: whoever uses it says what a send does (`onSend`) and whether its words were taken.
+ * conversation: whoever uses it says what a send does (`onSend`).
  *
  * Enter sends and Shift+Enter begins a new line. Nothing is sent while the box is blank, closed
  * (`disabled`) or cannot deliver yet (`sendable`); the arrow then puts the caret in the box. The
@@ -88,8 +83,8 @@ interface ChatMessageInputProps {
  * assistant works is taken and waits its turn, and with `queueing` the arrow and the empty box say so.
  *
  * WHAT OTHER PARTS STAND IN IT: `top` over the row, each thing there a piece of its own above the
- * bar (`fc-chat-piece`, styles/pages/layout.css); in the row `start` before the words, `children`
- * right behind them and `besideStop` behind the button that stops.
+ * bar (`fc-chat-piece`, styles/pages/layout.css); in the row `start` before the words and `children`
+ * right behind them.
  *
  * THE BOX ITSELF HOLDS THE WORDS, and nobody keeps a second copy: what is read is read off it, and
  * what is written is in it at once, so no letter typed meanwhile is lost.
@@ -103,11 +98,9 @@ export function ChatMessageInput({
   sendable = true,
   queueing = false,
   stoppable = false,
-  stopping = false,
   top,
   start,
   children,
-  besideStop,
   onSend,
   onStop,
   onTyped,
@@ -146,13 +139,12 @@ export function ChatMessageInput({
     () => ({
       putSentence(text) {
         const box = boxRef.current;
-        if (box === null || box.disabled) return;
-        write(box, withSentence(box.value, text));
+        const sentence = text.trim();
+        if (box === null || sentence === "") return;
+        write(box, sentence);
         read(box);
         box.focus();
         caretToEnd(box);
-        // The sentence is what the person looks for: a box that is full goes with it.
-        box.scrollTop = box.scrollHeight;
         typedRef.current?.(box.value);
       },
       hold(text) {
@@ -180,12 +172,12 @@ export function ChatMessageInput({
 
   /**
    * Plain Enter sends. With Shift it is a new line, with Command or Control the page's, and during
-   * a composition it ends the word: Safari says so by the key code alone.
+   * a composition it ends the word.
    */
   function onKeyDown(event: KeyboardEvent): void {
     if (event.key !== "Enter") return;
     if (event.shiftKey || event.metaKey || event.ctrlKey) return;
-    if (event.nativeEvent.isComposing || event.keyCode === COMPOSED) return;
+    if (event.nativeEvent.isComposing) return;
     event.preventDefault();
     submit();
   }
@@ -195,7 +187,8 @@ export function ChatMessageInput({
     const box = boxRef.current;
     if (box === null) return;
     const text = box.value.trim();
-    if (!disabled && sendable && text !== "" && onSend(text)) {
+    if (!disabled && sendable && text !== "") {
+      onSend(text);
       write(box, "");
       read(box);
       onTyped?.("");
@@ -205,7 +198,6 @@ export function ChatMessageInput({
 
   /** Stop the work. The caret goes back to the box: the button leaves, the correction is typed. */
   function halt(): void {
-    if (stopping) return;
     onStop();
     boxRef.current?.focus();
   }
@@ -240,31 +232,19 @@ export function ChatMessageInput({
             </div>
           </div>
           {/* The send stands beside the stop, because a message sent meanwhile is taken and waits
-              its turn. While the work is being stopped the button is not `disabled`: the focus
-              would fall out of it. */}
+              its turn. */}
           {stoppable && (
             <button
               type="button"
               className={look.stop}
-              title={stopping ? said.stopping : undefined}
-              aria-label={stopping ? said.stopping : said.stop}
-              aria-busy={stopping ? true : undefined}
-              aria-disabled={stopping ? true : undefined}
+              aria-label={said.stop}
               data-testid="chat-stop-button"
               onMouseDown={keepCaret}
               onClick={halt}
             >
-              <span
-                className={
-                  stopping
-                    ? "loading loading-spinner loading-xs"
-                    : look.stopIcon
-                }
-                aria-hidden="true"
-              />
+              <span className={look.stopIcon} aria-hidden="true" />
             </button>
           )}
-          {besideStop}
           {/* THE ARROW is there while something is written. Written words that cannot go yet
               leave it dimmed, and a press puts the caret in the box. */}
           <div className={`${styles["fc-chat-shared-place"]} max-sm:ms-1`}>

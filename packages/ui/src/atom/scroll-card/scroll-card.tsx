@@ -21,6 +21,9 @@ import { words } from "./words.ts";
 /** How a caller marks the elements that the card counts. */
 const ITEM_SELECTOR = "[data-dl-scroll-item]";
 
+/** How a caller marks the one element that the card keeps in sight. */
+const KEPT_ATTRIBUTE = "data-dl-scroll-keep";
+
 /** An edge within one pixel of a line is on it: a part of a pixel never hides an entry. */
 const EDGE_TOLERANCE_PX = 1;
 
@@ -52,6 +55,15 @@ const NOT_MEASURED: Measured = {
   gutter: 0,
 };
 
+/** The marked entry, as last read. */
+interface Kept {
+  element: Element | null;
+  /** It stood in sight: a change of size may not take it away, a scroll of the person may. */
+  held: boolean;
+  /** How long the boxes of the card were at that reading. */
+  lengths: readonly number[];
+}
+
 /**
  * THE SCROLL CARD: a list that can outgrow its card scrolls inside it, and each
  * end that hides entries fades out and says how many. It takes the size its
@@ -60,6 +72,12 @@ const NOT_MEASURED: Measured = {
  *
  * The entries are the caller's: the card keeps no list and counts the elements
  * with `data-dl-scroll-item` by their boxes.
+ *
+ * One element inside it may have `data-dl-scroll-keep`, for example the entry of
+ * the open page. The card scrolls itself, and nothing around it, until that one
+ * is in sight: when it is drawn, when the mark moves, and when its size changes
+ * while the entry was in sight. One that a person scrolled away stays away until
+ * the mark moves, or the card was hidden and is shown again.
  *
  * @example
  * <ScrollCard className="h-80" itemWord="section" itemsWord="sections">
@@ -95,38 +113,64 @@ export function ScrollCard({
   const startCueRef = useRef<HTMLButtonElement>(null);
   const endCueRef = useRef<HTMLButtonElement>(null);
 
-  const measure = useCallback(() => {
-    const viewport = viewportRef.current;
-    const content = contentRef.current;
-    const startEdge = startEdgeRef.current;
-    const endEdge = endEdgeRef.current;
-    const startCue = startCueRef.current;
-    const endCue = endCueRef.current;
-    if (!viewport || !content || !startEdge || !endEdge || !startCue || !endCue)
-      return;
-    // While the page is hidden no box has a size: the card keeps its numbers.
-    if (!hasBox(viewport.getBoundingClientRect())) return;
-    const next = read(
-      { viewport, content, startEdge, endEdge, startCue, endCue },
-      axis,
-    );
-    setMeasured((before) => (isSame(before, next) ? before : next));
-  }, [axis]);
+  // It draws nothing, so it is no state.
+  const keptRef = useRef<Kept>({ element: null, held: false, lengths: [] });
+
+  /** Measures the card, once `follow` has seen to the marked entry; `false` from it says that nothing moved. */
+  const measure = useCallback(
+    (
+      follow?: (kept: Kept, boxes: Boxes, axis: ScrollCardAxis) => false | void,
+    ) => {
+      const viewport = viewportRef.current;
+      const content = contentRef.current;
+      const startEdge = startEdgeRef.current;
+      const endEdge = endEdgeRef.current;
+      const startCue = startCueRef.current;
+      const endCue = endCueRef.current;
+      if (
+        !viewport ||
+        !content ||
+        !startEdge ||
+        !endEdge ||
+        !startCue ||
+        !endCue
+      )
+        return;
+      const boxes = { viewport, content, startEdge, endEdge, startCue, endCue };
+      if (follow?.(keptRef.current, boxes, axis) === false) return;
+      const next = read(boxes, axis);
+      setMeasured((before) => (isSame(before, next) ? before : next));
+    },
+    [axis],
+  );
 
   useLayoutEffect(() => measure(), [measure]);
 
   // The content's box tells of an entry that comes, goes or grows, and the box
   // of an end of its count: `+10` is wider than `+9` and reaches over more.
+  // A mark that moves changes no box.
   useEffect(() => {
-    const observer = new ResizeObserver(() => measure());
+    const resizes = new ResizeObserver(() => measure(followBoxes));
     for (const { current: box } of [
       viewportRef,
       contentRef,
       startEdgeRef,
       endEdgeRef,
     ])
-      if (box !== null) observer.observe(box);
-    return () => observer.disconnect();
+      if (box !== null) resizes.observe(box);
+    const marks = new MutationObserver(() => measure(followMark));
+    if (contentRef.current !== null)
+      marks.observe(contentRef.current, {
+        attributes: true,
+        attributeFilter: [KEPT_ATTRIBUTE],
+        childList: true,
+        subtree: true,
+      });
+    measure(followMark);
+    return () => {
+      resizes.disconnect();
+      marks.disconnect();
+    };
   }, [measure]);
 
   function page(toward: "start" | "end") {
@@ -191,7 +235,7 @@ export function ScrollCard({
         <div
           ref={viewportRef}
           className={`${styles["dl-scroll-card-viewport"]} min-h-0 min-w-0 flex-1`}
-          onScroll={measure}
+          onScroll={() => measure(followScroll)}
           data-testid="dl-scroll-card-viewport"
         >
           <div ref={contentRef} className={styles["dl-scroll-card-content"]}>
@@ -280,6 +324,108 @@ function isSame(one: Measured, other: Measured): boolean {
     one.fadeEnd === other.fadeEnd &&
     one.gutter === other.gutter
   );
+}
+
+/** Looks for the mark again. A newly marked entry is shown also when the last one was out of sight. */
+function followMark(kept: Kept, boxes: Boxes, axis: ScrollCardAxis) {
+  const marked = boxes.content.querySelector(`[${KEPT_ATTRIBUTE}]`);
+  if (marked === kept.element) return false;
+  kept.element = marked;
+  showKept(kept, boxes, axis);
+  readKept(kept, boxes, axis);
+}
+
+/**
+ * The browser tells of a scroll a frame later and ahead of that frame's sizes. So
+ * while the card changes its size over many frames, a scroll finds the entry out
+ * of its place before the new size was heard: only one that finds the boxes as
+ * they were last read says where the person left the entry.
+ */
+function followScroll(kept: Kept, boxes: Boxes, axis: ScrollCardAxis) {
+  if (boxesChanged(kept, boxes, axis)) followBoxes(kept, boxes, axis);
+  else readKept(kept, boxes, axis);
+}
+
+/** An entry that stood in sight is shown again, and one that was scrolled away is left there. */
+function followBoxes(kept: Kept, boxes: Boxes, axis: ScrollCardAxis) {
+  if (kept.held) showKept(kept, boxes, axis);
+  readKept(kept, boxes, axis);
+}
+
+/** Reads whether the marked entry stands where `showKept` leaves it, and how long the boxes are meanwhile. */
+function readKept(kept: Kept, boxes: Boxes, axis: ScrollCardAxis) {
+  kept.lengths = boxLengths(boxes, axis);
+  kept.held =
+    kept.element !== null && shiftFor(kept.element, boxes, axis) === 0;
+}
+
+/** Any difference counts: a card that follows a slow scroll changes by a part of a pixel in a frame. */
+function boxesChanged(kept: Kept, boxes: Boxes, axis: ScrollCardAxis): boolean {
+  const lengths = boxLengths(boxes, axis);
+  return (
+    lengths.length !== kept.lengths.length ||
+    lengths.some((length, index) => length !== kept.lengths[index])
+  );
+}
+
+function boxLengths(
+  { viewport, content, startEdge, endEdge }: Boxes,
+  axis: ScrollCardAxis,
+): readonly number[] {
+  return [viewport, content, startEdge, endEdge].map((box) =>
+    lengthOf(box, axis),
+  );
+}
+
+/**
+ * Never `scrollIntoView`: that scrolls the page around the card too. And at once,
+ * whatever the style sheet says: a glide would trail a card that changes its size.
+ */
+function showKept({ element }: Kept, boxes: Boxes, axis: ScrollCardAxis) {
+  if (element === null) return;
+  const by = shiftFor(element, boxes, axis);
+  if (by === 0) return;
+  if (axis === "vertical") {
+    boxes.viewport.scrollBy({ top: by, behavior: "instant" });
+    return;
+  }
+  boxes.viewport.scrollBy({ left: by, behavior: "instant" });
+}
+
+/**
+ * How far the list has to scroll for an element to stand clear of both ends, each
+ * as deep as it is laid out, and no further than the list goes: where it ends,
+ * nothing fades. An element that is not drawn has no box and asks for no scroll;
+ * it is shown when its box comes.
+ */
+function shiftFor(
+  element: Element,
+  boxes: Boxes,
+  axis: ScrollCardAxis,
+): number {
+  const rect = element.getBoundingClientRect();
+  if (!hasBox(rect)) return 0;
+  const view = spanOf(boxes.viewport, axis);
+  const clear: ScrollCardSpan = {
+    start: view.start + lengthOf(boxes.startEdge, axis),
+    end: view.end - lengthOf(boxes.endEdge, axis),
+  };
+  const offset = offsetOf(boxes.viewport, axis);
+  const rest = Math.max(0, scrollRange(boxes.viewport, axis) - offset);
+  const by = Math.min(
+    Math.max(shiftInto(span(rect, axis), clear), -offset),
+    rest,
+  );
+  return Math.abs(by) <= EDGE_TOLERANCE_PX ? 0 : by;
+}
+
+/** The least move that brings a box into a span, and to its middle where the span is the shorter of the two. */
+function shiftInto(box: ScrollCardSpan, into: ScrollCardSpan): number {
+  if (into.end - into.start < box.end - box.start)
+    return (box.start + box.end - into.start - into.end) / 2;
+  if (box.start < into.start) return box.start - into.start;
+  if (box.end > into.end) return box.end - into.end;
+  return 0;
 }
 
 /**

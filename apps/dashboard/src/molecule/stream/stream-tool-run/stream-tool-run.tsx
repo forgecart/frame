@@ -7,7 +7,6 @@ import { useWords } from "@frame/ui/words/words.ts";
 import type { StreamToolLine } from "../../../type/stream/stream.types.ts";
 import { toolRunView } from "../../../util/stream/stream-answer-blocks.ts";
 import styles from "./stream-tool-run.module.css";
-import { StreamToolStep } from "./stream-tool-step.tsx";
 import { words } from "./words.ts";
 
 interface StreamToolRunProps {
@@ -45,7 +44,7 @@ export function StreamToolRun({
   return (
     <div className="block min-w-0">
       <div
-        className={styles.run}
+        className={styles["fc-stream-tool-run"]}
         data-state={view.live ? "live" : "settled"}
         data-open={open ? "" : undefined}
         data-testid="stream-tool-run"
@@ -66,22 +65,57 @@ export function StreamToolRun({
             {view.label}
           </span>
           <span
-            className={`${styles.chevron} iconify lucide--chevron-right size-3.5 shrink-0`}
+            className={`${styles["fc-stream-tool-run-chevron"]} iconify lucide--chevron-right size-3.5 shrink-0`}
             aria-hidden="true"
           />
         </button>
-        <div className={styles.panel} id={panelId} inert={!open}>
+        <div
+          className={styles["fc-stream-tool-run-panel"]}
+          id={panelId}
+          inert={!open}
+        >
           <ol
-            className={styles.steps}
+            className={styles["fc-stream-tool-run-steps"]}
             aria-label={said.steps}
             data-testid="stream-tool-run-steps"
           >
             {view.steps.map((step, index) => (
-              <StreamToolStep
+              <li
                 key={step.key}
-                step={step}
-                isFollowed={index < view.steps.length - 1 || view.done}
-              />
+                className="flex min-w-0 gap-2"
+                data-status={step.status}
+                data-testid="stream-tool-step"
+              >
+                <span
+                  className="flex w-4 shrink-0 flex-col items-center"
+                  aria-hidden="true"
+                >
+                  <span className="flex h-6 items-center">
+                    <span className={`iconify size-3.5 ${step.icon}`} />
+                  </span>
+                  {(index < view.steps.length - 1 || view.done) && (
+                    <span className="bg-base-content/15 w-px grow" />
+                  )}
+                </span>
+                <span className="flex min-w-0 flex-col pb-1.5">
+                  {/* A step's words wrap: unfolded, nothing of what was done is cut. */}
+                  <span
+                    className={`text-sm leading-6 break-words ${step.tone}`}
+                  >
+                    {step.label}
+                  </span>
+                  {step.detail && (
+                    <span
+                      className="text-base-content/60 truncate text-xs leading-5"
+                      title={step.detail}
+                      data-ground-ink=""
+                      data-testid="stream-tool-step-detail"
+                    >
+                      {step.detail}
+                    </span>
+                  )}
+                </span>
+              </li>
             ))}
             {view.done && (
               <li

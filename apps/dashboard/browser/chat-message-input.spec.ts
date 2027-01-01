@@ -52,10 +52,7 @@ async function expectCaret(box: Locator, place: number) {
 }
 
 /** Sends the box an Enter that no keyboard of a test has, and says whether its default was prevented. */
-function enter(
-  box: Locator,
-  more: EventInit & { isComposing?: boolean; keyCode?: number } = {},
-) {
+function enter(box: Locator, more: EventInit & { isComposing?: boolean } = {}) {
   return box.evaluate(
     (element, init) =>
       !element.dispatchEvent(
@@ -116,10 +113,8 @@ test("CPNL-0201 Enter with Shift, Command or Control, while a word is composed, 
   await expectSent();
 
   await box.fill("one");
-  for (const composed of [{ isComposing: true }, { keyCode: 229 }]) {
-    expect(await enter(box, composed)).toBe(false);
-    await expect(box).toHaveValue("one");
-  }
+  expect(await enter(box, { isComposing: true })).toBe(false);
+  await expect(box).toHaveValue("one");
   await expectSent();
 
   for (const blank of ["", "   "]) {
@@ -129,7 +124,7 @@ test("CPNL-0201 Enter with Shift, Command or Control, while a word is composed, 
   }
   await expectSent();
 
-  // The same event without those marks is an Enter like any other.
+  // The same event without that mark is an Enter like any other.
   await box.fill("one");
   expect(await enter(box)).toBe(true);
   await expectSent("one");
@@ -185,22 +180,11 @@ test("CPNL-0203 the arrow is there as soon as a word is, and a press on it leave
   await expect(arrow).toHaveAttribute("inert");
 });
 
-test("CPNL-0204 what is not taken or cannot go stays in the box, and a closed box takes no letter", async ({
+test("CPNL-0204 what cannot go stays in the box, and a closed box takes no letter", async ({
   page,
 }) => {
   const { box, arrow, button, setting, expectSent } = await open(page);
   await box.fill("  make it blue ");
-  await setting("taken").uncheck();
-  await expect(box).not.toBeFocused();
-  await button("Send").click();
-  await expectSent("make it blue");
-  await expect(box).toHaveValue("  make it blue ");
-  await expect(box).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expectSent("make it blue", "make it blue");
-  await expect(box).toHaveValue("  make it blue ");
-
-  await setting("taken").check();
   await setting("sendable").uncheck();
   await expect(arrow).toHaveCSS("opacity", "0.7");
   await expect(box).not.toBeFocused();
@@ -208,7 +192,7 @@ test("CPNL-0204 what is not taken or cannot go stays in the box, and a closed bo
   await expect(box).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(box).toHaveValue("  make it blue ");
-  await expectSent("make it blue", "make it blue");
+  await expectSent();
 
   await setting("sendable").check();
   await setting("disabled").check();
@@ -218,10 +202,10 @@ test("CPNL-0204 what is not taken or cannot go stays in the box, and a closed bo
   await page.keyboard.type("red");
   await page.keyboard.press("Enter");
   await expect(box).toHaveValue("  make it blue ");
-  await expectSent("make it blue", "make it blue");
+  await expectSent();
 });
 
-test("CPNL-0208 Stop tells it once and keeps what was typed, and while it is being stopped the button takes no second press", async ({
+test("CPNL-0208 Stop tells it at each press and keeps what was typed, also while the box is closed, and has no second name", async ({
   page,
 }) => {
   const { box, arrow, stop, button, setting, expectStops, expectSent } =
@@ -244,40 +228,50 @@ test("CPNL-0208 Stop tells it once and keeps what was typed, and while it is bei
   await expect(box).toBeFocused();
   await expect(box).toHaveValue("make it blue");
 
+  // It stays as it is for as long as the work can be stopped, and takes the next press too.
+  await expect(stop).toHaveAccessibleName("Stop");
+  await expect(stop).not.toHaveAttribute("title");
   await expect(stop).not.toHaveAttribute("aria-busy");
-  await setting("stopping").check();
-  await expect(stop).toHaveAccessibleName("Stopping…");
-  await expect(stop).toHaveAttribute("title", "Stopping…");
-  await expect(stop).toHaveAttribute("aria-busy", "true");
-  await expect(stop).toHaveAttribute("aria-disabled", "true");
-  await expect(stop.locator(".loading-spinner")).toBeVisible();
-  // `click` waits for a button that is not `aria-disabled`; a person does not.
-  await stop.click({ force: true });
-  await stop.focus();
-  await page.keyboard.press("Enter");
-  await expect(stop).toBeFocused();
-
-  // The next press that counts is the second.
-  await setting("stopping").uncheck();
+  await expect(stop.locator(".loading")).toHaveCount(0);
   await setting("disabled").check();
   await button("Stop").click();
   await expectStops(2);
   await expect(box).toHaveValue("make it blue");
   await expectSent();
+
+  await setting("stoppable").uncheck();
+  await expect(stop).toHaveCount(0);
 });
 
-test("CPNL-0209 a prepared sentence goes behind what was typed and is not sent, and a draft takes its place without taking the focus", async ({
+test("CPNL-0090 a prepared sentence stands in the box once, without the blanks around it, in place of what was typed", async ({
+  page,
+}) => {
+  const { box, button } = await open(page);
+  const sentence = "make the title larger";
+  for (const typed of ["", "  ", "make it blue", `make it blue\n${sentence}`]) {
+    await box.fill(typed);
+    await button("Put a sentence").click();
+    await expect(box).toHaveValue(sentence);
+  }
+  await button("Put a sentence").click();
+  await expect(box).toHaveValue(sentence);
+
+  // One of blanks alone changes nothing.
+  await button("Put blanks").click();
+  await expect(box).toHaveValue(sentence);
+  await expect(box).not.toBeFocused();
+});
+
+test("CPNL-0209 a prepared sentence takes the place of what was typed and is not sent, and a draft does so without taking the focus", async ({
   page,
 }) => {
   const { box, arrow, button, setting, expectSent } = await open(page);
-  const both = "make it blue\nmake the title larger";
-  await box.fill("make it blue");
+  const sentence = "make the title larger";
+  await box.fill("make it blue\nand green");
   await button("Put a sentence").click();
-  await expect(box).toHaveValue(both);
-  await expectCaret(box, both.length);
-  await expectHeight(box, ONE_LINE + LINE);
-  await button("Put a sentence").click();
-  await expect(box).toHaveValue(both);
+  await expect(box).toHaveValue(sentence);
+  await expectCaret(box, sentence.length);
+  await expectHeight(box, ONE_LINE);
 
   const draft = "A kept draft";
   await button("Hold a draft").click();
@@ -292,9 +286,10 @@ test("CPNL-0209 a prepared sentence goes behind what was typed and is not sent, 
   await expect(box).toHaveValue(draft);
   await expectCaret(box, draft.length);
 
+  // A closed box holds the sentence too, and cannot have the focus.
   await setting("disabled").check();
   await button("Put a sentence").click();
-  await expect(box).toHaveValue(draft);
+  await expect(box).toHaveValue(sentence);
   await expect(box).not.toBeFocused();
 
   // An empty box has the arrow with the sentence.
@@ -302,7 +297,7 @@ test("CPNL-0209 a prepared sentence goes behind what was typed and is not sent, 
   await box.fill("");
   await expect(arrow).toHaveAttribute("inert");
   await button("Put a sentence").click();
-  await expect(box).toHaveValue("make the title larger");
+  await expect(box).toHaveValue(sentence);
   await expect(arrow).not.toHaveAttribute("inert");
   await expectSent();
 });
@@ -322,7 +317,6 @@ test("CPNL-0211 the Tab key goes from what stands over the box to the arrow, and
     box,
     button("Behind"),
     button("Stop"),
-    button("Beside"),
     button("Send"),
   ]) {
     await page.keyboard.press("Tab");
@@ -339,22 +333,16 @@ test("CPNL-0211 the Tab key goes from what stands over the box to the arrow, and
   }
 });
 
-test("a prepared sentence behind more lines than the box shows is in sight", async ({
+test("a prepared sentence in place of more lines than the box shows is in sight, and the box is one line high", async ({
   page,
 }) => {
   const { box, button } = await open(page);
   await box.fill("1\n2\n3\n4\n5\n6");
-  await box.evaluate((element) => {
-    element.scrollTop = 0;
-  });
+  await expectHeight(box, ONE_LINE + 3 * LINE);
   await pressFromAfar(button("Put a sentence"));
-  await expect(box).toHaveValue(/\nmake the title larger$/);
-  expect(
-    await box.evaluate(
-      ({ scrollHeight, scrollTop, clientHeight }) =>
-        scrollHeight - scrollTop - clientHeight,
-    ),
-  ).toBeLessThan(1);
+  await expect(box).toHaveValue("make the title larger");
+  await expectHeight(box, ONE_LINE);
+  expect(await box.evaluate((element) => element.scrollTop)).toBe(0);
 });
 
 test("what a person types before the page is ready stays, and the box fits it", async ({

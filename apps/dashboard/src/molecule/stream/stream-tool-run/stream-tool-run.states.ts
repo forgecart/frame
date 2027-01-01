@@ -66,23 +66,11 @@ const failed = [
   stepOf("look", LOOK),
 ];
 
-const toOpen = stepOf("change", CHANGE, {
-  detail: "sections/hero.json",
-  asked: { text: '{ "title": "**Larger** <b>now</b>" }', isCut: false },
-  came: {
-    text: Array.from(
-      { length: 40 },
-      (_, index) => `Line ${index + 1} of the hero section`,
-    ).join("\n"),
-    isCut: true,
-  },
-});
-
-/** A row whose buttons are pressed once it is drawn: its own, and that of each step that has one. */
+/** A row whose button is pressed once it is drawn. */
 function Opened(props: ComponentProps<typeof StreamToolRun>) {
   const [box, setBox] = useState<HTMLElement | null>(null);
   useEffect(() => {
-    for (const button of box?.querySelectorAll("button") ?? []) button.click();
+    box?.querySelector("button")?.click();
   }, [box]);
   return createElement(
     "div",
@@ -133,11 +121,6 @@ export const states: PartState[] = [
     name: "failed",
     draw: () =>
       createElement(StreamToolRun, { runId: "failed", steps: failed }),
-  },
-  {
-    name: "step-open",
-    noPicture: true,
-    draw: () => createElement(Opened, { runId: "step-open", steps: [toOpen] }),
   },
   { name: "given", noPicture: true, draw: () => createElement(Given) },
 ];

@@ -76,8 +76,23 @@ async function statesOf(
   );
 }
 
+/**
+ * The picture of a page that has come to rest. A part that measures its boxes draws once more when it is
+ * shown again, so a picture is kept only when the next one has the same bytes.
+ */
+async function pictureAtRest(page: Page, state: string): Promise<Buffer> {
+  const take = () => page.screenshot({ animations: "disabled" });
+  let picture = await take();
+  for (let tries = 0; tries < 10; tries += 1) {
+    const next = await take();
+    if (next.equals(picture)) return picture;
+    picture = next;
+  }
+  throw new Error(`${state} does not come to rest.`);
+}
+
 /** The window of a page, painted at once: painted in several steps it has now and then a pixel of a slightly other shade. */
-async function windowOf(page: Page): Promise<Buffer> {
+async function windowOf(page: Page, state: string): Promise<Buffer> {
   const focused = await page.evaluateHandle(() => {
     const { activeElement } = document;
     document.documentElement.style.display = "none";
@@ -89,7 +104,7 @@ async function windowOf(page: Page): Promise<Buffer> {
     // What is out of sight loses the keyboard, and with it the ring that shows it.
     if (element instanceof HTMLElement) element.focus({ preventScroll: true });
   });
-  return page.screenshot({ animations: "disabled" });
+  return pictureAtRest(page, state);
 }
 
 /** Takes all that stands on a page out of it and gives its window. The body alone draws the ground, as high as it is. */
@@ -99,7 +114,7 @@ async function groundOf(page: Page): Promise<PNG> {
     document.body.replaceChildren();
     document.body.style.minHeight = "100vh";
   });
-  return PNG.sync.read(await windowOf(page));
+  return PNG.sync.read(await windowOf(page, "The empty page"));
 }
 
 /** Whether something is fixed to the window, as a message, a drawer and a question are. A menu is so too, but it stands beside its button. */
@@ -137,6 +152,10 @@ export async function takePictures(
       colorScheme: look,
       reducedMotion: "reduce",
     });
+    // So an avatar can make no code of an e-mail address: it asks nobody for a picture, and draws the letters from the first moment on.
+    await page.addInitScript(() =>
+      Object.defineProperty(crypto, "subtle", { value: undefined }),
+    );
     // The clock stands still, or what goes away after its time would be gone.
     await page.clock.install({ time: NOW - 60_000 });
     await page.clock.pauseAt(NOW);
@@ -161,7 +180,7 @@ export async function takePictures(
         }
       });
       const whole = wholePage || (await isFixed(page));
-      const window = await windowOf(page);
+      const window = await windowOf(page, state);
       ground ??= await groundOf(page);
       taken.set([...state.split("/"), look, size].join("--"), {
         window,

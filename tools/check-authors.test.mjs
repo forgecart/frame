@@ -37,6 +37,7 @@ test("a line that names a tool is found wherever it stands, and no other line", 
     "Generated with [Helper](https://helper.example/code)",
     "🤖 Generated with Helper",
     "Helper-Session: https://helper.example/session/1",
+    "https://helper.example/code/session_01AbC",
   ];
   const free = [
     BUILDER,
@@ -45,6 +46,8 @@ test("a line that names a tool is found wherever it stands, and no other line", 
     "Built with the packages of pnpm-lock.yaml.",
     "- made by hand: two rows",
     "Written by Ada, read by Bo.",
+    "https://shop.example/docs/session_keys.md",
+    "The page https://shop.example/session_01 is read by the test.",
   ];
   assert.deepEqual(toolLines([...free, ...named].join("\r\n")), named);
 });

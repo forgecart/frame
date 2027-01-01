@@ -4,9 +4,7 @@ import type {
   StreamTextLine,
   StreamToolLine,
   StreamToolStatus,
-  StreamToolText,
 } from "../../type/stream/stream.types.ts";
-import type { ToolWords } from "./stream-tool-label.ts";
 
 /** One step of a run as its timeline draws it. */
 export interface ToolRunStep {
@@ -18,15 +16,6 @@ export interface ToolRunStep {
   readonly icon: string;
   /** The label's ink. */
   readonly tone: string;
-  /** What was asked, or `null`. */
-  readonly asked: StreamToolText | null;
-  /** What came back, or `null`. */
-  readonly came: StreamToolText | null;
-  /** What it did, one by one, when it did several things at once; else empty. */
-  readonly parts: readonly {
-    readonly label: string;
-    readonly detail: string | null;
-  }[];
 }
 
 /** A run as its one row draws it. */
@@ -62,8 +51,7 @@ const STEP_TONES: Readonly<Record<StreamToolStatus, string>> = {
  * WHAT AN ANSWER DRAWS. Every text entry that says something is a block of prose of its own — the
  * agent sends a block whole, so each is a markdown document by itself — and every tool called
  * between two of them joins ONE run, keyed by its first call so the row keeps its place and its
- * open state while steps join it. An entry of blank text draws nothing and breaks no run. A quiet
- * line and a crash are a block each, and the next tool begins a new run.
+ * open state while steps join it. An entry of blank text draws nothing and breaks no run.
  *
  * `shown` says, by the `entryId` of a text that is still being written, what can be shown of it.
  * While it has nothing for a text, that text draws nothing and breaks no run.
@@ -78,32 +66,19 @@ export function answerBlocks(
   );
 }
 
-/** The blocks with one more line: a tool joins the run it follows or opens one, all else stands alone. */
+/** The blocks with one more line: prose stands alone, a tool joins the run it follows or opens one. */
 function withLine(
   blocks: readonly StreamAnswerBlock[],
   line: StreamAnswerLine,
   shown: ReadonlyMap<string, string>,
 ): readonly StreamAnswerBlock[] {
-  switch (line.kind) {
-    case "text": {
-      const prose = proseOf(line, shown);
-      return prose.text.trim() === "" ? blocks : [...blocks, prose];
-    }
-    case "quiet": {
-      const { entryId, says, text } = line;
-      return [...blocks, { kind: "quiet", key: entryId, says, text }];
-    }
-    case "crash": {
-      const { entryId, crash, at } = line;
-      return [...blocks, { kind: "crash", key: entryId, crash, at }];
-    }
-    case "tool": {
-      const open = blocks.at(-1);
-      if (open?.kind !== "tools")
-        return [...blocks, runOf(line.entryId, [line])];
-      return [...blocks.slice(0, -1), runOf(open.key, [...open.steps, line])];
-    }
+  if (line.kind === "text") {
+    const prose = proseOf(line, shown);
+    return prose.text.trim() === "" ? blocks : [...blocks, prose];
   }
+  const open = blocks.at(-1);
+  if (open?.kind !== "tools") return [...blocks, runOf(line.entryId, [line])];
+  return [...blocks.slice(0, -1), runOf(open.key, [...open.steps, line])];
 }
 
 /** A text as its block, under its line's own id, so that the whole text takes the place of the growing one. */
@@ -149,7 +124,7 @@ export function toolRunView(
 }
 
 function stepOf(step: StreamToolLine): ToolRunStep {
-  const { entryId, status, detail, words, asked, came, parts } = step;
+  const { entryId, status, detail, words } = step;
   return {
     key: entryId,
     status,
@@ -157,24 +132,14 @@ function stepOf(step: StreamToolLine): ToolRunStep {
     detail,
     icon: status === "done" ? words.icon : STEP_ICONS[status],
     tone: STEP_TONES[status],
-    asked: asked ?? null,
-    came: came ?? null,
-    parts: (parts ?? []).map((part) => ({
-      label: wordsIn(part.words, status),
-      detail: part.detail,
-    })),
   };
 }
 
 /** A step in words: its lane when a lane made the call, then what it is doing or what became of it. */
 function stepLabel(step: StreamToolLine): string {
   const lane = step.lane === null ? "" : `${step.lane} · `;
-  return `${lane}${wordsIn(step.words, step.status)}`;
-}
-
-/** The words of a status, with an ellipsis while it runs. */
-function wordsIn(words: ToolWords, status: StreamToolStatus): string {
-  return status === "running" ? `${words.running}…` : words[status];
+  const words = step.words[step.status];
+  return step.status === "running" ? `${lane}${words}…` : `${lane}${words}`;
 }
 
 function liveLabel(steps: readonly StreamToolLine[]): string {

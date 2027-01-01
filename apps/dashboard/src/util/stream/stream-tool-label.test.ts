@@ -433,20 +433,14 @@ test("CPNL-0134 a name that the rule does not know is a call of the engine, with
   }
 });
 
-test("CPNL-0135 several calls in one are counted, and each has its own words in their order", () => {
+test("CPNL-0135 several calls in one are a call of the engine, and each has its own words in their order", () => {
   assert.deepEqual(
     wordsOfCall(
       "engine",
       calling("UpdateProduct", "ListOrders", "availableStock"),
     ),
     {
-      words: {
-        running: "Making 3 changes",
-        done: "Made 3 changes",
-        failed: "Could not make 3 changes",
-        unfinished: "Did not finish making 3 changes",
-        icon: "lucide--database",
-      },
+      words: wordsIn(A_CALL, "lucide--database"),
       detail: null,
       acts: "shop",
       parts: [
@@ -482,13 +476,7 @@ test("CPNL-0135 several calls in one are counted, and each has its own words in 
     "engine",
     calling("GetOrder", "ListOrders", "GetChannel"),
   );
-  assert.deepEqual(looking.words, {
-    running: "Looking up 3 things",
-    done: "Looked up 3 things",
-    failed: "Could not look up 3 things",
-    unfinished: "Did not finish looking up 3 things",
-    icon: "lucide--search",
-  });
+  assert.deepEqual(looking.words, wordsIn(A_CALL, "lucide--database"));
   assert.equal(looking.detail, null);
   assert.deepEqual(
     looking.parts?.map(({ words, detail }) => [words.running, detail]),

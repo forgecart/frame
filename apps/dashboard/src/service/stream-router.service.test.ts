@@ -276,6 +276,35 @@ test("an entry that lost its stamp has it again before the browser goes on", asy
   assert.deepEqual(opened(), ["/dashboard/orders", "/dashboard"]);
 });
 
+test("an entry that Next.js wrote anew gets its turn back, and the next step hands on what Next.js keeps now", async () => {
+  const { router, browser, stream, step, entries, leave } =
+    openWindow("/dashboard");
+  const home = stream().address;
+  await router.go("/dashboard/orders");
+  const orders = stream().address;
+
+  browser.history.replaceState(nextOf("read again"), "");
+  router.takeOver();
+  const taken = entries[1].state;
+  assert.deepEqual(taken, { ...nextOf("read again"), fcTurn: orders });
+  assert.equal(entries[1].url, "/dashboard/orders");
+
+  // It has its stamp, so it is not written once more.
+  router.takeOver();
+  assert.equal(entries[1].state, taken);
+
+  await step(-1);
+  assert.deepEqual(entries[0].state, {
+    ...nextOf("read again"),
+    fcTurn: home,
+  });
+
+  leave();
+  browser.history.replaceState(nextOf("after the shell"), "");
+  router.takeOver();
+  assert.deepEqual(entries[0].state, nextOf("after the shell"));
+});
+
 test("of two navigations at once the newer one lands alone", async () => {
   const { router, opened, entries } = openWindow("/dashboard");
   const answers = await Promise.all([
