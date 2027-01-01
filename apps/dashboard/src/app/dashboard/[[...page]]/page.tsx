@@ -1,11 +1,10 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { PersonProvider } from "@frame/data/person/person-provider.ts";
 
 import { dataOfRequest } from "../../../data/data-of-request.ts";
 import { mayOpen } from "../../../guard/auth.guard.ts";
-import { pages } from "../../../page/pages.ts";
-import { recognise } from "../../../util/stream/turn-recognizer.ts";
+import { Column } from "./column.ts";
 
 /** What stands behind the path of an address, with its `?`; empty when nothing does. */
 function queryOf(
@@ -19,29 +18,26 @@ function queryOf(
   return query.size === 0 ? "" : `?${query}`;
 }
 
-/** Every address of the dashboard: draws the page that the asked one means, for whoever may open it. */
+/**
+ * Every address of the dashboard: draws the page that the asked one means, for whoever may open it.
+ * From then on the browser is in charge, and the server is asked for no page that is opened there.
+ */
 export default async function Page({
   params,
   searchParams,
 }: PageProps<"/dashboard/[[...page]]">) {
   const { page: parts = [] } = await params;
-  const address = ["/dashboard", ...parts].join("/");
-  const may = await mayOpen(
-    await dataOfRequest(),
-    address + queryOf(await searchParams),
-  );
+  const address =
+    ["/dashboard", ...parts].join("/") + queryOf(await searchParams);
+  const may = await mayOpen(await dataOfRequest(), address);
   if ("goTo" in may) redirect(may.goTo);
 
-  const recognised = recognise(address, pages);
-  if (recognised === null) {
-    // A copy without a page at `/dashboard` itself would be led there for ever.
-    if (parts.length === 0) notFound();
-    redirect("/dashboard");
-  }
-  const Drawn = await recognised.page.load();
   return (
     <PersonProvider read={may.read}>
-      <Drawn />
+      <Column
+        address={address}
+        withSheetPages={process.env.FRAME_PARTS_SHEET === "1"}
+      />
     </PersonProvider>
   );
 }

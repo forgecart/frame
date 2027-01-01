@@ -23,9 +23,18 @@ test("DFND-0014 the page draws its content and after it the one place for the me
   // What Next puts there draws nothing.
   const drawn = await page
     .locator("body > :not(script, [hidden], next-route-announcer)")
-    .evaluateAll((elements) => elements.map((element) => element.outerHTML));
+    .evaluateAll((elements) =>
+      elements.map((element) =>
+        // The number of the opened page is another one each time.
+        element.outerHTML.replace(
+          /data-stream-turn="[^"]+"/,
+          "data-stream-turn",
+        ),
+      ),
+    );
+  // In the comments React marks where a page begins and ends.
   expect(drawn).toEqual([
-    "<h1>Home</h1>",
+    '<div><article aria-label="Home" data-stream-turn data-stream-turn-address=""><!--$--><h1>Home</h1><!--/$--></article></div>',
     '<div class="toast toast-top toast-end z-[9999]"></div>',
   ]);
 });

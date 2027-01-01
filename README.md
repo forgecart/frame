@@ -57,6 +57,8 @@ A small part is an `atom`, a part made of atoms a `molecule`, a whole area of a 
 
 **Every shared part on one page.** Start the dashboard with `FRAME_PARTS_SHEET=1 pnpm dev` and open `/parts`: it lists each part with its states, for example a button that is busy, and draws each of them alone. A part brings its states in a file `<name>.states.ts` beside it. `pnpm check` compares each one with its picture in `packages/ui/browser/pictures`; when you change a look on purpose, `pnpm pictures --keep` takes the new pictures, and they belong to your change.
 
+**Several pages in one column.** The dashboard keeps every page that was opened, one below the other. Started with `FRAME_PARTS_SHEET=1` it also has three sample pages to try this with: open `/dashboard/samples/first` and go on from there.
+
 ## Settings
 
 Each app reads its settings from its environment once, when it starts. **An app on a computer of your own needs none of them:** it starts, asks no engine and says so in one line. Where one is missing that is needed, or one is wrong, the app ends and names it. It never writes the value.
