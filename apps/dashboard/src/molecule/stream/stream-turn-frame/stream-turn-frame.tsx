@@ -3,11 +3,13 @@
 import {
   Fragment,
   useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
   type FormEvent,
+  type Ref,
 } from "react";
 
 import {
@@ -16,7 +18,10 @@ import {
   type FirstPage,
 } from "../../../service/stream-turn-outlet.service.ts";
 import { useStream } from "../../../service/stream.service.ts";
-import type { StreamPageTurn } from "../../../type/stream/stream.types.ts";
+import type {
+  StreamFrameHandle,
+  StreamPageTurn,
+} from "../../../type/stream/stream.types.ts";
 import {
   readTurnHeading,
   turnHeadingOf,
@@ -36,7 +41,16 @@ import styles from "./stream-turn-frame.module.css";
 const LINE_CLASSES =
   "border-base-content/10 mt-8 border-t pt-8 md:mt-12 md:pt-12";
 
+/** The frame, as the feed asks it. It answers with what is on the screen at that moment. */
+export interface StreamTurnFrameHandle extends StreamFrameHandle {
+  /** The turn's page is to be drawn. */
+  live(): boolean;
+  /** The page is drawn and was read once, or failed to draw — an arrival may land on it. */
+  ready(): boolean;
+}
+
 interface StreamTurnFrameProps {
+  ref?: Ref<StreamTurnFrameHandle>;
   turn: StreamPageTurn;
   /** The turn's 1-based position among the feed's entries, and how many there are. */
   position: number;
@@ -59,6 +73,8 @@ interface StreamTurnFrameProps {
   first?: FirstPage;
   /** What a page is called: its own title, else what the navigation calls its URL. */
   nameOf: (turn: StreamPageTurn) => string;
+  /** The frame has become ready. */
+  onReady?: () => void;
 }
 
 /**
@@ -89,6 +105,7 @@ interface StreamTurnFrameProps {
  * page he went to and take every press there. It stands again when he is back.
  */
 export function StreamTurnFrame({
+  ref,
   turn,
   position,
   setSize,
@@ -101,6 +118,7 @@ export function StreamTurnFrame({
   lead = false,
   first,
   nameOf,
+  onReady,
 }: StreamTurnFrameProps) {
   const { id, draw, height, family } = turn;
   const recordReading = useStream((stream) => stream.recordReading);
@@ -131,6 +149,9 @@ export function StreamTurnFrame({
   const [box, setBox] = useState<HTMLElement | null>(null);
   /** The drawn page's heading as the last read found it — `null` while none is drawn. */
   const [heading, setHeading] = useState<HTMLElement | null>(null);
+  /** The drawn page was read once. */
+  const [wasRead, setWasRead] = useState(false);
+  const ready = failed || (page !== null && wasRead);
   /** The compact title pill stands — the article's mark, and the turn scope's `titlePinned`. */
   const [pillOn, setPillOn] = useState(false);
   /** What stands in the boxes of the page the server drew was looked at. */
@@ -160,6 +181,7 @@ export function StreamTurnFrame({
     if (box === null || box.lastElementChild === null) return;
     recordReading(id, { ...readTurnHeading(box), height: measured });
     setHeading(turnHeadingOf(box));
+    setWasRead(true);
     if (first === undefined || lookedAtRef.current) return;
     lookedAtRef.current = true;
     const boxes = Array.from(box.querySelectorAll("input, textarea"));
@@ -181,13 +203,46 @@ export function StreamTurnFrame({
     return () => {
       touch(id, false);
       setHeading(null);
+      setWasRead(false);
     };
   }, [live, draw, id, touch]);
+
+  /** What the handle answers from: one handle stays for as long as the frame does. */
+  const content = page === null ? null : box;
+  const nowRef = useRef({ id, label, live, ready, content });
+  useLayoutEffect(() => {
+    nowRef.current = { id, label, live, ready, content };
+  }, [id, label, live, ready, content]);
+
+  useImperativeHandle(ref, () => {
+    const article = articleRef.current;
+    if (article === null) throw new Error("The frame is not drawn.");
+    return {
+      turnId: () => nowRef.current.id,
+      article: () => article,
+      heading() {
+        const drawnIn = nowRef.current.content;
+        return drawnIn === null ? null : turnHeadingOf(drawnIn);
+      },
+      leadLine: () => lineOf(article, "lead"),
+      trailLine: () => lineOf(article, "trail"),
+      label: () => nowRef.current.label,
+      live: () => nowRef.current.live,
+      ready: () => nowRef.current.ready,
+    };
+  }, []);
+
+  const tellReady = useEffectEvent(() => onReady?.());
+
+  useLayoutEffect(() => {
+    if (ready) tellReady();
+  }, [ready]);
 
   /** The failed page is drawn again. */
   function retry() {
     touch(id, false);
     setHeading(null);
+    setWasRead(false);
     drawn.retry();
   }
 
@@ -324,4 +379,15 @@ export function StreamTurnFrame({
       </article>
     </div>
   );
+}
+
+/** The line of `article` before or after its page; `null` when it draws none. */
+function lineOf(
+  article: HTMLElement,
+  side: "lead" | "trail",
+): HTMLElement | null {
+  const line = article.querySelector(
+    `:scope > [data-stream-turn-line="${side}"]`,
+  );
+  return line instanceof HTMLElement ? line : null;
 }
