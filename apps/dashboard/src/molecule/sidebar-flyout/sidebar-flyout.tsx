@@ -54,7 +54,7 @@ export function SidebarFlyout({
 
   const shared = {
     ref: tile,
-    className: `menu-tile${active ? " active" : ""}`,
+    className: `menu-tile ${active ? "active" : ""}`.trim(),
     "aria-haspopup": "menu",
     "aria-current": active ? own : undefined,
     "aria-expanded": menu.opened,
@@ -126,7 +126,7 @@ export function SidebarFlyout({
               return (
                 <a
                   key={addressOf(page)}
-                  className={`menu-item${isOpenPage ? " active" : ""}`}
+                  className={`menu-item ${isOpenPage ? "active" : ""}`.trim()}
                   role="menuitem"
                   href={addressOf(page)}
                   aria-current={isOpenPage ? "page" : undefined}
