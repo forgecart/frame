@@ -37,6 +37,30 @@ function Line() {
   );
 }
 
+/** The button that starts a publish, and why the last press came to nothing. */
+function Press() {
+  const { locked, refusal, press } = usePublish();
+  return createElement(
+    Fragment,
+    null,
+    createElement(
+      "button",
+      {
+        type: "button",
+        className: "btn btn-ghost btn-sm",
+        disabled: locked,
+        onClick: () => void press(),
+      },
+      "Press",
+    ),
+    createElement(
+      "p",
+      { "data-testid": "publish-refusal" },
+      refusal && (refusal.text || refusal.kind),
+    ),
+  );
+}
+
 export const states: PartState[] = [
   {
     name: "tried",
@@ -51,6 +75,7 @@ export const states: PartState[] = [
           createElement(Check),
           createElement(Line),
           createElement(Line),
+          createElement(Press),
         ),
       ),
   },
