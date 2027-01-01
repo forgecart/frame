@@ -1,4 +1,7 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
+
+/** What draws a page. A page with panes gets the one that is open as its child. */
+export type PageComponent = ComponentType<{ children?: ReactNode }>;
 
 /** Where a page stands in the menu. */
 export interface PageMenu {
@@ -34,7 +37,7 @@ export interface PageFile {
   /** The right without which the page is not offered. */
   readonly needs?: string;
   /** Fetches the component, once the page is opened. */
-  readonly load: () => Promise<ComponentType>;
+  readonly load: () => Promise<PageComponent>;
   /** The page has pages of its own, as the settings do; they name this word in `under`. */
   readonly panes?: string;
   /** The word in `panes` of the page that this one stands in. */

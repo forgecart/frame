@@ -1,6 +1,4 @@
-import type { ComponentType } from "react";
-
-import type { PageFile } from "../../page/page-file.ts";
+import type { PageComponent, PageFile } from "../../page/page-file.ts";
 
 /** The parts of an address that change, by the names the page file gives them. */
 export type Params = Readonly<Record<string, string>>;
@@ -22,21 +20,24 @@ export interface TurnRecognition {
   readonly host: PageFile | null;
 }
 
-/** A page that was DRAWN. */
+/** A page that was DRAWN: what its address says, and the components that draw it. */
 export interface DrawnTurnPage {
-  readonly component: ComponentType;
+  /** Another query makes another one of it; the components stay. */
+  readonly recognised: TurnRecognition;
+  /** Draws the page, and for a pane the page that it stands in. */
+  readonly component: PageComponent;
+  /** Draws the pane, as the child of `component`; `null` for a page that stands in no other. */
+  readonly pane: PageComponent | null;
 }
 
-/** WHERE A DRAWER DRAWS: the caller's container, and what the caller does around a draw. */
+/** WHERE A DRAWER DRAWS: what the caller does around a draw. */
 export interface TurnDrawTarget {
-  /** The container the next page is drawn into — asked once per draw, right after `clear`. */
-  container(): HTMLElement;
   /** Destroy whatever is drawn. */
   clear(): void;
   /** A page was drawn, and is the caller's from here on. */
   drawn(page: DrawnTurnPage): void;
   /** The drawn page took another URL — a re-bind, or a pane re-seated under it. */
-  moved(): void;
+  moved(page: DrawnTurnPage): void;
   /** The URL's page could not be drawn — a page that failed to load, a page a turn cannot draw. */
   failed(error: unknown): void;
 }
