@@ -1,4 +1,5 @@
 import type { Data } from "./data.ts";
+import { DOMAIN_STATES } from "./domains/sample.ts";
 import { FIRST_STEPS_STATES } from "./first-steps/sample.ts";
 import { samplePerson } from "./person/sample.ts";
 import { PUBLISH_STATES } from "./publish/sample.ts";
@@ -14,7 +15,8 @@ export const NO_DATA =
 /**
  * What can be seen with sample data: two people, nobody, a session that is refused,
  * an engine that does not answer, a shop that has no name yet, a person without rights,
- * each way in which a publish can stand, and how far a new shop is.
+ * each way in which a publish can stand, how far a new shop is, and how far its own
+ * domains are.
  */
 const STATES = [
   "signed-in",
@@ -26,6 +28,7 @@ const STATES = [
   "without-rights",
   ...PUBLISH_STATES,
   ...FIRST_STEPS_STATES,
+  ...DOMAIN_STATES,
 ] as const;
 export type SampleState = (typeof STATES)[number];
 
