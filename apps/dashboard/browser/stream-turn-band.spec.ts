@@ -23,6 +23,19 @@ async function open(page: Page, state: string) {
   };
 }
 
+/**
+ * Waits until the bar has come and stands still. To press what is still sliding in, the test's
+ * browser would scroll the column to it, back to the top, and the bar would go again.
+ */
+async function expectToStand(row: Locator) {
+  await expect(row).toHaveAttribute("data-stream-turn-pill", "on");
+  await row.evaluate((element) =>
+    Promise.allSettled(
+      element.getAnimations({ subtree: true }).map(({ finished }) => finished),
+    ),
+  );
+}
+
 async function boxOf(part: Locator) {
   const box = await part.boundingBox();
   if (!box) throw new Error("It is not drawn.");
@@ -42,7 +55,7 @@ function faultsOf(page: Page) {
 test("DFRM-0040 the bar comes when the head of the page has left the column at the top and goes when it is back; a press on the title leads there", async ({
   page,
 }) => {
-  const { column, heading, bar, pill, name, scrollTo } = await open(
+  const { column, row, heading, bar, pill, name, scrollTo } = await open(
     page,
     "tried",
   );
@@ -86,6 +99,7 @@ test("DFRM-0040 the bar comes when the head of the page has left the column at t
   await expect(pill).toBeHidden();
 
   await scrollTo(1500);
+  await expectToStand(row);
   await name.click();
   await expect.poll(() => column.evaluate((e) => e.scrollTop)).toBe(0);
   await expect(heading).toBeFocused();
@@ -97,7 +111,7 @@ test("DFRM-0040 the bar comes when the head of the page has left the column at t
 test("a press on a word of the path presses the link in the head, and with a key held it stays a plain link", async ({
   page,
 }) => {
-  const { head, pill, scrollTo } = await open(page, "tried");
+  const { head, row, pill, scrollTo } = await open(page, "tried");
   // Says of each press whether the link in the head was pressed too, and keeps the page where it is.
   await head.getByRole("link").evaluate((link) => {
     link.addEventListener("click", (event) => {
@@ -114,6 +128,7 @@ test("a press on a word of the path presses the link in the head, and with a key
     });
   const body = page.locator("body");
   await scrollTo(600);
+  await expectToStand(row);
   await keepHere();
   await pill.getByRole("link").click({ modifiers: ["Shift"] });
   await expect(body).not.toHaveAttribute("data-pressed");
@@ -124,7 +139,7 @@ test("a press on a word of the path presses the link in the head, and with a key
 test("DFRM-0041 the page's own buttons stand in the bar while it is there, work, and are back in the head afterwards, none of them twice", async ({
   page,
 }) => {
-  const { head, seat, bar, scrollTo } = await open(page, "tried");
+  const { head, row, seat, bar, scrollTo } = await open(page, "tried");
   const buttons = head.getByTestId("page-header-actions").getByRole("button");
   await expect(buttons).toHaveText(["Preview", "Save"]);
 
@@ -161,6 +176,7 @@ test("DFRM-0041 the page's own buttons stand in the bar while it is there, work,
   await expect(seat).toHaveAccessibleName("Blue cup actions");
   await expectSame(seat, ["Preview", "Save 1"]);
   await expect(head.getByRole("button")).toHaveCount(0);
+  await expectToStand(row);
   await seat.getByRole("button", { name: "Save" }).click();
   await seat.getByRole("button", { name: "Save" }).click();
   await seat.getByRole("button", { name: "Preview" }).click();
@@ -210,8 +226,9 @@ test("DFRM-0042 on a phone where the buttons have no room beside the title they 
 test("DFRM-0043 a menu that hangs open below a button in the bar is seen whole", async ({
   page,
 }) => {
-  const { seat, scrollTo } = await open(page, "menu");
+  const { row: band, seat, scrollTo } = await open(page, "menu");
   await scrollTo(600);
+  await expectToStand(band);
   const rows = seat.locator(".dropdown-content").getByRole("button");
   await expect(rows).toHaveCount(0);
   await seat.getByRole("button", { name: "More" }).click();
