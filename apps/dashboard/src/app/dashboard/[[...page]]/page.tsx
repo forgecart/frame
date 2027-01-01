@@ -5,6 +5,7 @@ import { PersonProvider } from "@frame/data/person/person-provider.ts";
 import { dataOfRequest } from "../../../data/data-of-request.ts";
 import { mayOpen } from "../../../guard/auth.guard.ts";
 import { pages } from "../../../page/pages.ts";
+import { recognise } from "../../../util/stream/turn-recognizer.ts";
 
 /** What stands behind the path of an address, with its `?`; empty when nothing does. */
 function queryOf(
@@ -18,7 +19,7 @@ function queryOf(
   return query.size === 0 ? "" : `?${query}`;
 }
 
-/** Every address of the dashboard: draws the page whose file names exactly the asked one, for whoever may open it. */
+/** Every address of the dashboard: draws the page that the asked one means, for whoever may open it. */
 export default async function Page({
   params,
   searchParams,
@@ -31,13 +32,13 @@ export default async function Page({
   );
   if ("goTo" in may) redirect(may.goTo);
 
-  const page = pages.find((one) => one.address === address);
-  if (page === undefined) {
+  const recognised = recognise(address, pages);
+  if (recognised === null) {
     // A copy without a page at `/dashboard` itself would be led there for ever.
     if (parts.length === 0) notFound();
     redirect("/dashboard");
   }
-  const Drawn = await page.load();
+  const Drawn = await recognised.page.load();
   return (
     <PersonProvider read={may.read}>
       <Drawn />
