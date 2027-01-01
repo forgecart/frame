@@ -1,0 +1,143 @@
+/* Drawn for a stamp of 150 px and up, in shares of it, so it fits any width. The ground
+   and the tokens of the glass come from `.fc-theme-picture` in the shared styles. A
+   pattern keeps its real size and the corners are half the dashboard's: that is how one
+   knows them again. */
+.picture {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  color: var(--color-base-content);
+
+  /* The theme's screen, if it has one. */
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: var(--theme-screen, none);
+  }
+}
+
+.rail,
+.sheet {
+  position: absolute;
+  inset-block: 9%;
+  display: flex;
+  flex-direction: column;
+  border-radius: calc(var(--radius-box) * 0.5);
+  corner-shape: var(--theme-corner, round);
+  box-shadow:
+    inset 0 0 0 var(--glass-border) var(--glass-edge),
+    inset 0 1px 0 var(--glass-hi),
+    var(--glass-inner),
+    var(--glass-lift);
+}
+
+.rail {
+  left: 6%;
+  width: 15%;
+  align-items: center;
+  gap: 9%;
+  padding-block: 7%;
+  background-color: var(--glass-surface);
+}
+
+.mark {
+  width: 34%;
+  aspect-ratio: 1;
+  margin-bottom: 12%;
+  border-radius: calc(var(--radius-selector) * 0.2);
+  background-color: var(--color-base-content);
+}
+
+.entry {
+  position: relative;
+  width: 46%;
+  height: 4px;
+  border-radius: calc(var(--radius-selector) * 0.2);
+  background-color: color-mix(
+    in oklab,
+    var(--color-base-content) 34%,
+    transparent
+  );
+
+  /* The open page: its colour on a pale ground of it, as in the menu itself. */
+  &.open {
+    background-color: var(--fc-theme-color, var(--color-accent));
+
+    &::before {
+      position: absolute;
+      inset: -4px -5px;
+      content: "";
+      border-radius: calc(var(--radius-box) * 0.4);
+      background-color: color-mix(
+        in oklab,
+        var(--fc-theme-color, var(--color-accent)) 22%,
+        transparent
+      );
+    }
+  }
+}
+
+.sheet {
+  right: 6%;
+  left: 26%;
+  justify-content: space-between;
+  padding: 7% 8% 7%;
+  background-color: var(--glass-surface-strong);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.letters {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-size-adjust: var(--theme-size-adjust, none);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--theme-display-tracking, -0.025em);
+  text-shadow: var(--theme-glow, none);
+}
+
+/* A main button and the word on it. */
+.action {
+  display: grid;
+  width: 34%;
+  height: 0.9rem;
+  place-items: center;
+  border-radius: calc(var(--radius-field) * 0.5);
+  corner-shape: var(--theme-corner, round);
+  background-color: var(--color-primary);
+
+  &::before {
+    width: 52%;
+    height: 2px;
+    content: "";
+    background-color: var(--color-primary-content);
+  }
+}
+
+.bars {
+  display: flex;
+  height: 46%;
+  align-items: flex-end;
+  gap: 4%;
+}
+
+.bar {
+  flex: 1;
+  border-radius: calc(var(--radius-selector) * 0.15)
+    calc(var(--radius-selector) * 0.15) 0 0;
+  background-color: var(--color-accent);
+
+  &.quiet {
+    background-color: color-mix(
+      in oklab,
+      var(--color-base-content) 26%,
+      transparent
+    );
+  }
+}
