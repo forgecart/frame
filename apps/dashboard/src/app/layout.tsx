@@ -32,7 +32,10 @@ export default async function RootLayout({
         <script>{FIRST_LOOK}</script>
       </head>
       <body>
-        <Providers sample={await sampleOfRequest()}>
+        <Providers
+          sample={await sampleOfRequest()}
+          guide={process.env.FRAME_HOME_GUIDE === "1"}
+        >
           {children}
           <Toast />
         </Providers>
