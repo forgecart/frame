@@ -133,22 +133,6 @@ export type StreamTurn = StreamPageTurn | StreamSaidTurn | StreamAnswerTurn;
 export type StreamChatTurn = StreamSaidTurn | StreamAnswerTurn;
 
 /**
- * A page open OUTSIDE the stream, in the full frame — a page that needs the
- * whole content box. The conversation stands aside as records while it is open.
- */
-export interface StreamAside {
-  readonly url: string;
-  /** Moves whenever the page must be drawn afresh — its path changed under it. */
-  readonly draw: number;
-  /**
-   * The turn whose URL the browser showed as the conversation stepped aside —
-   * a return to it finds the column where the reader left it. `null` when the
-   * session began on the full-frame page.
-   */
-  readonly from: string | null;
-}
-
-/**
  * THE STREAM — one browser session's conversation in one scope.
  *
  * Three cursors, never one: `mounted` is where the last navigation landed,
@@ -167,7 +151,6 @@ export interface StreamState {
   readonly mounted: string | null;
   readonly view: string | null;
   readonly address: string | null;
-  readonly aside: StreamAside | null;
   /** Page turns holding unsaved input — always live, never dropped. */
   readonly held: readonly string[];
   /**
@@ -220,23 +203,16 @@ export interface StreamNavigation {
  * - `in-place` — the mounted turn takes the URL: re-bound when only the query
  *   or the fragment moved, drawn afresh when its path did;
  * - `walk` — the column goes to a turn that already exists;
- * - `still` — nothing: only the canvas moves;
- * - `aside` — the page opens in the full frame, outside the stream;
  * - `none` — the URL names no page; the column shows what it has.
  */
 export type StreamVerdict =
   | { readonly kind: "append" }
   | { readonly kind: "in-place" }
   | { readonly kind: "walk"; readonly turnId: string }
-  | { readonly kind: "still" }
-  | { readonly kind: "aside" }
   | { readonly kind: "none" };
 
-/**
- * How a routed page is framed: a turn of the stream, the whole content box, or
- * the canvas over the conversation.
- */
-export type StreamPageFrame = "turn" | "full" | "pane";
+/** How a routed page is framed: a turn of the stream. */
+export type StreamPageFrame = "turn";
 
 /** What the landed address says about its page. */
 export interface StreamPageFacts {
@@ -257,7 +233,7 @@ export interface StreamPageFacts {
  *   (its heading focused, its title announced);
  * - `scroll` — the page already mounted was opened again from elsewhere in the
  *   column: the same glide, without the greeting;
- * - `restore` — a cold landing or a return from the full frame: at once.
+ * - `restore` — a cold landing: at once.
  *
  * To the column's END, for a chat line:
  *
@@ -351,12 +327,11 @@ export type StreamEntry =
 export interface StreamTurnContext {
   /** The turn's id. */
   readonly id: string;
-  /** The turn is the one most in view — never while the conversation is covered. */
+  /** The turn is the one most in view. */
   readonly inView: boolean;
   /**
    * The turn stands in or within one column-height of the view — what a
-   * page's poller runs behind; never while the conversation is covered, by a
-   * full-frame page or by the canvas.
+   * page's poller runs behind.
    */
   readonly near: boolean;
   /** The turn is the one whose URL the browser shows. */
