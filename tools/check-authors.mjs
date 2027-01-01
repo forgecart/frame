@@ -25,11 +25,15 @@ const BOTS = [
 /** "Co-authored-by: a name <an address>", and every other line that ends in "-by", wherever it stands in the text. */
 const PERSON = /^[\s>*_-]*[a-z]+(?:-[a-z]+)*-by\s*:\s*(\S.*)$/i;
 
-/** "Generated with [a program](its address)", or the same behind a picture sign, and the address of a talk with a program. */
+/**
+ * "Generated with [a program](its address)", or the same behind a picture sign, and the address of a talk
+ * with a program, also where it stands alone on its line.
+ */
 const MADE_WITH = [
   /^\P{L}*(?:generated|made|written|created|built) (?:with|by|using) \[[^\]]+\]\(https?:/iu,
   /^[\s>*_-]*\p{Extended_Pictographic}\P{L}*(?:generated|made|written|created|built) (?:with|by|using) /iu,
   /^[\s>*_-]*[a-z]+-session\s*:\s*https?:/i,
+  /^[\s>*_<-]*https?:\/\/\S+\/session_\w+[\s>*_]*$/i,
 ];
 
 /** Whether "a name <an address>" is a program: a bot that is none of ours, or an address nobody reads, but for GitHub's own. */
