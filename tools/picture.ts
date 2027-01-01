@@ -78,6 +78,10 @@ export async function takePictures(
       colorScheme: look,
       reducedMotion: "reduce",
     });
+    // So an avatar can make no code of an e-mail address: it asks nobody for a picture, and draws the letters from the first moment on.
+    await page.addInitScript(() =>
+      Object.defineProperty(crypto, "subtle", { value: undefined }),
+    );
     // The clock stands still, or what goes away after its time would be gone.
     await page.clock.install({ time: NOW - 60_000 });
     await page.clock.pauseAt(NOW);
