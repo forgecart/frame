@@ -1,0 +1,333 @@
+/* THE COMPACT TITLE PILL.
+
+   A style sheet of the whole page and no module: a module would give the
+   motions other names, and one of them is handed on in a custom property.
+   Every selector here names an `fc-stream-turn-pill*`, `fc-stream-turn-bar`,
+   `fc-stream-turn-seat`, `fc-stream-pill-row` or `fc-stream-turn-band` class,
+   and none reads past the row — no `:has()` over the turn, which would make
+   the turn's article an anchor every chart node re-styles.
+
+   THE ROW is a size container, so the pill reads the PAGE FRAME's width, not
+   the window's: the row is the turn's own width, which is the page frame's
+   (`@container/page`), and `28rem` is Tailwind's `@md` step — the step at
+   which the range bar gathers its pinned controls at the right. */
+.fc-stream-pill-row {
+  container: fc-stream-pill-row / inline-size;
+}
+
+/* THE BAR: the row less the turn's inset off each side
+   (`--fc-stream-turn-bar-inset`, which the turn's frame sets), so it is
+   narrower than the page's content and reads as a bar floating over it. The
+   row pads its own content by the same inset, so the pill stands inside the
+   bar. Its block is the pill row's, and its surface the resting range plate's
+   — `fc-glass`, and the plate's corner concentric with the tabs-box it holds
+   in `p-1.5` (`--plate-corner`, styles/core/glass.css), so Sharp, Default and
+   Rounded move it and Sharp stays square. Below `@md`, once the range bar pins
+   under the row, the bar grows by that plate's height
+   (`--fc-stream-bar-join`, measured by the pill), so the pill's line and the
+   controls' line are one surface. */
+.fc-stream-turn-bar {
+  height: 100%;
+  border-radius: var(--plate-corner);
+}
+
+@container fc-stream-pill-row (width < 28rem) {
+  .fc-stream-turn-band[data-stream-bar-joined] .fc-stream-turn-bar {
+    height: calc(100% + var(--fc-stream-bar-join, 0px));
+  }
+}
+
+/* THE ACTIONS SEAT: the page's own buttons, moved here as live nodes while the
+   bar is drawn (`util/stream/stream-bar-actions.ts`), at the row's inline end
+   inside the bar. The seat draws nothing of its own and is ABSENT —
+   `display: none`, so the row's gap goes with it — until the row is marked
+   `data-stream-bar-seated`.
+
+   THE ROOM: the pill gives way first. It shrinks (`min-w-0`), its crumbs drop
+   and its title truncates, down to `--fc-stream-turn-pill-floor`; the seat
+   keeps its buttons whole (`shrink-0`). The seat's bound is the row less that
+   floor and the row's `gap-2` between the two. */
+.fc-stream-turn-seat {
+  --fc-stream-turn-seat-size: calc(
+    var(--fc-stream-turn-pill-row) - var(--spacing) * 3
+  );
+  --fc-stream-turn-pill-floor: 4rem;
+  display: none;
+  max-width: calc(100% - var(--fc-stream-turn-pill-floor) - var(--spacing) * 2);
+}
+
+.fc-stream-turn-band[data-stream-bar-seated] .fc-stream-turn-seat {
+  display: flex;
+}
+
+/* THE WRAPPER IN THE SEAT keeps its own `display` — one its page hides at a
+   width stays hidden, draws nothing, and is sent home — and takes the bar's
+   line: its own widest width (`flex: none`, so no label is squeezed onto two
+   lines and nothing a menu inherits is changed to get there), no wrapping,
+   the bar's gap, and none of the bounds and margins its header gave it
+   (`max-w-full` there is the header row's width). */
+.fc-stream-turn-seat > [data-stream-bar-actions] {
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+  max-width: none;
+  margin: 0;
+}
+
+/* THE LOOK IS THE BAR'S. Whatever size a page gave its buttons in its header,
+   in the seat they are the pill's own height — the row less the bar's inset
+   twice (`--fc-stream-turn-seat-size`, a `tabs-box` of the `xs` tab), so a
+   theme's field size moves the pill, the range tabs and these buttons together
+   — at daisyUI 5's `sm` text and padding, through the three properties it
+   sizes a button by (`--size`, `--btn-p`, `--fontsize`); a square or round
+   button's width follows `--size`. A field (`input`, `select`) takes the same
+   height and text, and a tab strip a page offers as its action (a date range)
+   becomes the pill's twin, daisyUI's `xs` tab: in a `tabs-box` that is the
+   seat's size to the pixel. Nothing in the seat is taller than the pill, so
+   the row's block and `--fc-stream-turn-pill-row` stand exactly as they were.
+   A control INSIDE a menu, a popover or a dialog the actions carry — a
+   `<dialog>`, or a box in that role — is not the bar's and keeps its own size.
+   These rules are unlayered, so they outrank the size utilities (`btn-lg`,
+   `h-10`) a page wrote, which live in a layer. */
+.fc-stream-turn-seat
+  .btn:not(:is(.dropdown-content, [popover], dialog, [role="dialog"]) *) {
+  --size: var(--fc-stream-turn-seat-size);
+  --btn-p: 0.75rem;
+  --fontsize: 0.75rem;
+  height: var(--size);
+  min-height: 0;
+}
+
+.fc-stream-turn-seat
+  :is(.input, .select):not(
+    :is(.dropdown-content, [popover], dialog, [role="dialog"]) *
+  ) {
+  --size: var(--fc-stream-turn-seat-size);
+  height: var(--size);
+  min-height: 0;
+  font-size: 0.75rem;
+}
+
+.fc-stream-turn-seat
+  .tabs:not(:is(.dropdown-content, [popover], dialog, [role="dialog"]) *) {
+  --tab-height: calc(var(--size-field, 0.25rem) * 6);
+}
+
+.fc-stream-turn-seat
+  .tabs:not(:is(.dropdown-content, [popover], dialog, [role="dialog"]) *)
+  > .tab {
+  --tab-p: 0.375rem;
+  --tab-radius-min: calc(0.5rem - var(--border));
+  font-size: 0.75rem;
+}
+
+/* THE LAST RESORT — buttons wider than the seat's bound (a phone, a page with
+   many actions): the seat is held to that bound and SCROLLS SIDEWAYS, no
+   scrollbar drawn, so nothing runs past the bar and every button is still
+   reached — by touch, by the wheel, by Tab, which scrolls a focused button
+   into the seat. The row is marked only while the band measures it so
+   (`data-stream-bar-seat-scrolls`): a box that scrolls one way clips the
+   other, and cuts off a layer drawn in place inside it; a seat with room
+   clips nothing. The band therefore never marks a seat whose buttons carry
+   such a layer, nor one too narrow for its widest button — those buttons keep
+   their header (`fit()`, `stream-turn-band.tsx`); a menu in the top
+   layer is drawn over the page from a scrolling seat as from any other. The
+   scrolling box is grown by the row's own inset above and below and by one
+   step at each end, and its margin takes the block back, so a focused
+   button's ring is drawn whole and the row's line does not move. */
+.fc-stream-turn-band[data-stream-bar-seat-scrolls] .fc-stream-turn-seat {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  margin-block: calc(var(--spacing) * -1.5);
+  padding: calc(var(--spacing) * 1.5) var(--spacing);
+}
+
+/* MORE THIS WAY: an end of the scrolling seat with buttons still past it
+   DISSOLVES, so a button cut by the seat's edge reads as one to scroll to,
+   never as a broken one. Each end's depth follows the seat's own scroll — the
+   seat is its own timeline (`scroll(self inline)`), no script — nothing at an
+   end the seat is scrolled to, one and a half rems at an end it is not. The
+   depths are registered lengths, so the keyframes can move them, and the
+   seat's scroll padding is that depth, so a button Tab brings into the seat
+   stops clear of the dissolve. Where scroll timelines are missing the seat
+   keeps its hard edges. The rule that draws it stands after the seat's entry,
+   whose animation it lists beside its own. */
+@property --fc-stream-turn-seat-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fc-stream-turn-seat-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes fc-stream-turn-seat-ends {
+  0% {
+    --fc-stream-turn-seat-fade-start: 0px;
+    --fc-stream-turn-seat-fade-end: calc(var(--spacing) * 6);
+  }
+
+  15%,
+  85% {
+    --fc-stream-turn-seat-fade-start: calc(var(--spacing) * 6);
+    --fc-stream-turn-seat-fade-end: calc(var(--spacing) * 6);
+  }
+
+  100% {
+    --fc-stream-turn-seat-fade-start: calc(var(--spacing) * 6);
+    --fc-stream-turn-seat-fade-end: 0px;
+  }
+}
+
+/* THE ENTRY: by time, never by scroll — 200 ms ease-out, opacity 0 → 1 and
+   0.5rem down into place when the title passes under the column's top edge,
+   the same back when it returns; `visibility` follows the fade so a hidden
+   pill is neither seen nor pressed. Under reduced motion there is no
+   transition — an instant swap. */
+.fc-stream-turn-pill,
+.fc-stream-turn-bar {
+  opacity: 0;
+  translate: 0 -0.5rem;
+  visibility: hidden;
+}
+
+/* Shown is `inherit`, never `visible`: the conversation stands hidden beneath a
+   full-frame page (`invisible` on the column),
+   and a pill that declared itself visible showed through over that page. */
+.fc-stream-turn-band[data-stream-turn-pill="on"] .fc-stream-turn-pill,
+.fc-stream-turn-band[data-stream-turn-pill="on"] .fc-stream-turn-bar {
+  opacity: 1;
+  translate: 0 0;
+  visibility: inherit;
+}
+
+/* The crumbs give way first: the title, whole or truncated, is what stays. */
+.fc-stream-turn-pill[data-stream-crumbs-dropped] .fc-stream-turn-pill-crumbs {
+  display: none;
+}
+
+/* ONE ROW WITH A SHARING BAR, on a page frame of `@md` and up. While the bar
+   rests, the row is still the bar's — its plate and its tabs pass through it
+   on their way to the pin line — so the pill waits, and enters the moment the
+   bar pins and gathers at the right. Pinned, the pill takes the row's free
+   space: the row less the bar's controls (`--fc-stream-pill-reach`, measured
+   by the pill) and the bar's own `gap-2` between them. Below `@md` the bar's
+   controls fill their row, so the bar pins under the pill's row instead and
+   neither rule applies.
+
+   THE SEAT WAITS WITH THEM, and the wait is SAID TO THE SCRIPT: the pill
+   carries `--fc-stream-turn-bar-waits` while it waits, which the band reads
+   before it moves the page's buttons — a waiting bar is not drawn, so they
+   stay in their header (`waits()`, `stream-turn-band.tsx`). The
+   property is the one place this step is decided; the band never measures the
+   frame for it. Pinned, the seat stands BEFORE the sharing bar's controls:
+   their reach and the bar's `gap-2` in from the row's end, with that much less
+   room. */
+@container fc-stream-pill-row (width >= 28rem) {
+  .fc-stream-turn-band[data-stream-pill-wait] .fc-stream-turn-pill,
+  .fc-stream-turn-band[data-stream-pill-wait] .fc-stream-turn-bar,
+  .fc-stream-turn-band[data-stream-pill-wait] .fc-stream-turn-seat {
+    opacity: 0;
+    translate: 0 -0.5rem;
+    visibility: hidden;
+  }
+
+  .fc-stream-turn-band[data-stream-pill-wait] .fc-stream-turn-pill {
+    --fc-stream-turn-bar-waits: 1;
+  }
+
+  .fc-stream-turn-pill {
+    max-width: calc(
+      100% - var(--fc-stream-pill-reach, 0px) - var(--spacing) * 2
+    );
+  }
+
+  .fc-stream-turn-band[data-stream-pill-shared] .fc-stream-turn-seat {
+    margin-inline-end: calc(
+      var(--fc-stream-pill-reach, 0px) + var(--spacing) * 2
+    );
+    max-width: calc(
+      100% - var(--fc-stream-pill-reach, 0px) -
+        var(--fc-stream-turn-pill-floor) - var(--spacing) * 4
+    );
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fc-stream-turn-pill,
+  .fc-stream-turn-bar {
+    transition:
+      opacity 200ms ease-out,
+      translate 200ms ease-out,
+      visibility 0s linear 200ms;
+  }
+
+  .fc-stream-turn-band[data-stream-turn-pill="on"] .fc-stream-turn-pill,
+  .fc-stream-turn-band[data-stream-turn-pill="on"] .fc-stream-turn-bar {
+    transition:
+      opacity 200ms ease-out,
+      translate 200ms ease-out,
+      visibility 0s;
+  }
+
+  /* THE SEAT ENTERS WITH THE PILL — the same 200 ms, the same 0.5rem down —
+     as keyframes that start when it is first drawn, and it LEAVES AT ONCE: its
+     buttons are back in their header in the same frame, and a button must not
+     fade in two places. Keyframes and no resting `translate`: one left on the
+     seat would make it the containing block of every `position: fixed` menu
+     its buttons open (the turn frame's own law). The entry is NAMED
+     through a property, so the scrolling seat below lists it beside its own
+     animation: a list that dropped it and took it back — the band unmarks and
+     marks the seat at every measure — would play the entry again each time. */
+  .fc-stream-turn-seat {
+    --fc-stream-turn-seat-enter: fc-stream-turn-seat-enter;
+  }
+
+  @keyframes fc-stream-turn-seat-enter {
+    from {
+      opacity: 0;
+      translate: 0 -0.5rem;
+    }
+  }
+}
+
+.fc-stream-turn-band[data-stream-bar-seated] .fc-stream-turn-seat {
+  animation: var(--fc-stream-turn-seat-enter, none) 200ms ease-out;
+}
+
+@supports (animation-timeline: scroll()) {
+  .fc-stream-turn-band[data-stream-bar-seat-scrolls] .fc-stream-turn-seat {
+    scroll-padding-inline: calc(var(--spacing) * 6);
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fc-stream-turn-seat-fade-start),
+      #000 calc(100% - var(--fc-stream-turn-seat-fade-end)),
+      transparent
+    );
+    /* Longhands, the entry first: the `animation` shorthand resets the
+       timeline, and the entry keeps its place in the list. */
+    animation-name:
+      var(--fc-stream-turn-seat-enter, none), fc-stream-turn-seat-ends;
+    animation-duration: 200ms, auto;
+    animation-timing-function: ease-out, linear;
+    animation-fill-mode: none, both;
+    animation-timeline: auto, scroll(self inline);
+  }
+}
+
+/* LAST, so it outranks the entry's transition above at the same specificity:
+   where a bar shares the row on a frame of `@md` and up, the frosted bar
+   swaps at once — at the pin the resting plate's glass hands over to this one
+   in the same frame, so the surface never flickers. */
+@container fc-stream-pill-row (width >= 28rem) {
+  .fc-stream-turn-band[data-stream-pill-shared] .fc-stream-turn-bar {
+    transition: none;
+  }
+}
