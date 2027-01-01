@@ -1,0 +1,244 @@
+/* THE ANSWER'S READING TYPE — markdown as the stream's own prose: the line's own 14/24 type, no
+   card, and every block half a rem under the one above it, the gap an answer's blocks keep.
+
+   Each soft ink is the theme's content colour mixed toward transparent, so it reads the same on
+   the page and on any ground a turn stands on. A link and a code box draw no focus ring of their
+   own: the app's one ring is theirs too. */
+.fc-stream-prose {
+  overflow-wrap: anywhere;
+}
+
+.fc-stream-prose > * + * {
+  margin-block-start: 0.5rem;
+}
+
+.fc-stream-prose :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.fc-stream-prose h1 {
+  font-size: var(--text-lg);
+  line-height: 1.75rem;
+}
+
+.fc-stream-prose h2 {
+  font-size: var(--text-base);
+}
+
+.fc-stream-prose > * + :is(h1, h2) {
+  margin-block-start: 1.25rem;
+}
+
+.fc-stream-prose > * + :is(h3, h4, h5, h6) {
+  margin-block-start: 1rem;
+}
+
+.fc-stream-prose strong {
+  font-weight: 600;
+}
+
+.fc-stream-prose del {
+  color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+}
+
+.fc-stream-prose a {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.fc-stream-prose a:hover {
+  text-decoration-color: currentColor;
+}
+
+.fc-stream-prose :is(ul, ol) {
+  padding-inline-start: 1.25rem;
+}
+
+.fc-stream-prose ul {
+  list-style: disc;
+}
+
+.fc-stream-prose ol {
+  list-style: decimal;
+}
+
+.fc-stream-prose ul ul {
+  list-style: circle;
+}
+
+.fc-stream-prose li + li,
+.fc-stream-prose li > :is(ul, ol),
+.fc-stream-prose li > * + * {
+  margin-block-start: 0.25rem;
+}
+
+.fc-stream-prose li::marker {
+  color: color-mix(in oklab, var(--color-base-content) 50%, transparent);
+}
+
+/* A task's box stands where its bullet would: the item gives up its marker and its indent. */
+.fc-stream-prose li:has(> .fc-stream-prose-task, > p > .fc-stream-prose-task) {
+  margin-inline-start: -1.25rem;
+  list-style: none;
+}
+
+.fc-stream-prose-task {
+  width: 1rem;
+  height: 1rem;
+  margin-inline-end: 0.375rem;
+  vertical-align: -0.175em;
+  color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+}
+
+.fc-stream-prose code {
+  font-size: var(--text-xs);
+}
+
+.fc-stream-prose :not(pre) > code {
+  padding: 0.125rem 0.375rem;
+  border-radius: calc(var(--radius-field) / 2);
+  background-color: color-mix(
+    in oklab,
+    var(--color-base-content) 8%,
+    transparent
+  );
+}
+
+/* A code block scrolls sideways inside itself: a long line never widens the answer. */
+.fc-stream-prose pre {
+  max-width: 100%;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  border-radius: var(--radius-field);
+  background-color: color-mix(
+    in oklab,
+    var(--color-base-content) 6%,
+    transparent
+  );
+  line-height: 1.25rem;
+  overflow-wrap: normal;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.fc-stream-prose blockquote {
+  padding-inline-start: 0.875rem;
+  border-inline-start: 2px solid
+    color-mix(in oklab, var(--color-base-content) 20%, transparent);
+  color: color-mix(in oklab, var(--color-base-content) 70%, transparent);
+}
+
+.fc-stream-prose blockquote > * + * {
+  margin-block-start: 0.5rem;
+}
+
+.fc-stream-prose hr {
+  margin-block: 1rem;
+  border: 0;
+  border-block-start: var(--line-width) solid
+    color-mix(in oklab, var(--color-base-content) 10%, transparent);
+}
+
+/* A table as wide as its words, in a box that scrolls sideways when the answer is narrower. */
+.fc-stream-prose-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* MORE THIS WAY: an end of the box with columns still past it DISSOLVES, so a table cut by the
+   answer's edge reads as one to scroll, never as a table of one column. Each end's depth follows
+   the box's own scroll — it is its own timeline, no script: nothing at an end it is scrolled to,
+   one and a half rems at an end it is not, and a box its table fits has no timeline, so it keeps
+   both edges. The depths are registered lengths, so the keyframes can move them. Where scroll
+   timelines are missing the box keeps its hard edges. */
+@property --fc-stream-prose-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fc-stream-prose-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes fc-stream-prose-ends {
+  0% {
+    --fc-stream-prose-fade-start: 0px;
+    --fc-stream-prose-fade-end: calc(var(--spacing) * 6);
+  }
+
+  15%,
+  85% {
+    --fc-stream-prose-fade-start: calc(var(--spacing) * 6);
+    --fc-stream-prose-fade-end: calc(var(--spacing) * 6);
+  }
+
+  100% {
+    --fc-stream-prose-fade-start: calc(var(--spacing) * 6);
+    --fc-stream-prose-fade-end: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .fc-stream-prose-scroll {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fc-stream-prose-fade-start),
+      #000 calc(100% - var(--fc-stream-prose-fade-end)),
+      transparent
+    );
+    animation: fc-stream-prose-ends linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+
+.fc-stream-prose table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  line-height: 1.25rem;
+}
+
+.fc-stream-prose :is(th, td) {
+  padding: 0.5rem 0.75rem;
+  border-block-end: var(--line-width) solid
+    color-mix(in oklab, var(--color-base-content) 10%, transparent);
+  text-align: start;
+  vertical-align: top;
+}
+
+.fc-stream-prose :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+
+.fc-stream-prose th {
+  border-block-end-color: color-mix(
+    in oklab,
+    var(--color-base-content) 20%,
+    transparent
+  );
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A cell wraps at twelve rems, so a phone's answer shows a second column beside a long first one. */
+.fc-stream-prose td {
+  max-width: 12rem;
+}
+
+.fc-stream-prose tbody > tr:last-child > td {
+  border-block-end: 0;
+}
+
+.fc-stream-prose [align="center"] {
+  text-align: center;
+}
+
+.fc-stream-prose [align="right"] {
+  text-align: end;
+}

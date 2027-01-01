@@ -65,6 +65,7 @@ export interface PublishFailure {
   readonly pathCount: number;
 }
 
+/** Whom a publish is asked of. A call that fails throws a `DataFault`. */
 export interface PublishCalls {
   /**
    * Tells `take` how the publish stands, at once and after each change, until
@@ -76,6 +77,12 @@ export interface PublishCalls {
     take: (told: DeploymentTold | null, how: "following" | "waiting") => void,
     signal: AbortSignal,
   ): Promise<void>;
+  /** Saves the project. Answers at once, mostly with a preparation that is `running`. */
+  prepare(): Promise<DeploymentTold>;
+  /** Publishes a saved version. The same id once more is answered with the same publish. */
+  publish(publicationId: string, versionId: string): Promise<LastPublish>;
+  /** How the publish stands at this moment; `null` as in `watchDeployment`. */
+  readDeployment(): Promise<DeploymentTold | null>;
 }
 
 function isNewer(preparation: Preparation, last: LastPublish | null): boolean {
@@ -123,7 +130,7 @@ function stepOf({
 }
 
 /** Where the live site is seen and since when. It does not depend on the step: a newer publish takes nothing of it. */
-function siteOf({
+export function siteOf({
   address,
   live,
   takenDown,
