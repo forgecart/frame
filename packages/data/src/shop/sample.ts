@@ -27,6 +27,8 @@ const RIGHTS: Partial<Record<SampleState, readonly string[]>> = {
   "without-rights": [],
   "publish-read-only": ["workspace.deployment.read"],
   "publish-not-allowed": [],
+  "domains-read-only": ["channel.domain.read"],
+  "domains-not-allowed": [],
 };
 
 function shopIn(state: SampleState): Shop {
