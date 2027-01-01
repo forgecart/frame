@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /** Opens a state of the page, whose clock the test alone moves. */
 async function open(page: Page, state: string) {
@@ -203,4 +203,230 @@ test("ODPG-0036 a domain that goes on is shown at the next reading, ten seconds 
   await page.clock.runFor(60_000);
   await expect(readings).toHaveText("5");
   await expect(badge).toHaveText("Live");
+});
+
+/** Opens a state of one waiting domain that can be written to, with its list drawn. */
+async function openWritable(page: Page, state: "connect" | "refused") {
+  await openCounted(page, state);
+  await page.clock.runFor(1);
+  await expect(rowOf(page, "shop.example.com")).toBeVisible();
+  return {
+    box: page.getByRole("textbox", { name: "Web address" }),
+    use: page.getByRole("combobox", { name: "Where it leads" }),
+    connect: page
+      .locator("section.card")
+      .filter({ hasText: "Connect your domain" })
+      .getByRole("button"),
+    noAddress: page.getByText("A valid web address is required"),
+    notice: page.getByTestId("domains-error"),
+    rows: page.getByTestId("settings-domains").getByRole("listitem"),
+    writes: page.getByTestId("domains-writes"),
+    disconnect: rowOf(page, "shop.example.com").getByRole("button", {
+      name: "Disconnect",
+    }),
+    question: page.getByRole("alertdialog", {
+      name: "Disconnect shop.example.com?",
+    }),
+  };
+}
+
+/** Two presses before the page is drawn once more. */
+const pressTwice = (button: Locator) =>
+  button.evaluate((each: HTMLButtonElement) => {
+    each.click();
+    each.click();
+  });
+
+async function boxOf(part: Locator) {
+  const box = await part.boundingBox();
+  if (!box) throw new Error("It is not drawn.");
+  return { top: box.y, foot: box.y + box.height, left: box.x };
+}
+
+/** The notice stands above every card and says why, without a second try. */
+async function expectRefusal(page: Page, notice: Locator) {
+  await expect(notice.locator("p")).toHaveText([
+    "That didn't go through",
+    "The server said no.",
+  ]);
+  await expect(notice.getByRole("button")).toHaveCount(0);
+  const { foot } = await boxOf(notice);
+  const card = await boxOf(page.locator("section.card").first());
+  expect(foot).toBeLessThanOrEqual(card.top);
+}
+
+test("ODPG-0052 a domain is sent once as it was understood, with the use that was chosen, and its row is there from the answer", async ({
+  page,
+}) => {
+  const { box, use, connect, notice, rows, writes } = await openWritable(
+    page,
+    "connect",
+  );
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText([
+    "Connect your domain",
+    "Connected domains",
+  ]);
+  await expect(box).toHaveAttribute("placeholder", "shop.example.com");
+  await expect(use.getByRole("option")).toHaveText(["Dashboard", "Storefront"]);
+  await expect(use).toHaveValue("dashboard");
+
+  await box.fill("https://New.Example.com/cups");
+  await use.selectOption("Storefront");
+  await expect(connect).toHaveText("Connect");
+  await pressTwice(connect);
+  await expect(connect).toHaveText("Connecting…");
+  await expect(connect).toBeDisabled();
+  await expect(rows).toHaveCount(1);
+
+  await page.clock.runFor(1);
+  await expect(rows).toHaveCount(2);
+  const row = rows.nth(1);
+  await expect(row).toHaveAttribute("data-testid", "domain-new.example.com");
+  await expect(row.getByText("new.example.com", { exact: true })).toBeVisible();
+  await expect(row.getByText("Storefront", { exact: true })).toBeVisible();
+  await expect(row.locator(".badge")).toHaveText("Waiting for your entry");
+  await expect(row.locator("code").first()).toHaveText(
+    "_forgecart.new.example.com",
+  );
+  await expect(box).toHaveValue("");
+  await expect(use).toHaveValue("storefront");
+  await expect(connect).toHaveText("Connect");
+  // The answer to a second call would have come by now.
+  await page.clock.runFor(100);
+  await expect(writes).toHaveText("1 connected, 0 disconnected");
+  await expect(rows).toHaveCount(2);
+  await expect(notice).toHaveCount(0);
+});
+
+test("words typed while a domain is being connected stay for the next one", async ({
+  page,
+}) => {
+  const { box, connect, rows } = await openWritable(page, "connect");
+  await box.fill("new.example.com");
+  await connect.click();
+  await box.fill("next.example.com");
+  await page.clock.runFor(1);
+  await expect(rows).toHaveCount(2);
+  await expect(box).toHaveValue("next.example.com");
+});
+
+test("ODPG-0053 what is no web address is told below the box and not sent", async ({
+  page,
+}) => {
+  const { box, use, connect, noAddress, writes } = await openWritable(
+    page,
+    "connect",
+  );
+  await expect(connect).toBeDisabled();
+
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await box.fill("mira@shop.example");
+    await connect.click();
+    await expect(noAddress).toBeVisible();
+    await expect(box).toHaveAttribute("aria-invalid", "true");
+    await expect(box).toHaveValue("mira@shop.example");
+    const sentence = await boxOf(noAddress);
+    const typed = await boxOf(box);
+    expect(sentence.top).toBeGreaterThanOrEqual(typed.foot);
+    expect(sentence.left).toBe(typed.left);
+    // In a narrow column nothing stands between the two.
+    if (width === 390)
+      expect(sentence.foot).toBeLessThanOrEqual((await boxOf(use)).top);
+
+    await box.press("End");
+    await box.pressSequentially("s");
+    await expect(noAddress).toHaveCount(0);
+    await expect(box).not.toHaveAttribute("aria-invalid");
+  }
+  await page.clock.runFor(100);
+  await expect(writes).toHaveText("0 connected, 0 disconnected");
+  await box.fill("");
+  await expect(connect).toBeDisabled();
+});
+
+test("ODPG-0054 a refusal is told above the cards, and what was typed stays", async ({
+  page,
+}) => {
+  const { box, connect, notice, rows, writes } = await openWritable(
+    page,
+    "refused",
+  );
+  await box.fill("new.example.com");
+  await connect.click();
+  await page.clock.runFor(1);
+  await expectRefusal(page, notice);
+  await expect(box).toHaveValue("new.example.com");
+  await expect(rows).toHaveCount(1);
+  await expect(writes).toHaveText("0 connected, 0 disconnected");
+  await expect(connect).toHaveText("Connect");
+  await expect(connect).toBeEnabled();
+
+  // The next press takes the notice away, and its own answer brings one again.
+  await connect.click();
+  await expect(connect).toHaveText("Connecting…");
+  await expect(notice).toHaveCount(0);
+  await page.clock.runFor(1);
+  await expectRefusal(page, notice);
+  // So does a press that sends nothing.
+  await box.fill("localhost");
+  await connect.click();
+  await expect(notice).toHaveCount(0);
+});
+
+test("ODPG-0057 a domain goes after one question, and a no sends nothing", async ({
+  page,
+}) => {
+  const { disconnect, question, rows, writes } = await openWritable(
+    page,
+    "connect",
+  );
+  const cancel = question.getByRole("button", { name: "Cancel" });
+  for (const no of [
+    () => cancel.click(),
+    () => page.keyboard.press("Escape"),
+    () => page.locator(".modal-backdrop").click({ position: { x: 5, y: 5 } }),
+  ]) {
+    await disconnect.click();
+    await expect(question).toContainText(
+      "It stops working at once. You can add it again.",
+    );
+    await expect(cancel).toBeFocused();
+    await no();
+    await expect(question).toHaveCount(0);
+  }
+  await page.clock.runFor(100);
+  await expect(writes).toHaveText("0 connected, 0 disconnected");
+  await expect(rows).toHaveCount(1);
+
+  await disconnect.click();
+  const yes = question.getByTestId("confirm-modal-confirm");
+  await expect(yes).toHaveText("Disconnect");
+  await pressTwice(yes);
+  await expect(yes).toHaveText("Disconnecting…");
+  await expect(cancel).toBeDisabled();
+  await page.clock.runFor(1);
+  await expect(question).toHaveCount(0);
+  await expect(rows).toHaveCount(0);
+  await expect(
+    page
+      .locator("section.card")
+      .filter({ hasText: "Connected domains" })
+      .getByTestId("empty-card"),
+  ).toContainText("No domains connected yet");
+  await page.clock.runFor(100);
+  await expect(writes).toHaveText("0 connected, 1 disconnected");
+});
+
+test("ODPG-0058 a refusal to disconnect is told above the cards, and the domain stays in the list", async ({
+  page,
+}) => {
+  const { disconnect, question, notice } = await openWritable(page, "refused");
+  await disconnect.click();
+  await question.getByTestId("confirm-modal-confirm").click();
+  await expect(question).toBeVisible();
+  await page.clock.runFor(1);
+  await expect(question).toHaveCount(0);
+  await expectRefusal(page, notice);
+  await expect(rowOf(page, "shop.example.com")).toBeVisible();
 });

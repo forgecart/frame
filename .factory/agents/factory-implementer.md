@@ -36,6 +36,18 @@ The dashboard here is today's dashboard in another framework. Same components, s
 - what the task leaves out stays out, and what it does not name is not added: no option, no text, no colour, no library, no better way;
 - a fault of today's code that you see is translated as it is, unless the task says otherwise, and named in your `conclusion` in public words.
 
+Begin each component of today's with the program that moves it, before you read or write a line of it by hand:
+
+```bash
+node /usr/lib/frame-reference/mover/main.ts <folder>/<name>/<name> -into apps/dashboard > <L>/<NN>-move.log 2>&1
+```
+
+`-into packages/ui` is for a part that several apps use. It writes the `.tsx`, the style sheet and `words.ts` at their places, never over a file that stands there, and prints what it did not move.
+
+- Read the whole list in the log, to its last line, before you touch a file. `left`: today's lines stand behind `//|` over a mark `NOT_MOVED("...")`, which the types refuse; write them anew and take both away. `check`: the lines came over, and the mark says what is different in React; look at each, then take the mark away. Some entries have no mark in the file, and only the list names them.
+- What it wrote is today's: change it only where a mark, the list or the task says so, and take out what the task leaves out.
+- It is no check of the brief: leave it out of `checksRun`. Where it stops or knows a thing wrong, go on by hand from today's source, and name that in your `conclusion` in public words.
+
 A part whose source is missing, or a question that neither the task nor its sources answer, is a blocker (`decision` or `spec-defect`). Do not fill the gap with a guess.
 
 ## Work

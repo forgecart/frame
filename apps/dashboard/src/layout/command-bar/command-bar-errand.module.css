@@ -1,0 +1,165 @@
+/* What of the tab is its own: the ring, and the line that rolls. The cell it stands in, its room, and
+   how it comes and goes are the plate's (styles/pages/layout.css). */
+.fc-errand {
+  grid-auto-flow: column;
+}
+
+.fc-errand-press {
+  display: block;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+
+.fc-errand-press:disabled {
+  cursor: default;
+}
+
+.fc-errand-press:enabled:hover {
+  background-color: color-mix(
+    in oklab,
+    var(--color-base-content) 8%,
+    transparent
+  );
+}
+
+.fc-errand-content {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  font-size: var(--text-xs);
+  line-height: calc(var(--spacing) * 4);
+}
+
+.fc-errand-mark {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: calc(var(--spacing) * 3.5);
+  height: calc(var(--spacing) * 3.5);
+}
+
+/* THE RING OF LIGHT: a comet on a faint track. It has slow colours: one comet from amber to violet and
+   one from violet to blue, the second fading in and out over the first, so that only `rotate` and
+   `opacity` move. */
+.fc-errand-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  mask-image: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2.25px),
+    #000 calc(100% - 1.75px)
+  );
+  background-color: color-mix(
+    in oklab,
+    var(--color-base-content) 14%,
+    transparent
+  );
+}
+
+.fc-errand-ring::before,
+.fc-errand-ring::after {
+  position: absolute;
+  inset: 0;
+  background-image: conic-gradient(
+    transparent 12%,
+    oklch(0.7 0.19 58) 62%,
+    oklch(0.62 0.21 330) 100%
+  );
+  content: "";
+}
+
+.fc-errand-ring::after {
+  background-image: conic-gradient(
+    transparent 12%,
+    oklch(0.62 0.21 305) 62%,
+    oklch(0.65 0.19 250) 100%
+  );
+  opacity: 0.4;
+}
+
+.fc-errand:not([data-mark="working"]) .fc-errand-ring {
+  opacity: 0;
+}
+
+/* THE LINE. The one that comes and the one that goes lie on each other, cut off at the line's own edges. */
+.fc-errand-lines {
+  display: grid;
+  min-width: 0;
+  overflow: clip;
+}
+
+.fc-errand-line {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  width: max-content;
+  max-width: min(22rem, 100vw - 9rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fc-errand-ring {
+    animation: fc-errand-runs 1.15s linear infinite;
+    transition: opacity 180ms ease-out;
+  }
+
+  .fc-errand-ring::after {
+    animation: fc-errand-shifts 3.2s ease-in-out infinite alternate;
+  }
+
+  .fc-errand-sign {
+    animation: fc-errand-appears 200ms ease-out backwards;
+  }
+
+  .fc-errand-lines {
+    transition: width 360ms var(--fc-command-bar-give);
+  }
+
+  .fc-errand-line-comes {
+    animation: fc-errand-line-comes 240ms ease-out backwards;
+  }
+
+  .fc-errand-line-goes {
+    animation: fc-errand-line-goes 240ms ease-out forwards;
+  }
+
+  @keyframes fc-errand-runs {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  @keyframes fc-errand-shifts {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes fc-errand-appears {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fc-errand-line-comes {
+    from {
+      opacity: 0;
+      translate: 0 100%;
+    }
+  }
+
+  @keyframes fc-errand-line-goes {
+    to {
+      opacity: 0;
+      translate: 0 -100%;
+    }
+  }
+}
