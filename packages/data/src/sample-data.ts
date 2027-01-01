@@ -1,5 +1,6 @@
 import type { Data } from "./data.ts";
 import { samplePerson } from "./person/sample.ts";
+import { sampleShops } from "./shop/sample.ts";
 
 /** The cookie in which a browser names the state it wants. It counts only where sample data is given at all. */
 export const SAMPLE_COOKIE = "frame-sample";
@@ -8,13 +9,18 @@ export const SAMPLE_COOKIE = "frame-sample";
 export const NO_DATA =
   "This dashboard has no engine to ask yet. Start it with FRAME_SAMPLE_DATA=1 to see it with made-up data.";
 
-/** What can be seen with sample data: two people, nobody, a session that is refused, and an engine that does not answer. */
+/**
+ * What can be seen with sample data: two people, nobody, a session that is refused,
+ * an engine that does not answer, a shop that has no name yet, and a person without rights.
+ */
 const STATES = [
   "signed-in",
   "second-person",
   "signed-out",
   "refused",
   "no-answer",
+  "shop-without-name",
+  "without-rights",
 ] as const;
 export type SampleState = (typeof STATES)[number];
 
@@ -32,5 +38,5 @@ export function sampleStateOf(
 
 /** Made-up data in one state. */
 export function sampleData(state: SampleState): Data {
-  return samplePerson(state);
+  return { ...samplePerson(state), ...sampleShops(state) };
 }

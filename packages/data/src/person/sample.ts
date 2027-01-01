@@ -20,12 +20,8 @@ const SECOND: Person = {
 /** An answer takes a moment, as the engine's does. */
 const moment = () => new Promise<void>((over) => setTimeout(over));
 
-/** Made-up people who are signed in, or not, as `state` says. */
-export function samplePerson(
-  state: SampleState,
-): Pick<Data, "signIn" | "people"> {
-  const person = state === "second-person" ? SECOND : FIRST;
-
+/** The way to an answer of the made-up engine, with the fault that `state` has. */
+export function sampleAnswers(state: SampleState) {
   async function reach(): Promise<void> {
     await moment();
     if (state === "no-answer")
@@ -36,6 +32,15 @@ export function samplePerson(
     if (state === "signed-out" || state === "refused")
       throw new DataFault({ code: "unauthenticated", kind: "refused" });
   }
+  return { reach, reachSignedIn };
+}
+
+/** Made-up people who are signed in, or not, as `state` says. */
+export function samplePerson(
+  state: SampleState,
+): Pick<Data, "signIn" | "people"> {
+  const { reach, reachSignedIn } = sampleAnswers(state);
+  const person = state === "second-person" ? SECOND : FIRST;
 
   return {
     signIn: {

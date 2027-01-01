@@ -5,6 +5,7 @@ import { DataFault } from "../fault.ts";
 import { personServices } from "../person/person-services.ts";
 import type { Session } from "../person/person.ts";
 import { sampleData } from "../sample-data.ts";
+import { openShopOf } from "./channel.service.ts";
 
 const SESSION: Session = { id: "session-1", emailAddress: "mira@shop.example" };
 const refused = new DataFault({ code: "unauthenticated", kind: "refused" });
@@ -15,7 +16,7 @@ function pageOf() {
   const answers: PromiseWithResolvers<Session | null>[] = [];
   const visited: string[] = [];
   const data = sampleData("signed-in");
-  const { sessionCheck } = personServices(
+  const services = personServices(
     {
       ...data,
       signIn: {
@@ -29,7 +30,12 @@ function pageOf() {
     },
     (address) => visited.push(address),
   );
-  return { check: sessionCheck.getState, answers, visited };
+  return {
+    ...services,
+    check: services.sessionCheck.getState,
+    answers,
+    visited,
+  };
 }
 
 test("DFND-0087 without a verdict the notice comes and the page opens all the same", async () => {
@@ -65,6 +71,26 @@ test("DFND-0089 a refused session leads to the page to sign in, and no notice co
     "/_forgecart/sign-in?return=%2Fdashboard%2Fproducts%3Fpage%3D2",
     "/_forgecart/sign-in",
   ]);
+});
+
+test("a session that is refused later is forgotten, with the person, their shop and their rights", async () => {
+  const { check, answers, store, channel } = pageOf();
+  const held = check().check();
+  answers[0].resolve(SESSION);
+  assert.equal(await held, true);
+  assert.equal(store.getState().person?.firstName, "Mira");
+  assert.equal(openShopOf(channel.store.getState())?.name, "Blue Cups");
+
+  const refusal = check().check();
+  answers[1].reject(refused);
+  assert.equal(await refusal, false);
+  const { session, person } = store.getState();
+  assert.deepEqual({ session, person }, { session: null, person: null });
+  assert.deepEqual(channel.store.getState(), {
+    shops: null,
+    rights: null,
+    kept: null,
+  });
 });
 
 test("DFND-0088 a check says that it runs until it has its answer", async () => {

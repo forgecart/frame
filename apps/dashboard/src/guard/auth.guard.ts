@@ -18,11 +18,12 @@ export type MayOpen =
  */
 export async function mayOpen(data: Data, address: string): Promise<MayOpen> {
   let goTo = "";
-  const { store, sessionCheck } = personServices(data, (to) => {
+  const { store, channel, sessionCheck } = personServices(data, (to) => {
     goTo = to;
   });
   if (!(await sessionCheck.getState().check(address))) return { goTo };
   const { session, person } = store.getState();
+  const { shops, rights } = channel.store.getState();
   const { unconfirmed } = sessionCheck.getState();
-  return { open: true, read: { session, person, unconfirmed } };
+  return { open: true, read: { session, person, shops, rights, unconfirmed } };
 }

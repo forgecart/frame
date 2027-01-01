@@ -10,11 +10,13 @@ import {
 
 import type { People, SignIn } from "./person/person.ts";
 import { NO_DATA, sampleData, type SampleState } from "./sample-data.ts";
+import type { Shops } from "./shop/shop.ts";
 
 /** All that the dashboard asks for. A call that fails throws a `DataFault`. */
 export interface Data {
   readonly signIn: SignIn;
   readonly people: People;
+  readonly shops: Shops;
 }
 
 const DataContext = createContext<Data | null>(null);

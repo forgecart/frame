@@ -34,10 +34,11 @@ interface SessionCheckState {
  * The check of the session: before a page opens, and again when the person asks for it.
  *
  * One check is two reads: the session and, for a session the engine answers for,
- * once for each page the person. Its outcome decides. A REFUSED session leads to
- * `signInAddress`. A CONFIRMED one opens the page. An UNCONFIRMED one, where
- * the check got no verdict, opens it too, its session kept, and `unconfirmed` is
- * raised until a later check settles. A slow connection is not a sign-out.
+ * once for each page the person, their shops and their rights. Its outcome decides.
+ * A REFUSED session is forgotten and leads to `signInAddress`. A CONFIRMED one
+ * opens the page. An UNCONFIRMED one, where the check got no verdict, opens it too,
+ * its session kept, and `unconfirmed` is raised until a later check settles. A slow
+ * connection is not a sign-out.
  */
 export function createSessionCheck(
   auth: AuthService,
@@ -76,6 +77,7 @@ export function createSessionCheck(
         });
       // Whichever check hears a refusal: a refused session never comes back.
       if (outcome !== SessionCheckOutcome.REFUSED) return true;
+      auth.forget();
       goTo(signInAddress(returnTo));
       return false;
     },
