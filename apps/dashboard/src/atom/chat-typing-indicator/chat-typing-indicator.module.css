@@ -1,0 +1,59 @@
+.fc-typing {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  padding: 0.1rem 0;
+}
+
+/* Blinking block cursor — the agent "prompt" while it works. */
+.fc-cursor {
+  color: var(--color-primary, currentColor);
+  animation: fc-blink 1s step-end infinite;
+}
+
+@keyframes fc-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-cursor {
+    animation: none;
+  }
+}
+
+/* One round of a dot: up and down again within 900 ms, then 300 ms of rest. Before its first
+   round a dot looks as it does at rest. */
+.fc-dot {
+  animation: fc-wave 1200ms infinite backwards;
+}
+
+.fc-dot:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.fc-dot:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+@keyframes fc-wave {
+  0% {
+    transform: translateY(0);
+    opacity: 0.35;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  37.5% {
+    transform: translateY(-6px);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  75%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+}

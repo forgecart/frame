@@ -1,0 +1,31 @@
+.fc-drawn-ring,
+.fc-drawn-tick {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+
+/* The ring begins where the tick will end, and closes there. */
+.fc-drawn-ring {
+  transform: rotate(-60deg);
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fc-drawn-ring {
+    animation: fc-draws 240ms ease-out backwards;
+  }
+
+  .fc-drawn-tick {
+    animation: fc-draws 240ms 140ms ease-out backwards;
+  }
+
+  @keyframes fc-draws {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+}

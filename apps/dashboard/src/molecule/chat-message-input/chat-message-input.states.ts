@@ -18,7 +18,7 @@ import {
 const SURFACE = { "--fc-stream-view-h": "100dvh" } as CSSProperties;
 
 /** `box` in a piece of the bar at the foot of the window, and `before` over it. */
-function barWith(box: ReactNode, before?: ReactNode) {
+export function barWith(box: ReactNode, before?: ReactNode) {
   return createElement(
     "div",
     { className: "flex min-h-[calc(100vh-3rem)] flex-col" },
