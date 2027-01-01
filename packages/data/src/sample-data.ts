@@ -30,10 +30,7 @@ export function sampleStateOf(
   return STATES.find((state) => state === cookie) ?? "signed-in";
 }
 
-/** Made-up data in one state. `keep` hears of the next one when somebody signs in or out. */
-export function sampleData(
-  state: SampleState,
-  keep: (state: SampleState) => void = () => {},
-): Data {
-  return samplePerson(state, keep);
+/** Made-up data in one state. */
+export function sampleData(state: SampleState): Data {
+  return samplePerson(state);
 }

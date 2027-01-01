@@ -9,12 +9,7 @@ import {
 } from "react";
 
 import type { People, SignIn } from "./person/person.ts";
-import {
-  NO_DATA,
-  SAMPLE_COOKIE,
-  sampleData,
-  type SampleState,
-} from "./sample-data.ts";
+import { NO_DATA, sampleData, type SampleState } from "./sample-data.ts";
 
 /** All that the dashboard asks for. A call that fails throws a `DataFault`. */
 export interface Data {
@@ -23,11 +18,6 @@ export interface Data {
 }
 
 const DataContext = createContext<Data | null>(null);
-
-/** The next page is asked for in the state in which this one ended. */
-function keepInCookie(state: SampleState): void {
-  document.cookie = `${SAMPLE_COOKIE}=${state}; path=/; SameSite=Lax`;
-}
 
 /** Hands the data of an open page down to `useData()`. */
 export function DataProvider({
@@ -38,9 +28,7 @@ export function DataProvider({
   sample: SampleState | null;
   children?: ReactNode;
 }) {
-  const [data] = useState(() =>
-    sample === null ? null : sampleData(sample, keepInCookie),
-  );
+  const [data] = useState(() => (sample === null ? null : sampleData(sample)));
   return createElement(DataContext, { value: data }, children);
 }
 

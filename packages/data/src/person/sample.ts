@@ -20,50 +20,27 @@ const SECOND: Person = {
 /** An answer takes a moment, as the engine's does. */
 const moment = () => new Promise<void>((over) => setTimeout(over));
 
-/**
- * Made-up people who sign in, change their name and sign out. No mail is sent:
- * what a link carries here is the page that was wanted, and any text opens it.
- * `keep` hears of the state after somebody signed in or out.
- */
+/** Made-up people who are signed in, or not, as `state` says. */
 export function samplePerson(
   state: SampleState,
-  keep: (state: SampleState) => void,
 ): Pick<Data, "signIn" | "people"> {
-  let now = state;
-  let person = state === "second-person" ? SECOND : FIRST;
-  /** The page wanted by whoever asked for a link here. */
-  let wanted: string | undefined;
+  const person = state === "second-person" ? SECOND : FIRST;
 
   async function reach(): Promise<void> {
     await moment();
-    if (now === "no-answer")
+    if (state === "no-answer")
       throw new DataFault({ code: "unavailable", kind: "no-answer" });
   }
   async function reachSignedIn(): Promise<void> {
     await reach();
-    if (now === "signed-out" || now === "refused")
+    if (state === "signed-out" || state === "refused")
       throw new DataFault({ code: "unauthenticated", kind: "refused" });
-  }
-  function become(next: SampleState): void {
-    now = next;
-    keep(next);
   }
 
   return {
     signIn: {
-      async askForLink(_address, returnTo) {
-        await reach();
-        wanted = returnTo;
-      },
-      async openLink(secret, confirmed) {
-        await reach();
-        if (wanted === undefined && !confirmed)
-          return { step: "confirm", address: person.emailAddress };
-        become("signed-in");
-        return { step: "signed-in", returnTo: wanted ?? secret };
-      },
       async read() {
-        if (now === "signed-out") {
+        if (state === "signed-out") {
           await reach();
           return null;
         }
@@ -73,19 +50,10 @@ export function samplePerson(
           emailAddress: person.emailAddress,
         };
       },
-      async signOut() {
-        await reach();
-        become("signed-out");
-      },
     },
     people: {
       async read() {
         await reachSignedIn();
-        return person;
-      },
-      async rename({ firstName, lastName }) {
-        await reachSignedIn();
-        person = { ...person, firstName, lastName };
         return person;
       },
     },

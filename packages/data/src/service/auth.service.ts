@@ -1,9 +1,9 @@
-import type { LinkOutcome, SignIn } from "../person/person.ts";
+import type { SignIn } from "../person/person.ts";
 import { SessionCheckOutcome } from "../type/auth.types.ts";
 import { classifySessionCheckFailure } from "../util/session-check.util.ts";
-import { resolveReturnTo } from "../util/validator.util.ts";
 import type { AdminService } from "./admin.service.ts";
 import type { AuthStore } from "./auth-store.service.ts";
+import { signOutAddress } from "./session-check.service.ts";
 
 const isRefusal = (fault: unknown) =>
   classifySessionCheckFailure(fault) === SessionCheckOutcome.REFUSED;
@@ -12,31 +12,9 @@ export function createAuthService(
   signIn: SignIn,
   admin: AdminService,
   store: AuthStore,
+  goTo: (address: string) => void,
 ) {
   return {
-    /**
-     * Asks for a mail with a link to sign in. The answer is the same for every
-     * address, so nobody learns whose addresses are known, and at most one link is
-     * sent per `LOGIN_LINK_RESEND_COOLDOWN_SECONDS`. `returnTo` is the page the
-     * sign-in continues to.
-     */
-    requestLoginLink(emailAddress: string, returnTo: string): Promise<void> {
-      return signIn.askForLink(emailAddress, resolveReturnTo(returnTo));
-    },
-
-    /**
-     * Opens the link of a mail. Once it signed the person in, `returnTo` is the
-     * path the sign-in continues to. It is checked again: it was away in between.
-     */
-    async loginWithLink(
-      secret: string,
-      confirmed = false,
-    ): Promise<LinkOutcome> {
-      const outcome = await signIn.openLink(secret, confirmed);
-      if (outcome.step === "confirm") return outcome;
-      return { ...outcome, returnTo: resolveReturnTo(outcome.returnTo) };
-    },
-
     /** Whether somebody is signed in. */
     async me(): Promise<boolean> {
       const session = await signIn.read();
@@ -60,16 +38,12 @@ export function createAuthService(
     },
 
     /**
-     * Ends the session. One that the engine does not take any more has ended
-     * already. When nobody answers, the person is still signed in, and hears so.
+     * Forgets the person at once and leads to the program in front of the
+     * dashboard, which ends the sign-in. The engine is asked nothing.
      */
-    async logout(): Promise<void> {
-      try {
-        await signIn.signOut();
-      } catch (fault) {
-        if (!isRefusal(fault)) throw fault;
-      }
+    logout(): void {
       store.getState().clearSession();
+      goTo(signOutAddress());
     },
   };
 }

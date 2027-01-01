@@ -9,7 +9,7 @@ import { mayOpen } from "./auth.guard.ts";
 
 const signedIn = sampleData("signed-in");
 const PRODUCTS = "/dashboard/products";
-const LOGIN = "/login?returnTo=%2Fdashboard%2Fproducts";
+const LOGIN = "/_forgecart/sign-in?return=%2Fdashboard%2Fproducts";
 
 /** The two reads of a check, each once with this fault: of the session, and of what the session opens. */
 function failingWith(fault: unknown): Data[] {
