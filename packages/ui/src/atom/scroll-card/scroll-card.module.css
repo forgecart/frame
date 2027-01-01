@@ -1,0 +1,172 @@
+/* Nothing is painted over the entries: an end that hides something fades the list's own content out through a
+   mask, as deep as the list is scrolled past that end and no deeper than the box of the end. */
+.dl-scroll-card {
+  --dl-scroll-card-lead: 3rem;
+}
+
+.dl-scroll-card-frame {
+  --dl-scroll-card-clear-start: max(
+    0px,
+    var(--dl-scroll-card-fade-start, 0px) - var(--dl-scroll-card-lead)
+  );
+  --dl-scroll-card-clear-end: max(
+    0px,
+    var(--dl-scroll-card-fade-end, 0px) - var(--dl-scroll-card-lead)
+  );
+}
+
+/* The list scrolls along one axis alone, and its inset for the keyboard is no less than an end is deep. The mask
+   has a solid strip for the scrollbar, whose lane a standing list always keeps, so its entries have one width. */
+.dl-scroll-card-viewport {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.5s ease-out;
+}
+
+.dl-scroll-card-viewport:hover {
+  scrollbar-color: color-mix(
+      in oklab,
+      var(--color-base-content) 30%,
+      transparent
+    )
+    transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dl-scroll-card-viewport {
+    scroll-behavior: smooth;
+  }
+}
+
+.dl-scroll-card[data-axis="vertical"] .dl-scroll-card-viewport {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-right: 0.5rem;
+  scroll-padding-top: 8rem;
+  scroll-padding-bottom: 8rem;
+  --dl-scroll-card-dissolve:
+    linear-gradient(#000, #000) right top / var(--dl-scroll-card-gutter, 0px)
+      100% no-repeat,
+    linear-gradient(
+        to bottom,
+        transparent var(--dl-scroll-card-clear-start),
+        #000 var(--dl-scroll-card-fade-start, 0px),
+        #000 calc(100% - var(--dl-scroll-card-fade-end, 0px)),
+        transparent calc(100% - var(--dl-scroll-card-clear-end))
+      )
+      left top / 100% 100% no-repeat;
+  -webkit-mask: var(--dl-scroll-card-dissolve);
+  mask: var(--dl-scroll-card-dissolve);
+}
+
+.dl-scroll-card[data-axis="horizontal"] .dl-scroll-card-viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-left: 8rem;
+  scroll-padding-right: 8rem;
+  --dl-scroll-card-dissolve:
+    linear-gradient(#000, #000) left bottom / 100%
+      var(--dl-scroll-card-gutter, 0px) no-repeat,
+    linear-gradient(
+        to right,
+        transparent var(--dl-scroll-card-clear-start),
+        #000 var(--dl-scroll-card-fade-start, 0px),
+        #000 calc(100% - var(--dl-scroll-card-fade-end, 0px)),
+        transparent calc(100% - var(--dl-scroll-card-clear-end))
+      )
+      left top / 100% 100% no-repeat;
+  -webkit-mask: var(--dl-scroll-card-dissolve);
+  mask: var(--dl-scroll-card-dissolve);
+}
+
+/* A lying list is one row as wide as its entries and never shrunk to the card: its box grows with each of them. */
+.dl-scroll-card[data-axis="horizontal"] .dl-scroll-card-content {
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+  min-width: 100%;
+  height: 100%;
+}
+
+/* An end is always laid out, so that it can be measured, and takes no press: an entry below the fading still
+   opens. Its count is seen, pressed and reached with Tab only while the end has `data-shown`. */
+.dl-scroll-card-edge {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  pointer-events: none;
+}
+
+.dl-scroll-card-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.dl-scroll-card-edge[data-shown] .dl-scroll-card-more {
+  opacity: 1;
+  visibility: visible;
+}
+
+.dl-scroll-card-more:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dl-scroll-card-more {
+    transition:
+      opacity 150ms ease-out,
+      visibility 0s linear 150ms;
+  }
+
+  .dl-scroll-card-edge[data-shown] .dl-scroll-card-more {
+    transition:
+      opacity 150ms ease-out,
+      visibility 0s;
+  }
+}
+
+.dl-scroll-card[data-axis="vertical"] .dl-scroll-card-edge {
+  left: 0;
+  right: var(--dl-scroll-card-gutter, 0px);
+  flex-direction: column;
+}
+
+.dl-scroll-card[data-axis="vertical"] .dl-scroll-card-edge-start {
+  top: 0;
+  padding-bottom: var(--dl-scroll-card-lead);
+}
+
+.dl-scroll-card[data-axis="vertical"] .dl-scroll-card-edge-end {
+  bottom: 0;
+  padding-top: var(--dl-scroll-card-lead);
+}
+
+.dl-scroll-card[data-axis="vertical"] .dl-scroll-card-more {
+  height: 1.75rem;
+}
+
+.dl-scroll-card[data-axis="horizontal"] .dl-scroll-card-edge {
+  top: 0;
+  bottom: var(--dl-scroll-card-gutter, 0px);
+}
+
+.dl-scroll-card[data-axis="horizontal"] .dl-scroll-card-edge-start {
+  left: 0;
+  padding-right: var(--dl-scroll-card-lead);
+}
+
+.dl-scroll-card[data-axis="horizontal"] .dl-scroll-card-edge-end {
+  right: 0;
+  padding-left: var(--dl-scroll-card-lead);
+}
+
+.dl-scroll-card[data-axis="horizontal"] .dl-scroll-card-more {
+  padding: 0 0.5rem;
+}
