@@ -2,6 +2,18 @@ import { english } from "@frame/ui/words/words.ts";
 
 export const words = english({
   title: "Domains",
+  notDone: "That didn't go through",
+  connectTitle: "Connect your domain",
+  address: "Web address",
+  addressHint: "shop.example.com",
+  use: "Where it leads",
+  connect: "Connect",
+  connecting: "Connecting…",
+  noAddress: "A valid web address is required",
+  disconnect: "Disconnect",
+  disconnecting: "Disconnecting…",
+  disconnectTitle: (name: string) => `Disconnect ${name}?`,
+  disconnectMessage: "It stops working at once. You can add it again.",
   connected: "Connected domains",
   emptyTitle: "No domains connected yet",
   emptyDescription:

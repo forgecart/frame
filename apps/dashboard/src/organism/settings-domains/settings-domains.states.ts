@@ -1,4 +1,4 @@
-import { createElement, useState, type ReactNode } from "react";
+import { createElement, Fragment, useState, type ReactNode } from "react";
 
 import { DataProvider } from "@frame/data/data.ts";
 import type { Domains } from "@frame/data/domains/domains.ts";
@@ -35,9 +35,14 @@ const severalAtOnce = (): Domains => ({
   read: async () => SEVERAL_DOMAINS,
 });
 
-/** The page over a line that counts how often the domains were read, also by another maker. */
+/**
+ * The page over two lines, which count for every maker: how often the domains were
+ * read, and how many were connected and disconnected.
+ */
 function Counted({ sample }: { sample: SampleState }) {
   const [readings, setReadings] = useState(0);
+  const [connected, setConnected] = useState(0);
+  const [disconnected, setDisconnected] = useState(0);
   const source = (): Domains => {
     const domains = sampleDomains(sample);
     return {
@@ -46,11 +51,29 @@ function Counted({ sample }: { sample: SampleState }) {
         setReadings((count) => count + 1);
         return domains.read(options);
       },
+      async enter(name, use) {
+        const domain = await domains.enter(name, use);
+        setConnected((count) => count + 1);
+        return domain;
+      },
+      async takeBack(name) {
+        await domains.takeBack(name);
+        setDisconnected((count) => count + 1);
+      },
     };
   };
   return pageOf(
     source,
-    createElement("p", { "data-testid": "domains-readings" }, readings),
+    createElement(
+      Fragment,
+      null,
+      createElement("p", { "data-testid": "domains-readings" }, readings),
+      createElement(
+        "p",
+        { "data-testid": "domains-writes" },
+        `${connected} connected, ${disconnected} disconnected`,
+      ),
+    ),
   );
 }
 
@@ -66,4 +89,6 @@ export const states: PartState[] = [
   counted("moving", "domains-moving"),
   counted("failed", "domains-failed"),
   counted("silent", "domains-silent"),
+  counted("refused", "domains-refused"),
+  counted("connect", "domains-waiting"),
 ];
