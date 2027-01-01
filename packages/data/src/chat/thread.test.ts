@@ -130,6 +130,7 @@ test("CPNL-0002 rows of the list and of the news stand by their place and once, 
   const begun = after(standing({ lastPlace: 12 }));
   const newest = row(13, { text: "The newer form" });
   const heard = takeNews(begun, told(newest));
+  assert.equal(begun.place, 12);
   assert.equal(placeOf(begun), null);
   assert.equal(placeOf(heard), null);
 
@@ -145,7 +146,8 @@ test("CPNL-0002 rows of the list and of the news stand by their place and once, 
   assert.deepEqual(placesOf(twice), [10, 11, 12, 13]);
 
   assert.equal(placeOf(putOlder(begun, list.slice(0, 3), false)), 12);
-  // A row with a lower place does not take the place back.
+  // A new row takes the place on, and one with a lower place does not take it back.
+  assert.equal(placeOf(takeNews(read, told(row(14)))), 14);
   assert.equal(placeOf(takeNews(read, told(row(11, { cut: true })))), 13);
   // Once rows are in, a standing does not say what the page has.
   assert.equal(placeOf(takeNews(read, standing({ lastPlace: 20 }))), 13);
@@ -310,4 +312,8 @@ test("a row that comes again does not stand alone in front of rows that were not
 
   const all = putOlder(read, rowsOf(1, 250), true);
   assert.deepEqual(placesOf(all), numbers(1, 300));
+
+  // Where no older row is left there is no gap.
+  const short = putOlder(after(), rowsOf(4, 6), true);
+  assert.deepEqual(placesOf(takeNews(short, told(message))), [3, 4, 5, 6]);
 });

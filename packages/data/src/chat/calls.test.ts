@@ -133,10 +133,14 @@ test("CPNL-0012 a call without a result runs only while its run works, and a lat
   assert.deepEqual(standsOf(working), [["row-1", "running", null]]);
   const stopping = takeNews(working, works("stopping"));
   assert.deepEqual(standsOf(stopping), [["row-1", "running", null]]);
+  // Of a state that this page does not know nobody can say that it runs.
+  const unclear = takeNews(stopping, works("unknown"));
+  assert.deepEqual(standsOf(unclear), [["row-1", "unfinished", null]]);
   const ended = takeNews(stopping, works(null));
   assert.deepEqual(standsOf(ended), [["row-1", "unfinished", null]]);
 
   const result = row(2, { kind: "result", callId: "a" });
+  assert.equal(NOT_KNOWN, "It is not known whether this ran.");
   const notKnown = told({ ...result, failed: true, text: NOT_KNOWN });
   for (const state of [working, ended])
     assert.deepEqual(standsOf(takeNews(state, notKnown)), [
