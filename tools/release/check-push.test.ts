@@ -16,7 +16,7 @@ const ROOT = join(import.meta.dirname, "../..");
 
 // Each of these is put together here, so that this file does not hold the form it speaks of.
 const KEY = "AK" + "IA" + "ABCDEFGHIJKLMNOP";
-const CLAUDE = ["noreply", "anthropic.com"].join("@");
+const PUBLIC = ["one", "users.noreply.github.com"].join("@");
 const HIDDEN = ["12+one[bot]", "users.noreply.github.com"].join("@");
 const OTHER = ["one", "shop.example"].join("@");
 
@@ -185,11 +185,11 @@ const places: {
   {
     what: "as a public address in any other line",
     make: ({ commit }) => {
-      commit(`feat: one\n\nwritten with ${CLAUDE}`);
+      commit(`feat: one\n\nwritten by ${PUBLIC}`);
     },
     place: /^[0-9a-f]{12} the message:3: a private word$/m,
     list: ADDRESSES,
-    word: CLAUDE,
+    word: PUBLIC,
   },
 ];
 
@@ -239,8 +239,6 @@ test("FRLS-0053 a push without a find arrives, and only its new commits are read
     [
       "feat: two",
       "",
-      `Co-authored-by: Claude <${CLAUDE}>`,
-      `Co-Authored-By: Claude <${CLAUDE}>`,
       `Co-authored-by: One <${HIDDEN}>`,
       `Co-Authored-By: One <${HIDDEN}>`,
     ].join("\n"),

@@ -20,8 +20,7 @@ import { readFileSync } from "node:fs";
 
 import { faultsOf, textOf, wordsOf } from "../check-public.mjs";
 
-/** The address with which Claude signs, and the place of the addresses that GitHub gives out to hide the real ones. */
-const CLAUDE = ["noreply", "anthropic.com"].join("@");
+/** The place of the addresses that GitHub gives out to hide the real ones. */
 const HIDDEN = ["", "users.noreply.github.com"].join("@");
 
 /** What git answers. What it would put in the place of an object is not what it sends, so it has to give the object itself. */
@@ -54,16 +53,15 @@ function privateWords(): RegExp[] {
   }
 }
 
-/** A message without the two kinds of public addresses in the lines that name who else made the commit. */
+/** A message without GitHub's own addresses in the lines that name who else made the commit. */
 function withoutPublicAddresses(message: string): string {
   return message
     .split("\n")
     .map((line) =>
       /^co-authored-by:/i.test(line)
-        ? line.replace(/[a-z0-9._+[\]-]+@[a-z0-9.-]+/gi, (address) => {
-            const small = address.toLowerCase();
-            return small === CLAUDE || small.endsWith(HIDDEN) ? "" : address;
-          })
+        ? line.replace(/[a-z0-9._+[\]-]+@[a-z0-9.-]+/gi, (address) =>
+            address.toLowerCase().endsWith(HIDDEN) ? "" : address,
+          )
         : line,
     )
     .join("\n");
