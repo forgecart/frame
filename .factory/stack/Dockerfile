@@ -40,7 +40,7 @@ RUN cd /tmp \
 # What a builder reads beside this repository and what does not belong into
 # it: a private image, which nobody gets without a login. The files belong to
 # root, so a builder reads them and cannot change them.
-COPY --from=registry.forgecart.com/staging/forgecart/frame-reference@sha256:b7439366c1807d9fa17e790d0e98de27bc9614502cf7decc90807bdc8560654e / /usr/lib/frame-reference/
+COPY --from=registry.forgecart.com/staging/forgecart/frame-reference@sha256:eb4bd039a5b3dd2153d5e49b646413bf572fcbda75392e56541f02f1f15a4336 / /usr/lib/frame-reference/
 RUN chmod -R a+rX,go-w /usr/lib/frame-reference
 
 # User 1000 of the base gets an empty home; the tools above live outside it.
