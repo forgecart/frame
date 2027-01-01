@@ -1,3 +1,5 @@
+import { availableParallelism } from "node:os";
+
 import { defineConfig } from "@playwright/test";
 
 /** Starts the build of an app on a free port of this computer, with `words` in its environment, and keeps the port in `<APP>_PORT`. */
@@ -28,6 +30,9 @@ const browser = process.env.FRAME_BROWSER;
 export default defineConfig({
   forbidOnly: process.env.CI !== undefined,
   fullyParallel: true,
+  // Half of the processors this process may use. Playwright's own default is half of all the computer has: in a container
+  // that may use 4 of 88 it started 44 browsers and ran out of 6 GiB of memory.
+  workers: Math.max(1, Math.floor(availableParallelism() / 2)),
   reporter: "list",
   use: {
     browserName: "chromium",
