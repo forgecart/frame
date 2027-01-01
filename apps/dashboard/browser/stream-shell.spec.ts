@@ -1,4 +1,6 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+
+import { expect, readyForDashboard, test } from "./dashboard-test.ts";
 
 const FIRST = "/dashboard/samples/first";
 
@@ -136,6 +138,7 @@ test("the server sends the frame together with the page", async ({
   baseURL,
 }) => {
   const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+  await readyForDashboard(page.context());
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
   await expect(frameOf(page).bar).toBeVisible();

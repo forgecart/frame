@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./dashboard-test.ts";
 
 test("DFRM-0006 an unknown address below /dashboard leads to /dashboard", async ({
   page,

@@ -4,13 +4,7 @@ import { useRef, type CSSProperties } from "react";
 
 import type { MenuItem, OpenEntry } from "../../type/sidebar.types.ts";
 import { useMenuPopout } from "../../util/menu-popout.ts";
-
-/** The address of a link: the route, and its query where it has one. */
-function addressOf({ route, query }: MenuItem): string | undefined {
-  return query === undefined
-    ? route
-    : `${route}?${new URLSearchParams(query).toString()}`;
-}
+import { addressOf } from "../../util/sidebar-nav.util.ts";
 
 /**
  * A GROUP OF THE SMALL SIDEBAR: its tile, and its pages in a pop-out beside the
