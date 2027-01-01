@@ -1,0 +1,272 @@
+/* The upper part of the bar itself while the menu is open, as wide as the plate and with its corners at
+   the top. Its glass is the plate's own, which grows up behind it (styles/pages/layout.css, THE CARD IS ONE
+   WITH THE PLATE). The menu hangs from the edge that moves and is cut where the bar begins: it comes up
+   with that edge, the store first, and goes down with it.
+
+   Where a tile or a row has a rule of its own in the sheet of the page too, `.nav` stands before the one
+   here: alone it would be the weaker of the two. */
+.nav {
+  /* What the box one types in keeps to the bar's edge. */
+  --fc-nav-inset: calc(var(--spacing) * 2);
+  /* A tile for a finger. */
+  --fc-tile-least: 4.5rem;
+  --fc-tile-words: var(--text-xs);
+  --fc-tile-line: 1rem;
+  --fc-tile-gap: calc(var(--spacing) * 0.75);
+  --fc-tile-side: 0px;
+  --fc-tile-icon: 1.375rem;
+  --fc-tile-pill-w: 3.5rem;
+  --fc-tile-pill-h: 2rem;
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  display: block;
+  isolation: isolate;
+  overflow: clip;
+  height: 0;
+  border-start-start-radius: var(--fc-command-bar-corner);
+  border-start-end-radius: var(--fc-command-bar-corner);
+  corner-shape: var(--theme-corner, round);
+  visibility: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  /* Two quick presses are two presses, and never enlarge the page. */
+  touch-action: manipulation;
+}
+
+.nav[data-open] {
+  height: var(--fc-command-bar-risen);
+  visibility: visible;
+}
+
+.fc-nav-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fc-nav-inset);
+  height: min(var(--fc-nav-height), var(--fc-command-bar-room));
+  padding: var(--fc-nav-inset) var(--fc-nav-inset) 0;
+}
+
+.fc-nav-head {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: var(--fc-nav-inset);
+  height: 2.75rem;
+}
+
+.fc-nav-head > :global(.fc-logo-tile) {
+  width: 2.75rem;
+  height: 100%;
+  flex: none;
+}
+
+/* The ground, the edge and the corners of the box one types in. */
+.fc-nav-box {
+  border: var(--line-width) solid
+    color-mix(in oklab, var(--color-base-content) 15%, transparent);
+  border-radius: var(--radius-box);
+  corner-shape: var(--theme-corner, round);
+  background-color: var(--color-base-100);
+}
+
+/* The way to the website: grey while it leads nowhere. */
+.fc-nav-website {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+}
+
+.fc-nav-website[aria-disabled] {
+  color: color-mix(in oklab, var(--color-base-content) 30%, transparent);
+}
+
+.fc-nav-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: clip;
+  container-type: inline-size;
+}
+
+.fc-nav-panel > :global(.fc-sidebar-entries) {
+  scrollbar-width: none;
+}
+
+.fc-nav-content {
+  padding: calc(var(--spacing) * 1.5);
+}
+
+.fc-nav-tiles {
+  display: grid;
+  grid-auto-flow: row dense;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Where a whole part has room in one line it stands in one: a word may take a little more than its share. */
+@container (width >= 30rem) {
+  .fc-nav-tiles {
+    grid-template-columns: repeat(var(--fc-nav-line), minmax(min-content, 1fr));
+  }
+}
+
+.fc-nav-rule {
+  margin: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
+}
+
+/* Its host has no box of its own elsewhere: here it is one of the tiles. */
+.fc-nav-person {
+  display: grid;
+}
+
+/* A finger's press is seen at once, as a pointer on it is. */
+.fc-nav-store:active,
+.fc-nav-website[href]:active {
+  background-color: color-mix(
+    in oklab,
+    var(--color-base-content) 7%,
+    var(--color-base-100)
+  );
+}
+
+@media (hover: hover) {
+  .fc-nav-store:hover,
+  .fc-nav-website[href]:hover {
+    background-color: color-mix(
+      in oklab,
+      var(--color-base-content) 7%,
+      var(--color-base-100)
+    );
+  }
+}
+
+/* A group's rows: none of their height while it is closed, all of it while it is open. They hang from the
+   top of their box, and it is the box that cuts them. */
+.fc-nav-rows {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-rows: 0fr;
+  overflow: clip;
+  opacity: 0;
+}
+
+.fc-nav-rows-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.fc-nav-rows-in {
+  align-self: start;
+  min-height: 0;
+}
+
+.fc-nav-rows-list {
+  display: grid;
+  margin-block: calc(var(--spacing) * 0.5) calc(var(--spacing) * 1.5);
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, var(--fc-nav-row, 8.25rem)), 1fr)
+  );
+  gap: calc(var(--spacing) * 0.5);
+  padding: calc(var(--spacing) * 1);
+  border-radius: calc(var(--radius-box) - var(--spacing) * 1.5);
+  background-color: var(--fc-entry-hover);
+}
+
+.nav .fc-nav-rows-list > :global(.menu-item) {
+  height: 2.75rem;
+}
+
+/* The open row's light is as clear as a tile's: the rows' grey does not come through it. */
+.nav .fc-nav-rows-list > :global(.menu-item.active)::before {
+  background-color: color-mix(
+    in oklab,
+    var(--fc-entry-light) 17%,
+    var(--color-base-100)
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav {
+    transition:
+      height var(--fc-command-bar-rise),
+      visibility 0s 520ms;
+  }
+
+  .nav[data-open] {
+    transition:
+      height var(--fc-command-bar-rise),
+      visibility 0s;
+  }
+
+  /* It goes as a whole, its tiles on it: down with the edge, and fading on the way. */
+  .fc-nav-body {
+    transition:
+      height var(--fc-command-bar-rise),
+      opacity 120ms ease-out;
+  }
+
+  .nav:not([data-open]) .fc-nav-body {
+    opacity: 0;
+    transition:
+      height var(--fc-command-bar-rise),
+      opacity 220ms ease-in 40ms;
+  }
+
+  /* A group's rows are seen for as long as their room is: they fade towards the end of the way. */
+  .fc-nav-rows {
+    transition:
+      grid-template-rows var(--fc-command-bar-rise),
+      opacity 240ms ease-in;
+  }
+
+  .fc-nav-rows-open {
+    transition:
+      grid-template-rows var(--fc-command-bar-rise),
+      opacity 200ms ease-out;
+  }
+
+  /* The parts come one shortly after the other, the last within 300 ms. They stand ready for the next time
+     once the menu is out of sight. */
+  .nav .fc-nav-step {
+    transition:
+      var(--fc-entry-turn),
+      opacity 160ms ease-out calc(20ms + var(--fc-at, 0) * 6ms),
+      translate 200ms var(--fc-command-bar-give)
+        calc(20ms + var(--fc-at, 0) * 6ms);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 0.75rem;
+    }
+  }
+
+  .nav:not([data-open]) .fc-nav-step {
+    opacity: 0;
+    translate: 0 0.75rem;
+    transition:
+      opacity 0s 300ms,
+      translate 0s 300ms;
+  }
+}
+
+/* Where little motion is wanted it stands at once, and only fades in. */
+@media (prefers-reduced-motion: reduce) {
+  .nav[data-open] {
+    transition: opacity 160ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  .nav:not([data-open]) {
+    opacity: 0;
+  }
+
+  .fc-nav-rows {
+    transition: opacity 160ms ease-out;
+  }
+}

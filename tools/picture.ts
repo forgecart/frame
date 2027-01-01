@@ -35,11 +35,22 @@ interface Shown {
   readonly wholePage: boolean;
   /** The address of a page of the dashboard itself. A state of the sheet has none. */
   readonly path?: string;
+  /** The one size it is taken in. Without it the picture has those of every part. */
+  readonly size?: Size;
+  /** The button that is pressed first, by its name: what it opens is in the picture. */
+  readonly press?: string;
 }
 
 /** The pages of the dashboard itself, beside the states of the sheet. */
 const PAGES: readonly Shown[] = [
   { state: "dashboard/home", wholePage: false, path: "/dashboard" },
+  {
+    state: "dashboard/menu",
+    wholePage: false,
+    path: "/dashboard",
+    size: "phone",
+    press: "Navigation",
+  },
 ];
 
 /** Pictures by their names, `<part>--<state>--<look>--<size>`. */
@@ -176,8 +187,9 @@ export async function takePictures(
     await page.clock.install({ time: NOW - 60_000 });
     await page.clock.pauseAt(NOW);
     let ground: PNG | undefined;
-    for (const { state, wholePage, path } of states) {
+    for (const { state, wholePage, path, size: only, press } of states) {
       if (size === "tablet" && !wholePage) continue;
+      if (only !== undefined && only !== size) continue;
       if (path === undefined) {
         await page.goto(`${address}/parts/${state}?look=${look}`);
         await page.waitForFunction(
@@ -188,6 +200,11 @@ export async function takePictures(
         // It knows no look in its address and follows the browser's own. The mark is there once the browser has taken the page over.
         await page.goto(`${address}${path}`);
         await page.locator("[data-stream-turn-address]").waitFor();
+      }
+      if (press !== undefined) {
+        await page.getByRole("button", { name: press }).click();
+        // A finger leaves no light on what it pressed.
+        await page.mouse.move(0, 0);
       }
       await page.evaluate(async () => {
         await document.fonts.load('16px "Inter Variable"');
