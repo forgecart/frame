@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { holdMovements } from "./hold-movements.ts";
+
 /** Opens a state of the sheet, once its page can be used, with what a person meets there. */
 async function open(page: Page, part: string, state: string) {
   await page.goto(`/parts/${part}/${state}?look=light`);
@@ -11,33 +13,11 @@ async function open(page: Page, part: string, state: string) {
     status: page.getByRole("status"),
     retry: page.getByRole("button", { name: "Retry", exact: true }),
     newChat: page.getByRole("button", { name: "New chat", exact: true }),
+    takeAway: page.getByRole("button", { name: "Take away", exact: true }),
     drawAgain: page.getByRole("button", { name: "Draw again", exact: true }),
     box: page.getByRole("textbox", { name: "Box" }),
     told: page.getByTestId("told"),
   };
-}
-
-/** Presses `Take away` and holds every movement of the page as soon as the lines go. */
-async function takeAwayAndHold(page: Page) {
-  await page.evaluate(async () => {
-    const plate = document.querySelector(".fc-command-bar-pieces")!;
-    const goes = new Promise<void>((told) => {
-      new MutationObserver((_, observer) => {
-        if (
-          plate.querySelector(".fc-chat-piece-out, .fc-chat-pieces-out") ===
-          null
-        )
-          return;
-        observer.disconnect();
-        told();
-      }).observe(plate, { attributeFilter: ["class"], subtree: true });
-    });
-    [...document.querySelectorAll("button")]
-      .find(({ textContent }) => textContent === "Take away")!
-      .click();
-    await goes;
-    for (const movement of document.getAnimations()) movement.pause();
-  });
 }
 
 test("CPNL-0225 only a lost connection can be tried again, and a conversation that was put aside leads to a new one", async ({
@@ -68,7 +48,7 @@ test("CPNL-0225 only a lost connection can be tried again, and a conversation th
 });
 
 test("each line plays its last movement and is gone then", async ({ page }) => {
-  const { offline, archived, strip, status, drawAgain } = await open(
+  const { offline, archived, strip, status, takeAway, drawAgain } = await open(
     page,
     "chat-offline-line",
     "tried",
@@ -82,7 +62,9 @@ test("each line plays its last movement and is gone then", async ({ page }) => {
     await expect(line).not.toContainClass("fc-chat-piece-out");
   await expect(block).not.toContainClass("fc-chat-pieces-out");
 
-  await takeAwayAndHold(page);
+  await holdMovements(page, ".fc-chat-piece-out, .fc-chat-pieces-out", () =>
+    takeAway.click(),
+  );
   for (const line of [offline, archived]) {
     await expect(line).toBeVisible();
     await expect(line).toContainClass("fc-chat-piece-out");

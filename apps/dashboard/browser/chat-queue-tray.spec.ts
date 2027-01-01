@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { holdMovements } from "./hold-movements.ts";
+
 /** A made-up message, with the number of its pictures. */
 interface Message {
   id: string;
@@ -56,23 +58,6 @@ async function open(page: Page, state = "given") {
         window.dispatchEvent(new CustomEvent("frame-queue", { detail }));
       }, queue),
   };
-}
-
-/** Takes every message away and holds every movement of the page as soon as the tray goes. */
-async function emptyAndHold(page: Page) {
-  await page.evaluate(async () => {
-    const tray = document.querySelector('[data-testid="chat-queue"]')!;
-    const goes = new Promise<void>((told) => {
-      new MutationObserver((_, observer) => {
-        if (!tray.classList.contains("fc-chat-pieces-out")) return;
-        observer.disconnect();
-        told();
-      }).observe(tray, { attributeFilter: ["class"] });
-    });
-    window.dispatchEvent(new CustomEvent("frame-queue", { detail: {} }));
-    await goes;
-    for (const movement of document.getAnimations()) movement.pause();
-  });
 }
 
 const rightEdgeOf = (part: Locator) =>
@@ -168,7 +153,7 @@ test("CPNL-0226 a message stands on one line as plain text, and the tray goes wi
   ).toBe(32);
   await expect(tray).not.toContainClass("fc-chat-pieces-out");
 
-  await emptyAndHold(page);
+  await holdMovements(page, ".fc-chat-pieces-out", () => give({}));
   await expect(tray).toContainClass("fc-chat-pieces-out");
   await expect(text).toHaveCount(2);
 

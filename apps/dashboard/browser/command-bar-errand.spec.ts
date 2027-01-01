@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { holdMovements } from "./hold-movements.ts";
+
 const READING = "Reading the Home page…";
 const CHANGING = "Changing the Home page…";
 const CHECKING = "Putting it on your site…";
@@ -21,35 +23,6 @@ async function open(page: Page) {
     give: (name: string) =>
       page.getByRole("button", { name, exact: true }).click(),
   };
-}
-
-/**
- * Presses the button `name` and holds every movement of the page as soon as an element in the bar
- * has the class `goes`.
- */
-async function giveAndHold(page: Page, name: string, goes: string) {
-  await page.evaluate(
-    async ([label, mark]) => {
-      const held = new Promise<void>((told) => {
-        new MutationObserver((_, observer) => {
-          if (document.querySelector(`footer [class*="${mark}"]`) === null)
-            return;
-          observer.disconnect();
-          for (const movement of document.getAnimations()) movement.pause();
-          told();
-        }).observe(document.querySelector("footer")!, {
-          subtree: true,
-          childList: true,
-          attributeFilter: ["class"],
-        });
-      });
-      [...document.querySelectorAll("button")]
-        .find(({ textContent }) => textContent === label)!
-        .click();
-      await held;
-    },
-    [name, goes],
-  );
 }
 
 /** Lets every movement of the page that has an end come to it. */
@@ -103,7 +76,9 @@ test("CPNL-0319 a new line rolls in, one is left afterwards, and the tab has its
   await expect(lines).toHaveText([READING]);
   await expect(lines).not.toHaveClass(/fc-errand-line-comes/);
 
-  await giveAndHold(page, "Change", "fc-errand-line-goes");
+  await holdMovements(page, '[class*="fc-errand-line-goes"]', () =>
+    give("Change"),
+  );
   await expect(lines).toHaveText([READING, CHANGING]);
   await expect(lines.nth(0)).toHaveClass(/fc-errand-line-goes/);
   await expect(lines.nth(1)).toHaveClass(/fc-errand-line-comes/);
@@ -167,7 +142,7 @@ test("the tab goes back behind the bar, and at once where less movement is asked
   await give("Read");
   await expect(tab).toBeVisible();
   await expect(tab).not.toContainClass("fc-chat-piece-out");
-  await giveAndHold(page, "Nothing", "fc-chat-piece-out");
+  await holdMovements(page, ".fc-chat-piece-out", () => give("Nothing"));
   await expect(tab).toContainClass("fc-chat-piece-out");
   await expect(tab).toContainText(READING);
   await endMovements(page);
