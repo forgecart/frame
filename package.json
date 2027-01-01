@@ -10,10 +10,11 @@
   },
   "scripts": {
     "dev": "pnpm --recursive --parallel --filter \"./apps/*\" run dev",
-    "check": "pnpm run format:check && pnpm run lint && pnpm run types && pnpm run test && pnpm run check:public && pnpm run check:storefront && pnpm run check:classes && pnpm run browser",
+    "check": "pnpm run format:check && pnpm run lint && pnpm run types && pnpm run test && pnpm run check:public && pnpm run check:storefront && pnpm run check:classes && pnpm run check:html && pnpm run browser",
     "build": "nx run-many --targets=build",
     "browser": "nx run-many --targets=build --projects=\"apps/*\" && node tools/browser.mjs",
     "check:classes": "node tools/check-classes.mjs",
+    "check:html": "node tools/check-html.mjs",
     "check:public": "node tools/check-public.mjs",
     "check:storefront": "node tools/check-storefront.mjs",
     "format": "prettier --write .",

@@ -29,7 +29,7 @@ export default async function RootLayout({
     // The script in the head writes on <html> what no server knows, so the two differ on purpose.
     <html lang="en" className="group group/html" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: FIRST_LOOK }} />
+        <script>{FIRST_LOOK}</script>
       </head>
       <body>
         <Providers sample={await sampleOfRequest()}>

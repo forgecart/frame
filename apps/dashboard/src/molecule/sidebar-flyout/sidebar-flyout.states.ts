@@ -118,7 +118,7 @@ function Tried() {
       createElement("h1", { ref: setHeading, tabIndex: -1 }, address),
       createElement("iframe", {
         title: "A small frame",
-        srcDoc: "<p>Something in a frame</p>",
+        src: "about:blank",
         width: 200,
         height: 100,
       }),
