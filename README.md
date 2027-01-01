@@ -55,6 +55,24 @@ A small part is an `atom`, a part made of atoms a `molecule`, a whole area of a 
 
 **Every shared part on one page.** Start the dashboard with `FRAME_PARTS_SHEET=1 pnpm dev` and open `/parts`: it lists each part with its states, for example a button that is busy, and draws each of them alone. A part brings its states in a file `<name>.states.ts` beside it. `pnpm check` compares each one with its picture in `packages/ui/browser/pictures`; when you change a look on purpose, `pnpm pictures --keep` takes the new pictures, and they belong to your change.
 
+## Settings
+
+Each app reads its settings from its environment once, when it starts. **An app on a computer of your own needs none of them:** it starts, asks no engine and says so in one line. Where one is missing that is needed, or one is wrong, the app ends and names it. It never writes the value.
+
+A file `.env` in the folder of an app can hold them: Next.js reads it by itself.
+
+| Name                      | What it is                                                                 | Which app reads it | When it may be missing                                                                                            |
+| ------------------------- | -------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `FORGECART_PLACE`         | where the app runs: `workspace`, `live` or `own-machine`                   | both               | on a computer of your own; without it the place is `own-machine`                                                  |
+| `FORGECART_ENGINE_URL`    | where this app calls the engine                                            | both               | on a computer of your own; the storefront needs it there together with `FORGECART_CREDENTIAL`, or neither of them |
+| `FORGECART_CREDENTIAL`    | the key with which the storefront's server reads its shop                  | the storefront     | on a computer of your own, together with `FORGECART_ENGINE_URL`                                                   |
+| `FORGECART_PUBLIC_ORIGIN` | the address at which people open this app                                  | both               | on a published site and on a computer of your own                                                                 |
+| `FORGECART_DASHBOARD_URL` | the address at which a shop owner signs in                                 | both               | on a computer of your own                                                                                         |
+| `FORGECART_DEV_ORIGINS`   | the addresses at which the dev server is opened, with a comma between them | both               | on a computer of your own; a published site does not read it                                                      |
+| `FORGECART_ERRORS_URL`    | where an error on the server is told                                       | both               | everywhere but in a workspace, and only there is it read                                                          |
+
+`workspace` is the dev server in a workspace at ForgeCart, `live` a published site and `own-machine` a computer of your own. In the first two an address has to begin with `https://`; one with `http://` is taken there only for the same machine.
+
 ## What it sends to others
 
 - **To ForgeCart:** nothing.
