@@ -1,8 +1,9 @@
 "use client";
 
-import { memo, type ComponentProps, type ReactElement } from "react";
+import { memo, useMemo, type ComponentProps, type ReactElement } from "react";
 
 import type { Cell, Piece } from "../../type/stream/piece.types.ts";
+import { piecesOf } from "../../util/stream/stream-markdown.ts";
 import { useWords } from "../../words/words.ts";
 import styles from "./stream-prose.module.css";
 import { words } from "./words.ts";
@@ -39,6 +40,35 @@ export const StreamPieces = memo(function StreamPieces({
     </div>
   );
 });
+
+/**
+ * ONE BLOCK OF AN ANSWER'S PROSE, READ AS MARKDOWN: {@link StreamPieces} with the
+ * pieces of a text. What the text holds of HTML is shown as it was written.
+ *
+ * @example
+ * <div className="text-base-content text-sm leading-6">
+ *   <StreamProse source="The page has a **larger title**." />
+ * </div>
+ */
+export function StreamProse({
+  source,
+  "aria-hidden": ariaHidden,
+  "data-testid": testId,
+}: {
+  /** The block as the assistant wrote it. */
+  source: string;
+  "aria-hidden"?: ComponentProps<"div">["aria-hidden"];
+  "data-testid"?: string;
+}) {
+  const pieces = useMemo(() => piecesOf(source), [source]);
+  return (
+    <StreamPieces
+      pieces={pieces}
+      aria-hidden={ariaHidden}
+      data-testid={testId}
+    />
+  );
+}
 
 /** The pieces in their order. They have no names of their own, so the place of each is its key. */
 function drawn(pieces: readonly Piece[]): ReactElement[] {
