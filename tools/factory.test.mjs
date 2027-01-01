@@ -75,7 +75,8 @@ test("what the builder commits is by the owner of the repository, whoever the pa
       join(import.meta.dirname, "check-public.mjs"),
       join(tree, "tools/check-public.mjs"),
     );
-    const owner = by("r03t", address);
+    // GitHub writes the name a person shows, which changes; the address stays.
+    const owner = by("A Shown Name", address);
     const bot = by("another", "another@shop.example");
     git(owner, "init", "--quiet");
     git(owner, "add", "--all");

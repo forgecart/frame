@@ -1,23 +1,28 @@
 "use client";
 
-import { notFound, redirect } from "next/navigation";
+import {
+  notFound,
+  redirect,
+  usePathname,
+  useSearchParams,
+} from "next/navigation";
 import { createElement, createRef, useState } from "react";
 
-import { StreamTurnFailed } from "../../../molecule/stream/stream-turn-failed/stream-turn-failed.tsx";
-import { StreamTurnScope } from "../../../molecule/stream/stream-turn-scope/stream-turn-scope.tsx";
-import { pagesOf } from "../../../page/pages.ts";
-import { StreamRouterProvider } from "../../../service/stream-router.service.ts";
+import { StreamTurnFailed } from "../../molecule/stream/stream-turn-failed/stream-turn-failed.tsx";
+import { StreamTurnScope } from "../../molecule/stream/stream-turn-scope/stream-turn-scope.tsx";
+import { pagesOf } from "../../page/pages.ts";
+import { StreamRouterProvider } from "../../service/stream-router.service.ts";
 import {
   StreamTurnOutletProvider,
   TurnPage,
   useFirstPage,
   useTurnPage,
   type FirstPage,
-} from "../../../service/stream-turn-outlet.service.ts";
-import { useStream } from "../../../service/stream.service.ts";
-import type { StreamPageTurn } from "../../../type/stream/stream.types.ts";
-import { urlPath } from "../../../util/stream/stream-url.ts";
-import { recognise } from "../../../util/stream/turn-recognizer.ts";
+} from "../../service/stream-turn-outlet.service.ts";
+import { useStream } from "../../service/stream.service.ts";
+import type { StreamPageTurn } from "../../type/stream/stream.types.ts";
+import { urlPath } from "../../util/stream/stream-url.ts";
+import { recognise } from "../../util/stream/turn-recognizer.ts";
 
 const HOME = "/dashboard";
 
@@ -26,17 +31,16 @@ const HOME = "/dashboard";
  * of a page, the column and the shell until those are here.
  */
 export function Column({
-  address,
   withSheetPages,
 }: {
-  /** The address the server was asked for, with its query. */
-  address: string;
   /** The server was started with the sample pages. The browser cannot know it by itself. */
   withSheetPages: boolean;
 }) {
   const pages = pagesOf(withSheetPages);
+  const path = usePathname();
+  const query = useSearchParams().toString();
   // Next.js may hand in another address later. The first page is the one of the first drawing.
-  const [first] = useState(address);
+  const [first] = useState(query === "" ? path : `${path}?${query}`);
   if (recognise(first, pages) === null) {
     // A copy without a page at `/dashboard` itself would be led there for ever.
     if (urlPath(first) === HOME) notFound();

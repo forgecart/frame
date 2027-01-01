@@ -26,7 +26,6 @@ export interface ThreadState {
   readonly working: Run | null;
   readonly last: Run | null;
   readonly writing: readonly PartInWriting[];
-  readonly anewAfter: number;
 }
 
 type PlacedRow = Row & { readonly place: number };
@@ -46,7 +45,6 @@ export function beginThread(id: string | null): ThreadState {
     working: null,
     last: null,
     writing: [],
-    anewAfter: 0,
   };
 }
 
@@ -61,7 +59,6 @@ export function takeNews(state: ThreadState, news: News): ThreadState {
         wait: news.wait,
         waiting: news.waiting,
         earlier: news.earlier,
-        anewAfter: news.anewAfter,
         place: state.isRead ? state.place : news.lastPlace,
         writing: standingParts(state.writing, news.working),
       });

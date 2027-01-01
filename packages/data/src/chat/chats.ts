@@ -15,8 +15,6 @@ export interface Chats {
   archive(id: string): Promise<Thread>;
   /** Deletes a conversation for good. One that is gone already fails with the code `chat.not_found`. */
   remove(id: string): Promise<void>;
-  /** From the next message on the assistant reads nothing of what was said before. */
-  beginAnew(id: string): Promise<Thread>;
   /** At most `size` rows whose place is below `before`, the newest first. Without `before` those that wait come first. */
   rows(
     threadId: string,
@@ -166,8 +164,6 @@ export type News =
       readonly waiting: readonly Row[];
       /** How many requests of the shop come before the first waiting message. */
       readonly earlier: number;
-      /** The assistant reads only what stands behind this place; 0 for everything. */
-      readonly anewAfter: number;
     }
   /** `finishedPart` is the number of the part that this row is; 0 for every other row. */
   | {

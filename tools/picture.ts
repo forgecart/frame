@@ -3,7 +3,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
-import type { Browser } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
 
@@ -57,6 +57,21 @@ async function statesOf(
     ({ state }) =>
       parts.length === 0 || parts.some((part) => state.startsWith(`${part}/`)),
   );
+}
+
+/**
+ * The picture of a page that has come to rest. A part that measures its boxes draws once more when it is
+ * shown again, so a picture is kept only when the next one has the same bytes.
+ */
+async function pictureAtRest(page: Page, state: string): Promise<Buffer> {
+  const take = () => page.screenshot({ animations: "disabled" });
+  let picture = await take();
+  for (let tries = 0; tries < 10; tries += 1) {
+    const next = await take();
+    if (next.equals(picture)) return picture;
+    picture = next;
+  }
+  throw new Error(`${state} does not come to rest.`);
 }
 
 /**
@@ -119,7 +134,7 @@ export async function takePictures(
       });
       taken.set(
         [...state.split("/"), look, size].join("--"),
-        await page.screenshot({ animations: "disabled" }),
+        await pictureAtRest(page, state),
       );
     }
     await page.close();

@@ -7,5 +7,4 @@ export const words = english({
   send: "Send",
   queue: "Queue message",
   stop: "Stop",
-  stopping: "Stopping…",
 });

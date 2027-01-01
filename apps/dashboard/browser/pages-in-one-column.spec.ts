@@ -53,6 +53,17 @@ function requestsOf(page: Page): string[] {
   return asked;
 }
 
+/** Next.js asks the server for the page once more, as after a broken file was mended, and has drawn the answer. */
+async function readAgain(page: Page) {
+  await page.evaluate(async () => {
+    const before = window.history.state;
+    Object(window).next.router.refresh();
+    // It writes the entry anew at the moment it draws what it got.
+    while (window.history.state === before)
+      await new Promise((done) => requestAnimationFrame(done));
+  });
+}
+
 /** Everything the page complains of. */
 function faultsOf(page: Page): string[] {
   const faults: string[] = [];
@@ -125,6 +136,57 @@ test("DFRM-0028 Back and Forward go through the three pages in the order in whic
   await expect(first.notes).toHaveValue("words of the first");
   await expect(second.notes).toHaveValue("words of the second");
   await expect(third.notes).toHaveValue("words of the third");
+});
+
+test("when Next.js reads the page again, every open page stays with its words", async ({
+  page,
+}) => {
+  const { first, second, third } = await openThree(page);
+  await expect(third.data).toHaveCount(2);
+  await page.waitForLoadState("networkidle");
+  const asked = requestsOf(page);
+  await readAgain(page);
+  await readAgain(page);
+
+  expect(await titles(page)).toEqual([
+    "First page",
+    "Second page",
+    "Third page",
+  ]);
+  await expect(first.notes).toHaveValue("words of the first");
+  await expect(second.notes).toHaveValue("words of the second");
+  await expect(third.notes).toHaveValue("words of the third");
+  expect(asked).toEqual([`fetch ${THIRD}`, `fetch ${THIRD}`]);
+});
+
+test("after Next.js read the page again, Back and Forward lead to the same pages", async ({
+  page,
+}) => {
+  const { first, second, third } = await openThree(page);
+  await expect(third.data).toHaveCount(2);
+  await page.waitForLoadState("networkidle");
+  const asked = requestsOf(page);
+  await readAgain(page);
+  await readAgain(page);
+
+  const isAt = async (one: typeof first, address: string) => {
+    await expect(page).toHaveURL(address);
+    await expect(one.box).toHaveAttribute("data-stream-turn-address");
+    await expect(page.locator("[data-stream-turn-address]")).toHaveCount(1);
+  };
+  await page.goBack();
+  await isAt(second, SECOND);
+  await page.goBack();
+  await isAt(first, FIRST);
+  await page.goForward();
+  await isAt(second, SECOND);
+  await page.goForward();
+  await isAt(third, THIRD);
+
+  await expect(first.notes).toHaveValue("words of the first");
+  await expect(second.notes).toHaveValue("words of the second");
+  await expect(third.notes).toHaveValue("words of the third");
+  expect(asked).toEqual([`fetch ${THIRD}`, `fetch ${THIRD}`]);
 });
 
 test("Back to an entry from before a reload opens its page at the foot, asks for the code of the page alone, and the page above keeps its words", async ({

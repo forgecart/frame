@@ -56,7 +56,6 @@ function works(state: Run["state"] | null): News {
     wait: "none",
     waiting: [],
     earlier: 0,
-    anewAfter: 0,
   };
 }
 
