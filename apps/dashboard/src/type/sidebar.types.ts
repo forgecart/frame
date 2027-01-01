@@ -72,7 +72,7 @@ export type PointerPlace = Pick<
 /** What a menu that pops out of its button is made of. */
 export interface MenuPopoutParts {
   /** The component's element. The button and the pop-out stand in it. */
-  host: HTMLElement;
+  host: () => HTMLElement | null;
   button: () => HTMLElement;
   /** The pop-out while it is open. */
   popout: () => HTMLElement | undefined;
