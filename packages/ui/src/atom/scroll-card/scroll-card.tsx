@@ -77,7 +77,7 @@ interface Kept {
  * the open page. The card scrolls itself, and nothing around it, until that one
  * is in sight: when it is drawn, when the mark moves, and when its size changes
  * while the entry was in sight. One that a person scrolled away stays away until
- * the mark moves.
+ * the mark moves, or the card was hidden and is shown again.
  *
  * @example
  * <ScrollCard className="h-80" itemWord="section" itemsWord="sections">
@@ -116,9 +116,11 @@ export function ScrollCard({
   // It draws nothing, so it is no state.
   const keptRef = useRef<Kept>({ element: null, held: false, lengths: [] });
 
-  /** Measures the card, once `follow` has seen to the marked entry. */
+  /** Measures the card, once `follow` has seen to the marked entry; `false` from it says that nothing moved. */
   const measure = useCallback(
-    (follow?: (kept: Kept, boxes: Boxes, axis: ScrollCardAxis) => void) => {
+    (
+      follow?: (kept: Kept, boxes: Boxes, axis: ScrollCardAxis) => false | void,
+    ) => {
       const viewport = viewportRef.current;
       const content = contentRef.current;
       const startEdge = startEdgeRef.current;
@@ -134,11 +136,10 @@ export function ScrollCard({
         !endCue
       )
         return;
-      // While the page or the card is hidden no box has a size: the card keeps
-      // its numbers, and what it knows of the marked entry.
-      if (!hasBox(viewport.getBoundingClientRect())) return;
       const boxes = { viewport, content, startEdge, endEdge, startCue, endCue };
-      follow?.(keptRef.current, boxes, axis);
+      if (follow?.(keptRef.current, boxes, axis) === false) return;
+      // While the page is hidden no box has a size: the card keeps its numbers.
+      if (!hasBox(viewport.getBoundingClientRect())) return;
       const next = read(boxes, axis);
       setMeasured((before) => (isSame(before, next) ? before : next));
     },
@@ -151,7 +152,7 @@ export function ScrollCard({
   // of an end of its count: `+10` is wider than `+9` and reaches over more.
   // A mark that moves changes no box.
   useEffect(() => {
-    const resizes = new ResizeObserver(() => measure(followSize));
+    const resizes = new ResizeObserver(() => measure(followBoxes));
     for (const { current: box } of [
       viewportRef,
       contentRef,
@@ -330,16 +331,10 @@ function isSame(one: Measured, other: Measured): boolean {
 /** Looks for the mark again. A newly marked entry is shown also when the last one was out of sight. */
 function followMark(kept: Kept, boxes: Boxes, axis: ScrollCardAxis) {
   const marked = boxes.content.querySelector(`[${KEPT_ATTRIBUTE}]`);
-  if (marked === kept.element) return;
+  if (marked === kept.element) return false;
   kept.element = marked;
   showKept(kept, boxes, axis);
   readKept(kept, boxes, axis);
-}
-
-/** After a change of size. The mark can have moved while the card was hidden, so it is looked for first. */
-function followSize(kept: Kept, boxes: Boxes, axis: ScrollCardAxis) {
-  followMark(kept, boxes, axis);
-  followBoxes(kept, boxes, axis);
 }
 
 /**

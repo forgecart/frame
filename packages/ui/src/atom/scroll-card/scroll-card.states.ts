@@ -63,10 +63,10 @@ function List({ entries, length, presses = 0, marked, ...card }: ListProps) {
 }
 
 /** A card below the edge of the window, in a page that scrolls too; its mark and its box can be changed. */
-function Kept() {
+function Kept({ hidden: startsHidden = false }: { hidden?: boolean }) {
   const [marked, setMarked] = useState(15);
   const [height, setHeight] = useState(320);
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(startsHidden);
 
   const button = (label: string, onClick: () => void) =>
     createElement("button", { type: "button", onClick }, label);
@@ -137,4 +137,10 @@ export const states: PartState[] = [
   lying("named-lying", "w-160", { entries: 5, length: 250, ...sections }, true),
 
   { name: "kept", noPicture: true, draw: () => createElement(Kept) },
+  {
+    name: "kept-hidden",
+    noPicture: true,
+    draw: () => createElement(Kept, { hidden: true }),
+  },
+  lying("kept-lying", "w-160", { entries: 20, length: 120, marked: 15 }, true),
 ];
