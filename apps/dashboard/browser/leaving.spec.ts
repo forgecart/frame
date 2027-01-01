@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { holdMovements } from "./hold-movements.ts";
+
 /** Opens the line over the bar, once its page can be used, with what a person meets there. */
 async function open(page: Page) {
   await page.goto("/parts/leaving/tried?look=light");
@@ -16,25 +18,13 @@ async function open(page: Page) {
 }
 
 /**
- * Presses `Take away` and holds every movement of the page as soon as the line goes: that of the box
- * around the line too, which would take the line from under the pointer.
+ * Takes the line away and holds every movement of the page as soon as it goes: that of the box around the
+ * line too, which would take the line from under the pointer.
  */
-async function takeAwayAndHold(page: Page) {
-  await page.evaluate(async () => {
-    const line = document.querySelector(".fc-chat-piece")!;
-    const goes = new Promise<void>((told) => {
-      new MutationObserver((_, observer) => {
-        if (!line.classList.contains("fc-chat-piece-out")) return;
-        observer.disconnect();
-        told();
-      }).observe(line, { attributeFilter: ["class"] });
-    });
-    [...document.querySelectorAll("button")]
-      .find(({ textContent }) => textContent === "Take away")!
-      .click();
-    await goes;
-    for (const movement of document.getAnimations()) movement.pause();
-  });
+function takeAwayAndHold(page: Page) {
+  return holdMovements(page, ".fc-chat-piece-out", () =>
+    page.getByRole("button", { name: "Take away", exact: true }).click(),
+  );
 }
 
 /** Lets every movement of the page end, and waits until the page has heard of it. */
@@ -103,6 +93,33 @@ test("a part that comes back while it goes stays", async ({ page }) => {
   // It can go again, as at the first time.
   await takeAwayAndHold(page);
   await expect(line).toHaveAttribute("inert");
+  await endMovements(page);
+  await expect(line).toHaveCount(0);
+});
+
+test("a part that is taken away in the last moment of its first movement goes as well", async ({
+  page,
+}) => {
+  const { line } = await open(page);
+  await holdMovements(page, ".fc-chat-piece-out", () =>
+    page.evaluate(() => {
+      const piece = document.querySelector<HTMLElement>(".fc-chat-piece")!;
+      // Hidden and shown again it comes anew.
+      piece.style.display = "none";
+      piece.getBoundingClientRect();
+      piece.style.display = "";
+      const [comes] = piece.getAnimations();
+      const end = Number(comes.effect!.getComputedTiming().endTime);
+      // One millisecond is left, and the next drawing is later than that.
+      comes.startTime = Number(document.timeline.currentTime) - end + 1;
+      [...document.querySelectorAll("button")]
+        .find(({ textContent }) => textContent === "Take away")!
+        .click();
+    }),
+  );
+  await expect(line).toBeVisible();
+  await expect(line).toContainClass("fc-chat-piece-out");
+
   await endMovements(page);
   await expect(line).toHaveCount(0);
 });
