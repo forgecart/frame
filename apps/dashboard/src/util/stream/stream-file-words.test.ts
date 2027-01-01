@@ -11,7 +11,12 @@ const OF_THE_SITE = [
     "the Size chart page",
   ],
   ["apps/storefront/src/app/[locale]/about/page.tsx", "the About page"],
+  ["apps/storefront/src/app/[locale]/page.tsx", "the Home page"],
   ["apps/storefront/src/app/products/[slug]/page.tsx", "the product pages"],
+  [
+    "apps/storefront/src/app/[locale]/products/[slug]/page.tsx",
+    "the product pages",
+  ],
   ["apps/storefront/src/app/pages/[slug]/page.tsx", "your own pages"],
   ["apps/storefront/src/components/HeroSection.tsx", "the hero section"],
   ["packages/ui/src/atom/busy-button/index.ts", "the busy button"],
@@ -36,7 +41,7 @@ const OF_THE_DASHBOARD = [
   ["src/atom/stat-tile/index.ts", "the stat tile"],
   ["src/organism/orders/order-table/order-table.tsx", "the order table"],
   ["src/custom/sales/returns/returns.tsx", "the returns"],
-  // Everything else, and a `page` that the list of the pages does not find.
+  // Everything else, and a `page` that stands in no folder of a page.
   ["package.json", "a file"],
   ["src/app/dashboard/[[...page]]/page.tsx", "a file"],
   ["src/organism/orders/order-table/page.ts", "a file"],
