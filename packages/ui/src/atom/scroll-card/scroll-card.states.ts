@@ -1,4 +1,10 @@
-import { createElement, useEffect, useRef, type ComponentProps } from "react";
+import {
+  createElement,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 
 import type { PartState } from "../../sheet/part-state.ts";
 import { ScrollCard } from "./scroll-card.tsx";
@@ -13,10 +19,12 @@ interface ListProps extends Omit<
   length: number;
   /** How often the count at the end is pressed once the list is drawn. */
   presses?: number;
+  /** The number of the entry that the card keeps in sight. */
+  marked?: number;
 }
 
 /** A card of links that lead nowhere: the address alone says which was pressed. */
-function List({ entries, length, presses = 0, ...card }: ListProps) {
+function List({ entries, length, presses = 0, marked, ...card }: ListProps) {
   const pressed = useRef(0);
   useEffect(() => {
     const partOf = (id: string) =>
@@ -46,9 +54,40 @@ function List({ entries, length, presses = 0, ...card }: ListProps) {
           href: `#entry-${index + 1}`,
           style: { display: "block", [size]: length },
           "data-dl-scroll-item": "",
+          "data-dl-scroll-keep": index + 1 === marked ? "" : undefined,
         },
         `Entry ${index + 1}`,
       ),
+    ),
+  );
+}
+
+/** A card below the edge of the window, in a page that scrolls too; its mark and its box can be changed. */
+function Kept({ hidden: startsHidden = false }: { hidden?: boolean }) {
+  const [marked, setMarked] = useState(15);
+  const [height, setHeight] = useState(320);
+  const [hidden, setHidden] = useState(startsHidden);
+
+  const button = (label: string, onClick: () => void) =>
+    createElement("button", { type: "button", onClick }, label);
+  return createElement(
+    "div",
+    { id: "page-around", className: "fixed inset-0 overflow-y-auto" },
+    button("Mark 3", () => setMarked(3)),
+    button("Mark 15", () => setMarked(15)),
+    button("Mark 20", () => setMarked(20)),
+    button("Lower", () => setHeight(240)),
+    button("Hide", () => setHidden((before) => !before)),
+    createElement("div", { style: { height: 1000 } }),
+    createElement(
+      "div",
+      { style: { width: 256, height, display: hidden ? "none" : undefined } },
+      createElement(List, {
+        className: "h-full",
+        entries: 20,
+        length: 32,
+        marked,
+      }),
     ),
   );
 }
@@ -96,4 +135,12 @@ export const states: PartState[] = [
   lying("one-page-lying", "w-160", { entries: 4, length: 200 }, true),
   standing("named", { entries: 5, length: 128, ...sections }, true),
   lying("named-lying", "w-160", { entries: 5, length: 250, ...sections }, true),
+
+  { name: "kept", noPicture: true, draw: () => createElement(Kept) },
+  {
+    name: "kept-hidden",
+    noPicture: true,
+    draw: () => createElement(Kept, { hidden: true }),
+  },
+  lying("kept-lying", "w-160", { entries: 20, length: 120, marked: 15 }, true),
 ];
