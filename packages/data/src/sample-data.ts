@@ -1,5 +1,6 @@
 import type { Data } from "./data.ts";
 import { samplePerson } from "./person/sample.ts";
+import { PUBLISH_STATES } from "./publish/sample.ts";
 import { sampleShops } from "./shop/sample.ts";
 
 /** The cookie in which a browser names the state it wants. It counts only where sample data is given at all. */
@@ -11,7 +12,8 @@ export const NO_DATA =
 
 /**
  * What can be seen with sample data: two people, nobody, a session that is refused,
- * an engine that does not answer, a shop that has no name yet, and a person without rights.
+ * an engine that does not answer, a shop that has no name yet, a person without rights,
+ * and each way in which a publish can stand.
  */
 const STATES = [
   "signed-in",
@@ -21,6 +23,7 @@ const STATES = [
   "no-answer",
   "shop-without-name",
   "without-rights",
+  ...PUBLISH_STATES,
 ] as const;
 export type SampleState = (typeof STATES)[number];
 

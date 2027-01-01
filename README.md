@@ -28,7 +28,7 @@ FRAME_SAMPLE_DATA=1 pnpm dev
 
 `pnpm dev` starts both apps and says at which address each of them is.
 
-**The dashboard shows made-up people, and only when you ask for them.** It has no engine to ask yet. With `FRAME_SAMPLE_DATA=1` at the start it opens for a made-up person who is signed in; without it `/dashboard` answers with an error, so that nobody takes made-up data for real. The cookie `frame-sample` names another state: `second-person`, `signed-out`, `refused` (the session has ended), `no-answer` (the engine cannot be reached), `shop-without-name` (the shop goes by its short code) or `without-rights` (the person may do nothing in the shop).
+**The dashboard shows made-up people, and only when you ask for them.** It has no engine to ask yet. With `FRAME_SAMPLE_DATA=1` at the start it opens for a made-up person who is signed in; without it `/dashboard` answers with an error, so that nobody takes made-up data for real. The cookie `frame-sample` names another state: `second-person`, `signed-out`, `refused` (the session has ended), `no-answer` (the engine cannot be reached), `shop-without-name` (the shop goes by its short code) or `without-rights` (the person may do nothing in the shop). Words that begin with `publish-` show a publish; the list of them stands in `packages/data/src/publish/sample.ts`.
 
 **Signing in is no part of this repository.** In a workspace a program of ForgeCart stands in front of the dashboard and answers at `/_forgecart/sign-in` and `/_forgecart/sign-out`. A dashboard on a computer of your own has no real sign-in yet, only the made-up people.
 
