@@ -24,7 +24,7 @@ test("every page that was found is in the list", () => {
   );
 });
 
-test("two pages with one address are refused, and both files are named", () => {
+test("DFRM-0036 two pages with one address are refused, and both files are named", () => {
   assert.throws(
     () =>
       pageListOf({
