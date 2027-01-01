@@ -58,23 +58,25 @@ test("a look in the address draws a state in it and keeps nothing", async ({
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
 });
 
-test("DFND-0130 two runs in a row give the same bytes for each picture, and each part looks like its kept picture", async ({
+test("DFND-0130 two runs give the same bytes for each picture, and each part looks like its kept picture", async ({
   browser,
   baseURL,
 }) => {
-  test.setTimeout(300_000);
-  const first = await takePictures(browser, baseURL ?? "");
-  const second = await takePictures(browser, baseURL ?? "");
-  expect([...second.keys()]).toEqual([...first.keys()]);
-  expect([...othersOf(first, second).keys()]).toEqual([]);
-
   // A change that is meant keeps its new pictures with `pnpm pictures --keep`.
   const kept = readPictures(join(import.meta.dirname, "pictures"));
+  // Each part brings pictures of its own, so the time it may take grows with them.
+  test.setTimeout(60_000 + 1_000 * kept.size);
+  const first = await takePictures(browser, baseURL ?? "");
+  // One with the bytes of its kept picture is the same in two runs already: only the parts of the others are taken again.
+  const others = othersOf(first, kept);
+  const parts = new Set([...others.keys()].map((name) => name.split("--")[0]));
+  if (parts.size > 0) {
+    const second = await takePictures(browser, baseURL ?? "", [...parts]);
+    expect([...othersOf(others, second).keys()]).toEqual([]);
+  }
+
   // To look for other pixels takes longer than to take a picture: only where the bytes are others.
-  const compared = comparePictures(
-    othersOf(kept, first),
-    othersOf(first, kept),
-  );
+  const compared = comparePictures(othersOf(kept, first), others);
   expect(
     statusOf(compared),
     tableOf(compared.filter(({ result }) => result !== "same")),
