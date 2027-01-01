@@ -367,6 +367,22 @@ test("the site is said to stand at a name that was taken back once that is enter
   assert.deepEqual(now().domains?.site, AT_SHOP);
 });
 
+test("the site has left a name that was taken back while the list was loading anew, and for the next shop it may stand there", async () => {
+  const { now, last, end } = await readyPageOf([SHOP], AT_SHOP);
+  void now().takeBack(SHOP);
+  const write = last();
+  now().reload();
+  await write.answer();
+  await last().answer(listOf([], AT_SHOP));
+  assert.equal(now().phase, "ready");
+  assert.equal(now().domains?.site, null);
+
+  end();
+  now().connect();
+  await last().answer(listOf([], AT_SHOP));
+  assert.deepEqual(now().domains?.site, AT_SHOP);
+});
+
 test("ODPG-0011 a list says that something moves while a name is not live or waits for the first publish", async () => {
   const unpublished: Site = { ...AT_SHOP, published: false };
   const shop = domainOf(SHOP, { use: "storefront" });

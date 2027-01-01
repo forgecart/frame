@@ -230,7 +230,6 @@ export function createDomainsStore(
     };
   });
 }
-export type DomainsStore = ReturnType<typeof createDomainsStore>;
 
 /** Takes a domain back. One that is gone already is what was asked for. */
 async function takeBackOnce(maker: Domains, name: string): Promise<void> {

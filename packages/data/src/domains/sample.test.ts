@@ -138,6 +138,18 @@ test("a domain of the sample has its entry and its times, and where nothing else
   });
   assert.deepEqual(names[0].lookedAt, new Date("2026-06-01T11:57:00Z"));
   assert.deepEqual(names[0].endsAt, new Date("2026-06-06T12:00:00Z"));
+
+  const several = await read(sampleDomains("domains-several"));
+  assert.deepEqual(
+    several.names.map(({ host }) => host?.target),
+    [
+      "names.example.net",
+      "names.example.net",
+      undefined,
+      "names.example.net",
+      undefined,
+    ],
+  );
 });
 
 test("a domain of the sample can be entered once and taken back, and the site leaves it with the next reading", async () => {

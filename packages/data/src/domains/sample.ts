@@ -29,7 +29,7 @@ export const DOMAIN_STATES = [
   "domains-site-not-there",
   /** Two names for the storefront; the second leads on to the first. */
   "domains-leads-on",
-  /** Five domains, each as far as no other. */
+  /** Five domains, each at another step. */
   "domains-several",
   /** One domain that is a step further at each reading from the third on. */
   "domains-moving",
