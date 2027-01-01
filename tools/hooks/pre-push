@@ -1,0 +1,4 @@
+#!/bin/sh
+# git starts this before each push, and any status but 0 stops the push.
+# It is off until somebody turns it on in their own copy: see the head of tools/release/check-push.ts.
+exec node tools/release/check-push.ts "$@"

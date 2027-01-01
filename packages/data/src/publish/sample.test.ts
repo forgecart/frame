@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { DataFault } from "../fault.ts";
+import { DataFault, type FaultKind } from "../fault.ts";
 import type { SampleState } from "../sample-data.ts";
 import { createPublishStore } from "./publish-store.ts";
-import { goToSite, publishState, type PublishState } from "./publish.ts";
+import {
+  goToSite,
+  publishState,
+  type DeploymentTold,
+  type PublishState,
+} from "./publish.ts";
 import { PUBLISH_STATES, samplePublish } from "./sample.ts";
 
 const ADDRESS = "https://blue-cups.shop.example";
@@ -38,6 +43,10 @@ test("each state of the sample shows the publish that its name says", async (t) 
     "publish-cut": ["building", undefined, ADDRESS],
     "publish-read-only": ["idle", undefined, ADDRESS],
     "publish-not-allowed": ["idle", undefined, ADDRESS],
+    "publish-refused": ["idle", undefined, ADDRESS],
+    "publish-package-off": ["idle", undefined, ADDRESS],
+    "publish-running-elsewhere": ["idle", undefined, ADDRESS],
+    "publish-answer-lost": ["idle", undefined, ADDRESS],
   };
   for (const name of PUBLISH_STATES) {
     const state = await firstOf(name);
@@ -74,8 +83,84 @@ test("each state of the sample shows the publish that its name says", async (t) 
       name,
     );
 
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
-  const { store, connect } = createPublishStore(samplePublish("publish-cut"));
+  const fault = (code: string, kind: FaultKind, text = "") =>
+    new DataFault({ code, kind, text });
+  await assert.rejects(
+    samplePublish("publish-refused").prepare(),
+    fault("board_history.no_version", "said-no", "Nothing was saved yet."),
+  );
+  await assert.rejects(
+    samplePublish("publish-package-off").publish("id-1", "version-3"),
+    fault("tenancy.package_off", "said-no", "The package of this shop is off."),
+  );
+
+  t.mock.timers.enable({
+    apis: ["setTimeout", "Date"],
+    now: Date.parse("2026-06-01T12:00:00Z"),
+  });
+  /** The answer of a call, which takes a moment of the clock. */
+  const answerOf = <Answer>(call: Promise<Answer>) => {
+    t.mock.timers.tick(1);
+    return call;
+  };
+  /** The calls in this state, and what an open connection has told of them last. */
+  const openIn = async (name: SampleState) => {
+    const calls = samplePublish(name);
+    let told: DeploymentTold | null = null;
+    void calls.watchDeployment((next) => {
+      told = next;
+    }, new AbortController().signal);
+    await answerOf(Promise.resolve());
+    await new Promise<void>((over) => setImmediate(over));
+    return {
+      calls,
+      last: () => told?.last ?? null,
+      shown: () => publishState(told),
+    };
+  };
+  const elsewhere = await openIn("publish-running-elsewhere");
+  await assert.rejects(
+    answerOf(elsewhere.calls.publish("id-1", "version-3")),
+    fault("deployment.publication_running", "said-no"),
+  );
+  for (const step of ["waiting", "building", "starting", "idle"]) {
+    assert.equal(elsewhere.shown().step, step);
+    assert.ok(!["id-1", "publish-1"].includes(elsewhere.last()?.id ?? "id-1"));
+    t.mock.timers.tick(1_000);
+  }
+
+  const lost = await openIn("publish-answer-lost");
+  await assert.rejects(
+    answerOf(lost.calls.publish("id-1", "version-3")),
+    fault("unavailable", "no-answer"),
+  );
+  assert.equal(
+    (await answerOf(lost.calls.readDeployment()))?.last?.id,
+    "publish-1",
+  );
+  const begun = await answerOf(lost.calls.publish("id-1", "version-3"));
+  assert.deepEqual([begun.id, begun.state], ["id-1", "waiting"]);
+  assert.equal(lost.last(), begun);
+  for (const step of ["building", "starting", "idle"]) {
+    t.mock.timers.tick(1_000);
+    assert.equal(lost.shown().step, step);
+  }
+
+  // The files that stop the publish stop the next one too.
+  for (const name of ["publish-files", "publish-many-files"] as const) {
+    const { calls, shown } = await openIn(name);
+    const { failure: before } = shown();
+    await answerOf(calls.prepare());
+    assert.equal(shown().step, "preparing", name);
+    t.mock.timers.tick(1_000);
+    assert.equal(shown().step, "failed", name);
+    assert.deepEqual(shown().failure, before, name);
+  }
+
+  const { store, connect } = createPublishStore(
+    samplePublish("publish-cut"),
+    () => "id-1",
+  );
   const wait = async (ms: number) => {
     t.mock.timers.tick(ms);
     await new Promise<void>((over) => setImmediate(over));
