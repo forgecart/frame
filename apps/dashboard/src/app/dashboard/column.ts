@@ -55,7 +55,7 @@ export function Column({
       null,
       createElement(
         StreamShell,
-        null,
+        { pages, address: first },
         createElement(OpenPages, { url: first }),
       ),
     ),

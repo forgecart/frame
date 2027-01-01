@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { startApp } from "../../../tools/start-app.ts";
+import { expect, test } from "./dashboard-test.ts";
 
 const FIRST = "/dashboard/samples/first";
 const SECOND = "/dashboard/samples/second/cups";
@@ -43,11 +44,12 @@ function titles(page: Page) {
     .evaluateAll((boxes) => boxes.map((box) => box.ariaLabel));
 }
 
-/** What the browser asks for from now on: the kind of it and where. */
+/** What the browser asks this computer for from now on: the kind of it and where. */
 function requestsOf(page: Page): string[] {
   const asked: string[] = [];
   page.on("request", (request) => {
-    const { pathname } = new URL(request.url());
+    const { hostname, pathname } = new URL(request.url());
+    if (hostname !== "127.0.0.1") return;
     asked.push(`${request.resourceType()} ${pathname}`);
   });
   return asked;

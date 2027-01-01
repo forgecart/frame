@@ -22,7 +22,11 @@ function shellWith(sample: ComponentProps<typeof DataProvider>["sample"]) {
     children: createElement(
       "div",
       { className: "fixed inset-0" },
-      createElement(StreamShell, null, createElement("h1", null, "Open page")),
+      createElement(
+        StreamShell,
+        { pages: [], address: "/dashboard" },
+        createElement("h1", null, "Open page"),
+      ),
     ),
   };
   return createElement(

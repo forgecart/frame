@@ -1,7 +1,9 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { expect, readyForDashboard, test } from "./dashboard-test.ts";
 
 const KEY = "__FORGECART_APPEARANCE_v1__";
 
@@ -75,6 +77,7 @@ test("DFND-0001 the first thing painted has the look that was chosen, or the mac
     const server = await slowly(baseURL ?? "");
     const page = await browser.newPage({ colorScheme: machine });
     try {
+      await readyForDashboard(page.context());
       if (theme !== undefined) await chose(page, theme);
       await page.goto(server.address, { waitUntil: "commit" });
       await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
@@ -182,8 +185,10 @@ test("DFND-0006 the typeface and the icons come from the server of the page, and
       return getComputedStyle(icon).getPropertyValue("--svg");
     }),
   ).toMatch(/^url\(["']?data:image\/svg\+xml/);
+  // Gravatar alone is asked besides, for the picture of the person.
   for (const { protocol, origin } of asked) {
-    expect(protocol === "data:" ? baseURL : origin).toBe(baseURL);
+    if (protocol !== "data:")
+      expect([baseURL, "https://www.gravatar.com"]).toContain(origin);
   }
 });
 
