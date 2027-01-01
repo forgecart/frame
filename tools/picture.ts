@@ -92,11 +92,12 @@ async function windowOf(page: Page): Promise<Buffer> {
   return page.screenshot({ animations: "disabled" });
 }
 
-/** Takes all that stands on a page away, for as long as the page is open, and gives its window. The body alone draws the ground, as high as it is. */
+/** Takes all that stands on a page out of it and gives its window. The body alone draws the ground, as high as it is. */
 async function groundOf(page: Page): Promise<PNG> {
-  await page.addStyleTag({
-    content:
-      "body { min-height: 100vh; } body > * { display: none !important; }",
+  // Out and not only hidden: a rule for a page that has some part in it, `body:has(...)`, would draw on the ground too.
+  await page.evaluate(() => {
+    document.body.replaceChildren();
+    document.body.style.minHeight = "100vh";
   });
   return PNG.sync.read(await windowOf(page));
 }
