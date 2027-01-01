@@ -443,6 +443,38 @@ test("PBTN-0005 a press publishes the version that its own preparation named, an
   assert.equal(asked.length, 2);
 });
 
+test("a version that another preparation saved is not published, also when the one of the press is never told to be over", async (t) => {
+  const { connect, press, asked, known, tell, wait, answer } = pageOf(t);
+  connect(true);
+  tell(toldAt(1, "live"));
+  void press();
+  await answer(preparingAt(2, 20));
+  tell(readyAt(3, 30, "v3"));
+  await settled();
+  assert.deepEqual(asked, ["prepare"]);
+  assert.equal(known().locked, true);
+
+  wait(180_000);
+  await settled();
+  assert.deepEqual(asked, ["prepare"]);
+  assert.equal(known().refusal?.kind, "no-answer");
+  assert.equal(known().locked, false);
+});
+
+test("what the connection tells before an answer comes counts, and the answer takes nothing of it back", async (t) => {
+  const { connect, press, asked, step, tell, answer } = pageOf(t);
+  connect(true);
+  tell(toldAt(1, "live"));
+  void press();
+  tell(readyAt(3, 10, "v2"));
+  await answer(preparingAt(2, 10));
+  assert.deepEqual(asked, ["prepare", "publish id-1 v2"]);
+
+  tell(toldAt(4, "building", { last: publishOf("id-1", "building") }));
+  await answer(publishOf("id-1", "waiting"));
+  assert.equal(step(), "building");
+});
+
 test("PBTN-0006 a lost answer is looked up, and a publish that did begin is shown and not told as a failure", async (t) => {
   const { press, asked, known, step, tell, answer, fail } =
     await publishingPageOf(t);
@@ -472,6 +504,16 @@ test("a publish that the connection tells of is not told as a failure, also when
   assert.deepEqual(asked, ["prepare", "publish id-1 v2", "read"]);
   assert.equal(known().refusal, null);
   assert.equal(step(), "building");
+});
+
+test("a reading that was overtaken still says that the publish began", async (t) => {
+  const { asked, known, step, tell, answer, fail } = await publishingPageOf(t);
+  await fail(NO_ANSWER);
+  tell(toldAt(4, "live", { last: publishOf("else", "live") }));
+  await answer(toldAt(3, "failed", { last: publishOf("id-1", "failed") }));
+  assert.deepEqual(asked, ["prepare", "publish id-1 v2", "read"]);
+  assert.equal(known().refusal, null);
+  assert.equal(step(), "idle");
 });
 
 test("PBTN-0007 a press within 60 seconds of a lost answer asks for the same publish, and a later one begins anew", async (t) => {
