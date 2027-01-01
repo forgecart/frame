@@ -3,44 +3,30 @@
    no height measured and none written. The steps clip themselves, which is what lets the row be
    nothing. The motion is the language's 200 ms ease-out, and only where motion is welcome: under
    reduced motion the panel is open or folded at once. */
-.panel {
+.fc-stream-tool-run-panel {
   display: grid;
   grid-template-rows: 0fr;
 }
 
-.run[data-open] > .panel {
+.fc-stream-tool-run[data-open] > .fc-stream-tool-run-panel {
   grid-template-rows: 1fr;
 }
 
-.steps {
-  min-width: 0;
+.fc-stream-tool-run-steps {
   min-height: 0;
   overflow: hidden;
 }
 
-/* The ring of a step that is reached with the keyboard stands 4px around its button. An open list does
-   not cut it at its edges. */
-.run[data-open] .steps {
-  overflow: clip;
-  overflow-clip-margin: 4px;
-}
-
-.run[data-open] .chevron {
-  rotate: 90deg;
-}
-
-/* The arrow of a step has a name of its own: it turns with its step, not with the run around it. */
-[aria-expanded="true"] > .stepChevron {
+.fc-stream-tool-run[data-open] .fc-stream-tool-run-chevron {
   rotate: 90deg;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .panel {
+  .fc-stream-tool-run-panel {
     transition: grid-template-rows 200ms ease-out;
   }
 
-  .chevron,
-  .stepChevron {
+  .fc-stream-tool-run-chevron {
     transition: rotate 200ms ease-out;
   }
 }

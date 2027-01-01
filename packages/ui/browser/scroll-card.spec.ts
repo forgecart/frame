@@ -462,26 +462,20 @@ test("SETT-0031 the counts are called by the words the card was given, and with 
   }
 });
 
-test("while the page is hidden the card keeps its counts and its fading", async ({
+test("a card that was hidden and is shown again has its counts and its fading again", async ({
   page,
 }) => {
   const card = await open(page, "five-more");
   await scrollTo(card.list, 128);
   await expectHidden(card, [3, 3]);
-  await card.list.evaluate(async (element) => {
-    const measured = new Promise((resolve) => {
-      // The card hears of its boxes first, and has drawn a moment later.
-      const observer = new ResizeObserver(([{ contentRect }]) => {
-        if (contentRect.height > 0) return;
-        observer.disconnect();
-        setTimeout(resolve, 100);
-      });
-      observer.observe(element);
-    });
-    document.documentElement.style.display = "none";
-    await measured;
-  });
-  await expect(card.card).toHaveAttribute("data-hidden-start", "3");
-  await expect(card.card).toHaveAttribute("data-hidden-end", "3");
-  expect(await fadesOf(card.list)).toEqual(["76px", "76px"]);
+  const show = (display: string) =>
+    card.card.evaluate((element, value) => {
+      element.style.display = value;
+    }, display);
+  // Without a box there is nothing to count.
+  await show("none");
+  await expectHidden(card, [0, 0]);
+  await show("");
+  await expectHidden(card, [3, 3]);
+  await expect.poll(() => fadesOf(card.list)).toEqual(["76px", "76px"]);
 });

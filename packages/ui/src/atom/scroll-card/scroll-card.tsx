@@ -138,8 +138,6 @@ export function ScrollCard({
         return;
       const boxes = { viewport, content, startEdge, endEdge, startCue, endCue };
       if (follow?.(keptRef.current, boxes, axis) === false) return;
-      // While the page is hidden no box has a size: the card keeps its numbers.
-      if (!hasBox(viewport.getBoundingClientRect())) return;
       const next = read(boxes, axis);
       setMeasured((before) => (isSame(before, next) ? before : next));
     },

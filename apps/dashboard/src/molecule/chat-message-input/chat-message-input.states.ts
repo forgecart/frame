@@ -69,7 +69,7 @@ function Shown({ text = "", ...props }: ShownProps) {
   useEffect(() => box?.hold(text), [box, text]);
   return barWith(
     createElement(ChatMessageInput, {
-      onSend: () => true,
+      onSend: () => undefined,
       onStop: () => undefined,
       ...props,
       ref: setBox,
@@ -95,9 +95,6 @@ const SETTINGS = {
   sendable: true,
   queueing: false,
   stoppable: false,
-  stopping: false,
-  /** What a send is answered. */
-  taken: true,
 };
 
 /** The box with a button in each of its places, and over it what sets it and what it told. */
@@ -106,7 +103,6 @@ function Tried() {
   const [settings, setSettings] = useState(SETTINGS);
   const [sent, setSent] = useState<readonly string[]>([]);
   const [stops, setStops] = useState(0);
-  const { taken, ...props } = settings;
 
   const checks = Object.entries(settings).map(([name, checked]) =>
     createElement(
@@ -126,7 +122,10 @@ function Tried() {
     "div",
     { className: "flex flex-wrap items-center gap-4" },
     checks,
-    button("Put a sentence", () => box?.putSentence("make the title larger")),
+    button("Put a sentence", () =>
+      box?.putSentence(" make the title larger\n"),
+    ),
+    button("Put blanks", () => box?.putSentence(" \n ")),
     button("Hold a draft", () => box?.hold("A kept draft")),
     createElement("p", { "data-testid": "sent" }, JSON.stringify(sent)),
     createElement("p", { "data-testid": "stops" }, stops),
@@ -135,7 +134,7 @@ function Tried() {
     createElement(
       ChatMessageInput,
       {
-        ...props,
+        ...settings,
         ref: setBox,
         top: createElement(
           "div",
@@ -143,11 +142,7 @@ function Tried() {
           button("Over"),
         ),
         start: button("Before"),
-        besideStop: button("Beside"),
-        onSend: (text) => {
-          setSent((earlier) => [...earlier, text]);
-          return taken;
-        },
+        onSend: (text) => setSent((earlier) => [...earlier, text]),
         onStop: () => setStops((count) => count + 1),
       },
       button("Behind"),
