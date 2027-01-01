@@ -111,12 +111,24 @@ test("DFND-0222 the dashboard has no page to sign in with, and its first address
   });
 });
 
-test("DFND-0099 two people ask one running server at the same moment, 50 times, and each answer holds the name of its own person alone", async ({
+test("DFND-0099 two people ask one running server at the same moment, 50 times, and each answer holds the name of its own person and shop alone", async ({
   request,
 }) => {
   const people = [
-    { state: "signed-in", words: ["mira@shop.example", "Mira", "Sample"] },
-    { state: "second-person", words: ["joon@shop.example", "Joon", "Example"] },
+    {
+      state: "signed-in",
+      words: ["mira@shop.example", "Mira", "Sample", "blue-cups", "Blue Cups"],
+    },
+    {
+      state: "second-person",
+      words: [
+        "joon@shop.example",
+        "Joon",
+        "Example",
+        "red-plates",
+        "Red Plates",
+      ],
+    },
   ];
   for (let round = 0; round < 50; round += 1) {
     const pages = await Promise.all(
@@ -138,7 +150,6 @@ test("DFND-0099 two people ask one running server at the same moment, 50 times, 
 
 test("DFND-0102 after signing out nothing of the person is left in the browser's storage", async ({
   page,
-  baseURL,
 }) => {
   /** All that this browser keeps, but the cookie with the state of the sample. */
   const kept = async () => {
@@ -165,12 +176,15 @@ test("DFND-0102 after signing out nothing of the person is left in the browser's
   await page.goto("/dashboard");
   await page.waitForLoadState("networkidle");
   expect(await page.content()).toContain("mira@shop.example");
-  expect(await kept(), "signed in").toEqual(nothing);
+  expect(await kept(), "signed in").toEqual({
+    ...nothing,
+    local: { "fc-store-name": "shop-1 Blue Cups" },
+  });
 
-  await become(page, "signed-out", baseURL);
-  await page.goto("/dashboard");
+  await page.goto("/parts/open-shop/tried");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.waitForURL("/_forgecart/sign-out");
   await page.waitForLoadState("networkidle");
-  expect(new URL(page.url()).pathname).toBe("/_forgecart/sign-in");
   expect(await page.content()).not.toContain("mira@shop.example");
   expect(await kept(), "signed out").toEqual(nothing);
 });
