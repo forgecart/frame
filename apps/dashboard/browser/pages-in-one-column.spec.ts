@@ -202,6 +202,91 @@ test("DFRM-0029 a reload opens the page the address names, drawn by the server, 
   expect(faults).toEqual([]);
 });
 
+test("Back while a page is still on its way leads to the page before it, and the other one comes all the same", async ({
+  page,
+}) => {
+  await page.goto(FIRST);
+  const first = opened(page, "First page");
+  await first.notes.fill("words of the first");
+  await first.press("Third page");
+  await expect(page).toHaveURL(THIRD);
+  await page.goBack();
+  await expect(page).toHaveURL(FIRST);
+  await expect(page.locator("article[aria-busy]")).toHaveCount(1);
+  await expect(first.box).toHaveAttribute("data-stream-turn-address");
+
+  await expect(opened(page, "Third page").data).toHaveCount(2);
+  await expect(page).toHaveURL(FIRST);
+  await expect(first.notes).toHaveValue("words of the first");
+  await page.goForward();
+  await expect(page).toHaveURL(THIRD);
+  expect(await titles(page)).toEqual(["First page", "Third page"]);
+});
+
+test("of two pages with one address Back finds the older one, and a change in one leaves the other as it is", async ({
+  page,
+}) => {
+  await page.goto(FIRST);
+  await opened(page, "First page").press("Second page");
+  await opened(page, "Second page").press("First page");
+  const both = page.getByRole("article", { name: "First page" });
+  const lines = (at: number) => both.nth(at).locator("section li");
+  await expect(lines(1)).toHaveCount(3);
+  await expect(both.nth(1)).toHaveAttribute("data-stream-turn-address");
+
+  await page.goBack();
+  await expect(page).toHaveURL(SECOND);
+  await page.goBack();
+  await expect(page).toHaveURL(FIRST);
+  await expect(both.nth(0)).toHaveAttribute("data-stream-turn-address");
+  await both.nth(0).getByRole("button", { name: "Red" }).click();
+  await expect(lines(0)).toHaveText(["Tea cup"]);
+  await expect(lines(1)).toHaveCount(3);
+  await expect(both).toHaveCount(2);
+});
+
+test("an entry that the browser wrote for a place in the page is the page's own, and Back takes the place away again", async ({
+  page,
+}) => {
+  await page.goto(FIRST);
+  // While the page still loads, Next.js writes its address once more and takes the place away.
+  await page.waitForLoadState("networkidle");
+  const first = opened(page, "First page");
+  await first.notes.fill("words of the first");
+  const asked = requestsOf(page);
+  await page.evaluate(() => {
+    window.location.hash = "cups";
+  });
+  await expect(first.address).toContainText(`${FIRST}#cups`);
+  await first.press("Second page");
+  await expect(page).toHaveURL(SECOND);
+  await expect(opened(page, "Second page").data).toHaveCount(2);
+  await page.goBack();
+  await expect(page).toHaveURL(`${FIRST}#cups`);
+  await page.goBack();
+  await expect(page).toHaveURL(FIRST);
+  await expect(first.address).not.toContainText("#");
+  await expect(first.notes).toHaveValue("words of the first");
+  expect(await titles(page)).toEqual(["First page", "Second page"]);
+  for (const one of asked)
+    expect(one).toMatch(/^script \/_next\/static\/chunks\//);
+});
+
+test("on the way back from another site no box holds what was typed into another page", async ({
+  page,
+}) => {
+  const { third } = await openThree(page);
+  await third.press("All parts");
+  await expect(page).toHaveURL("/parts");
+  await page.goBack();
+  await expect(page).toHaveURL(THIRD);
+  await expect(third.box).toHaveAttribute("data-stream-turn", /\.1$/);
+  // The browser puts the words in when all of the page has come.
+  await page.waitForLoadState("networkidle");
+  expect(await titles(page)).toEqual(["Third page"]);
+  await expect(third.notes).toHaveValue("");
+});
+
 test("DFRM-0030 moving between open pages asks the server for nothing, and opening a new one asks only for its component and its data", async ({
   page,
 }) => {
@@ -324,7 +409,8 @@ test("DFRM-0033 a link that is pressed with the control key, with the middle but
     await link.click(press);
     const other = await opening;
     await expect(other).toHaveURL(SECOND);
-    expect(await titles(other)).toEqual(["Second page"]);
+    // A new tab has its address before it has its page.
+    await expect.poll(() => titles(other)).toEqual(["Second page"]);
     await other.close();
   }
   await expect(page).toHaveURL(FIRST);
@@ -366,6 +452,28 @@ test("DFRM-0034 a component that cannot be fetched gives a failed state in its o
   ]);
   await expect(failed).toHaveCount(0);
   await expect(first.notes).toHaveValue("words of the first");
+});
+
+test("a page with a mistake in it says so in its own place, opened or drawn by the server, and the pages around it keep their words", async ({
+  page,
+}) => {
+  const { first, second, third } = await openThree(page);
+  const failed = page.getByRole("article").filter({
+    has: page.getByText("This page couldn't be opened."),
+  });
+  await first.choose("With a mistake");
+  await expect(failed).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(3);
+  await expect(second.notes).toHaveValue("words of the second");
+  await expect(third.notes).toHaveValue("words of the third");
+  // The mistake is still there at the second try.
+  await failed.getByRole("button", { name: "Try again" }).click();
+  await expect(failed).toBeVisible();
+  await expect(third.notes).toHaveValue("words of the third");
+
+  const answer = await page.goto(`${FIRST}?mistake=1`);
+  expect(answer?.status()).toBe(200);
+  await expect(failed).toBeVisible();
 });
 
 test("a dashboard that was started without the sheet of the parts has no sample pages", async ({

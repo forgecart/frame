@@ -64,7 +64,14 @@ function openBrowser(...entries: Entry[]) {
     };
   }
 
+  const hearing = {
+    addEventListener: (kind: string, listener: (event: never) => void) =>
+      listeners.set(kind, listener),
+    removeEventListener: (kind: string) => listeners.delete(kind),
+  };
   const browser = {
+    ...hearing,
+    document: hearing,
     history: {
       get state() {
         return entries[at].state;
@@ -84,9 +91,6 @@ function openBrowser(...entries: Entry[]) {
       },
       origin,
     },
-    addEventListener: (kind: string, listener: (event: never) => void) =>
-      listeners.set(kind, listener),
-    removeEventListener: (kind: string) => listeners.delete(kind),
   };
   return {
     browser: browser as unknown as StreamBrowser,
@@ -172,6 +176,22 @@ test("another page gets an entry of its own, and Next.js hears each address", as
   ]);
   assert.deepEqual(heard, ["/dashboard/orders"]);
   assert.equal(stream().navigating, false);
+});
+
+test("of many changes of a query in a row Next.js hears the first ones alone, and each has the right address and its stamp", async () => {
+  const { router, stream, entries, heard, url, stamp } =
+    openWindow("/dashboard/orders");
+  const from = stream().address;
+  for (let letter = 1; letter <= 60; letter += 1) {
+    await router.go(`/dashboard/orders?q=${letter}`, { from, replace: true });
+    assert.equal(url(), `/dashboard/orders?q=${letter}`);
+    assert.equal(stamp(), from);
+  }
+  assert.equal(heard.length, 40);
+  assert.deepEqual(
+    entries.map(({ state }) => state),
+    [{ ...nextOf("this"), fcTurn: from }],
+  );
 });
 
 test("the page that is open, asked for again, adds no entry", async () => {
@@ -290,13 +310,19 @@ test("a page that is not the address changes its own query and its own pane, and
   await router.go("/dashboard/orders/7", { from, replace: true });
   assert.deepEqual(opened(), ["/dashboard/orders/7", "/dashboard/orders"]);
   assert.equal(stream().pageOf(settings ?? "")?.draw, 1);
+  // It stands in no other page now.
+  await router.go("/dashboard/orders/7?tab=2", { from });
+  assert.deepEqual(opened(), [
+    "/dashboard/orders/7?tab=2",
+    "/dashboard/orders",
+  ]);
   assert.deepEqual(entries, before);
   assert.equal(url(), "/dashboard/orders");
 
   // Another page is a turn of its own, whoever asks, and an address nobody knows replaces no entry of another's.
   await router.go("/dashboard/nobody", { from, replace: true });
   assert.deepEqual(opened(), [
-    "/dashboard/orders/7",
+    "/dashboard/orders/7?tab=2",
     "/dashboard/orders",
     "/dashboard",
   ]);

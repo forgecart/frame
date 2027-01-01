@@ -3,8 +3,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createElement, createRef, useState } from "react";
 
-import { ErrorState } from "@frame/ui/atom/error-state/error-state.tsx";
-
+import { StreamTurnFailed } from "../../../molecule/stream/stream-turn-failed/stream-turn-failed.tsx";
 import { StreamTurnScope } from "../../../molecule/stream/stream-turn-scope/stream-turn-scope.tsx";
 import { pagesOf } from "../../../page/pages.ts";
 import { StreamRouterProvider } from "../../../service/stream-router.service.ts";
@@ -91,7 +90,7 @@ function PlainFrame({ turn, first }: { turn: OpenPage; first?: FirstPage }) {
   const isLive = useStream(({ liveness }) => liveness.get(id) !== "unmounted");
   const isAddress = useStream((stream) => stream.address === id);
   const isInView = useStream((stream) => stream.centre === id);
-  const { page, failed, retry } = useTurnPage(turn, isLive, first);
+  const { page, failed, retry, onFail } = useTurnPage(turn, isLive, first);
 
   const seat = {
     id,
@@ -111,18 +110,12 @@ function PlainFrame({ turn, first }: { turn: OpenPage; first?: FirstPage }) {
       "data-stream-turn": id,
       "data-stream-turn-address": isAddress ? "" : undefined,
     },
-    failed &&
-      createElement(ErrorState, {
-        title: "This page couldn't be opened.",
-        description:
-          "ForgeCart couldn't load it. Check your connection, then try again.",
-        onRetry: retry,
-      }),
+    failed && createElement(StreamTurnFailed, { onRetry: retry }),
     page &&
       createElement(
         StreamTurnScope,
         { seat, page: page.recognised },
-        createElement(TurnPage, { page }),
+        createElement(TurnPage, { page, onFail }),
       ),
   );
 }

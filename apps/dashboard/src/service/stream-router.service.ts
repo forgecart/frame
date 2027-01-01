@@ -32,10 +32,22 @@ import { useStreamStore, type StreamStore } from "./stream.service.ts";
 /** The first address of the dashboard. One below it that no page has leads there, here as on the server. */
 const HOME = "/dashboard";
 
+/**
+ * Safari stops a page that writes its history 100 times in 10 seconds, and Next.js
+ * writes once more for each address it hears. Stopped there, it takes the whole
+ * dashboard off the screen. So it hears this many, which is half of them, and the
+ * rest is written past it: a page that writes each letter of a search into its query.
+ */
+const HEARD = { most: 40, within: 12_000 };
+
 /** What the browser gives to the router. */
 export type StreamBrowser = Pick<
   Window,
-  "history" | "location" | "addEventListener" | "removeEventListener"
+  | "document"
+  | "history"
+  | "location"
+  | "addEventListener"
+  | "removeEventListener"
 >;
 
 /** What the router reads of the frame around it. */
@@ -112,6 +124,8 @@ export function createStreamRouter(
   let latest = 0;
   /** What the entry on the screen carries, with all that Next.js keeps of this window. */
   let own: unknown = null;
+  /** When Next.js heard an address of late. */
+  let heard: number[] = [];
 
   /** The address the browser shows. */
   function shown(): string {
@@ -119,15 +133,30 @@ export function createStreamRouter(
     return `${pathname}${search}${hash}`;
   }
 
-  /** The browser's current entry shows `url` and belongs to `turnId`. */
-  function stamp(url: string, turnId: string | null): void {
+  /** Next.js may hear one more address now. */
+  function mayHear(): boolean {
+    const now = performance.now();
+    heard = heard.filter((at) => now - at < HEARD.within);
+    if (heard.length >= HEARD.most) return false;
+    heard.push(now);
+    return true;
+  }
+
+  /** The browser's entry shows `url` and belongs to `turnId`: the current one, or with `pushState` a new one. */
+  function stamp(
+    url: string,
+    turnId: string | null,
+    how: "pushState" | "replaceState" = "replaceState",
+  ): void {
+    const { history } = browser();
     // Next.js puts its own things in and takes the address over, but only from a state without them.
-    browser().history.replaceState(
-      turnId === null ? null : withTurnStamp(null, turnId),
+    const state = mayHear() ? null : own;
+    history[how](
+      turnId === null ? state : withTurnStamp(state, turnId),
       "",
       url,
     );
-    own = browser().history.state;
+    own = history.state;
   }
 
   /** The page on the screen goes, in the classic layout, which shows one page alone: it is asked first. */
@@ -184,16 +213,15 @@ export function createStreamRouter(
       const { address, land } = getState();
       const back = asked.trigger === "popstate";
       const again = verdict.kind === "in-place" && url === shown();
-      if (back || asked.replaceUrl || again) {
-        history.replaceState(back ? own : history.state, "", url);
-      } else {
-        // Whoever wrote the entry since may have lost the stamp, and Back needs it.
-        if (address !== null && turnStampOf(history.state) === null)
-          stamp(shown(), address);
-        history.pushState(history.state, "", url);
-      }
+      const adds = !back && !asked.replaceUrl && !again;
+      // An entry from before a reload has what Next.js keeps of another window.
+      if (back) history.replaceState(own, "", url);
+      // Whoever wrote the entry since may have lost the stamp, and Back needs it.
+      if (adds && address !== null && turnStampOf(history.state) === null)
+        stamp(shown(), address);
       const { scope } = around;
-      stamp(url, land({ verdict, url, facts, scope, wroteLocation: true }));
+      const turnId = land({ verdict, url, facts, scope, wroteLocation: true });
+      stamp(url, turnId, adds ? "pushState" : "replaceState");
       return true;
     } finally {
       if (id === latest) getState().setNavigating(false);
@@ -293,11 +321,12 @@ export function createStreamRouter(
       const from = browser();
       getState().arm(around.scope);
       begin();
-      from.addEventListener("click", onClick);
+      // React hears a press at the document too. Where a part keeps it from the row around it, it does not get to the window.
+      from.document.addEventListener("click", onClick);
       // Before Next.js, which listens to the same.
       from.addEventListener("popstate", onPopState, { capture: true });
       return () => {
-        from.removeEventListener("click", onClick);
+        from.document.removeEventListener("click", onClick);
         from.removeEventListener("popstate", onPopState, { capture: true });
         if (armed !== token) return;
         armed = null;

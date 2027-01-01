@@ -9,9 +9,13 @@ const CUPS = [
   { name: "Tea cup", colour: "red" },
 ];
 
-/** The cups of the colour that its own address names, or all of them, and a page that can give its place to another. */
+/**
+ * The cups of the colour that its own address names, or all of them. The page can
+ * give its place to another one, and can be drawn with a mistake in it.
+ */
 export function First() {
   const turn = useTurn();
+  if (turn?.query.mistake) throw new Error("The mistake of a sample page.");
   const colour = turn?.query.colour;
   const cups = CUPS.filter((cup) => !colour || cup.colour === colour);
   return createElement(
@@ -27,6 +31,7 @@ export function First() {
           ["All", "?"],
           ["Blue", "?colour=blue"],
           ["Red", "?colour=red"],
+          ["With a mistake", "?mistake=1"],
         ].map(([label, to]) =>
           createElement(
             "button",

@@ -32,8 +32,9 @@ test("DFND-0014 the page draws its content and after it the one place for the me
         ),
       ),
     );
+  // In the comments React marks where a page begins and ends.
   expect(drawn).toEqual([
-    '<div><article aria-label="Home" data-stream-turn data-stream-turn-address=""><h1>Home</h1></article></div>',
+    '<div><article aria-label="Home" data-stream-turn data-stream-turn-address=""><!--$--><h1>Home</h1><!--/$--></article></div>',
     '<div class="toast toast-top toast-end z-[9999]"></div>',
   ]);
 });

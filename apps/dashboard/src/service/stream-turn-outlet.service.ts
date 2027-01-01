@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  Component,
   createContext,
   createElement,
+  Suspense,
   use,
   useContext,
   useEffect,
@@ -185,8 +187,15 @@ export function useFirstPage(url: string): FirstPage {
 interface TurnPageState {
   /** The page that stands; `null` while it is on its way, or is not wanted. */
   readonly page: DrawnTurnPage | null;
-  /** Its code did not come. */
+  /** Its code did not come, or has a mistake. */
   readonly failed: boolean;
+}
+
+interface TurnPageHold extends TurnPageState {
+  /** The second try. */
+  retry(): void;
+  /** For `TurnPage`: the page could not be drawn. */
+  onFail(): void;
 }
 
 const NOTHING: TurnPageState = { page: null, failed: false };
@@ -200,7 +209,7 @@ export function useTurnPage(
   { url, draw }: Pick<StreamPageTurn, "url" | "draw">,
   live: boolean,
   first?: FirstPage,
-): TurnPageState & { retry(): void } {
+): TurnPageHold {
   const outlet = useTurnOutlet();
   const [state, setState] = useState<TurnPageState>(
     first === undefined
@@ -230,19 +239,58 @@ export function useTurnPage(
     if (live) drawer.follow(url, draw);
     else drawer.clear();
   }, [drawer, live, url, draw]);
-  return { ...state, retry: () => drawer.retry() };
+  return {
+    ...state,
+    retry: () => drawer.retry(),
+    onFail: () => setState({ page: null, failed: true }),
+  };
 }
 
-/** Draws the page of one turn: the page itself, or the page around it with the pane that is open. */
+/** Keeps the mistake of one page from the pages around it: without this, React takes all of them off the screen. */
+class PageBoundary extends Component<
+  { onFail(): void; children?: ReactNode },
+  { failed: boolean }
+> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  override componentDidCatch() {
+    this.props.onFail();
+  }
+
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/**
+ * Draws the page of one turn: the page itself, or the page around it with the pane
+ * that is open. `onFail` is told when it cannot be drawn. The server has no
+ * `PageBoundary`: there the `Suspense` keeps the mistake, and the browser draws the
+ * page again and finds it too.
+ */
 export function TurnPage({
   page: { component, pane, recognised },
+  onFail,
 }: {
   page: DrawnTurnPage;
+  onFail(): void;
 }) {
   return createElement(
-    component,
+    Suspense,
     null,
-    // A pane with another part in its address is another pane.
-    pane && createElement(pane, { key: urlPath(recognised.url) }),
+    createElement(
+      PageBoundary,
+      { onFail },
+      createElement(
+        component,
+        null,
+        // A pane with another part in its address is another pane.
+        pane && createElement(pane, { key: urlPath(recognised.url) }),
+      ),
+    ),
   );
 }

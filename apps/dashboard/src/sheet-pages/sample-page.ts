@@ -1,4 +1,4 @@
-import { createElement, type ReactNode } from "react";
+import { createElement, type MouseEvent, type ReactNode } from "react";
 
 import { PageHeader } from "@frame/ui/molecule/page-header/page-header.tsx";
 
@@ -11,6 +11,11 @@ const LINKS = [
   ["Third page", "/dashboard/samples/third"],
   ["All parts", "/parts"],
 ];
+
+/** As in a list with rows that are pressed too: a press on the link is not one on the row. */
+function keepFromRow(event: MouseEvent) {
+  event.stopPropagation();
+}
 
 function card(title: string, ...inside: readonly ReactNode[]) {
   return createElement(
@@ -51,7 +56,11 @@ export function SamplePage({
         "nav",
         { className: "flex flex-wrap gap-4" },
         LINKS.map(([label, href]) =>
-          createElement("a", { key: href, href, className: "link" }, label),
+          createElement(
+            "a",
+            { key: href, href, className: "link", onClick: keepFromRow },
+            label,
+          ),
         ),
       ),
     ),
