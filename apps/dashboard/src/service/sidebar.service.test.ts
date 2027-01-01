@@ -6,7 +6,7 @@ import { COVERS_ALL } from "@frame/data/service/permission.service.ts";
 import { page as home } from "../organism/home/page.ts";
 import type { PageFile, PageMenu } from "../page/page-file.ts";
 import type { MenuSection } from "../type/sidebar.types.ts";
-import { menuOf } from "./sidebar.service.ts";
+import { menuOf, settingsBandsOf } from "./sidebar.service.ts";
 
 function pageAt(address: string, more: Partial<PageFile> = {}): PageFile {
   return {
@@ -213,4 +213,101 @@ test("DFRM-0038 a person without the right for a page does not see its row, and 
     ["", [["Products", ["Stock"]]]],
     ["Sales", [["Orders", []]]],
   ]);
+});
+
+/** A page of the settings, in the band that `section` names. */
+function settingAt(
+  word: string,
+  label: string,
+  section: string,
+  place: number,
+  more: Partial<PageFile> = {},
+): PageFile {
+  return rowAt(
+    `/dashboard/settings/${word}`,
+    label,
+    { section, place, icon: `lucide--${word}` },
+    { under: "settings", ...more },
+  );
+}
+
+test("SETT-0001 the page files below the settings make the bands with their entries in order, each with its label, its icon and its whole address", () => {
+  const domains = settingAt("domains", "Domains", "store", 110);
+  const general = settingAt("general", "General", "store", 10);
+  const profile = settingAt("profile", "My profile", "account", 10);
+  const pages = [domains, general, profile, home];
+
+  const store = {
+    scope: "store",
+    label: "Store",
+    caption: "This store's configuration",
+    icon: "lucide--store",
+    groups: [
+      {
+        title: "",
+        items: [
+          {
+            label: "General",
+            icon: "lucide--general",
+            link: "/dashboard/settings/general",
+          },
+          {
+            label: "Domains",
+            icon: "lucide--domains",
+            link: "/dashboard/settings/domains",
+          },
+        ],
+      },
+    ],
+  };
+  const account = {
+    scope: "account",
+    label: "Account",
+    caption: "Your personal settings, across all stores",
+    icon: "lucide--user",
+    groups: [
+      {
+        title: "",
+        items: [
+          {
+            label: "My profile",
+            icon: "lucide--profile",
+            link: "/dashboard/settings/profile",
+          },
+        ],
+      },
+    ],
+  };
+  assert.deepEqual(settingsBandsOf(pages), [store, account]);
+  assert.deepEqual(settingsBandsOf([domains, general, home]), [store]);
+  assert.deepEqual(namesIn(menuOf(pages, [])), [["", [["Home", []]]]]);
+
+  // At one place the label decides, and the right that a page needs goes with its entry.
+  const tax = settingAt("tax", "Tax", "store", 10, { needs: "tax" });
+  const logs = settingAt("logs", "Logs", "store", 10);
+  const unlisted = pageAt("/dashboard/settings/tax/:id", { under: "settings" });
+  assert.deepEqual(
+    settingsBandsOf([tax, unlisted, logs, general])[0].groups[0].items.map(
+      ({ label, permission }) => [label, permission],
+    ),
+    [
+      ["General", undefined],
+      ["Logs", undefined],
+      ["Tax", "tax"],
+    ],
+  );
+});
+
+test("SETT-0004 a page whose section names a band that does not exist is refused, and the text holds the address of that page", () => {
+  assert.throws(
+    () =>
+      settingsBandsOf([
+        settingAt("general", "General", "store", 10),
+        settingAt("example", "Example", "shop", 20),
+      ]),
+    {
+      message:
+        'The page /dashboard/settings/example names the section "shop". A page of the settings stands in "store" or "account".',
+    },
+  );
 });

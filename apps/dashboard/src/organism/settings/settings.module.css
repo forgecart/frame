@@ -1,0 +1,167 @@
+/* THE MENU CARD'S CAP — how tall the menu beside the child may stand.
+
+   THE CARD ENDS THE SCROLLER'S OWN INSET OVER THE SCROLLER'S FOOT, wherever
+   it stands. The foot is the scroll box's floor, or the top of the command
+   bar where one floats over it (`--fc-stream-bar-h`, absent wherever no bar
+   stands). The inset is the pad the scroller keeps over and under its
+   content (`--fc-settings-menu-pad`: `--fc-page-stick-bottom` is that pad
+   negated, `styles/core/components.css` of packages/ui) — the gap a list's pager
+   keeps over the bar (`molecule/list-view/list-bounds.css`), so a page has one
+   gap over the bar whatever stands on it.
+
+   PINNED, the card's top is on the shell's rail line: the pad and
+   `--fc-page-rail-top` under the scroll box's top edge. What it may take
+   there is `--fc-settings-menu-room`: the scroll box's height less the bar's
+   reach, the pad at each end and the rail line. The height is the measured
+   one (`--settings-scroller-h`, `settings.tsx`) — the window's
+   stands in until it is read, and is too much wherever something stands over
+   the scroller (the offline notice).
+
+   AT REST the card stands LOWER than its rail line, and a cap that names one
+   resting place is wrong at every other. The cap this file replaces took off
+   where the menu rests under the PAGE's top (`--settings-menu-rest`) — right
+   for a page whose top is the column's top, which in the stream is the
+   session's first turn before it is scrolled, and nowhere else. A later turn
+   arrives with its separator's line at the column's top, its page under the
+   room that line keeps (`molecule/stream/stream-turn-frame`), and is read
+   from wherever the reader scrolls it to: there the card's foot stood under
+   the command bar — 17px at arrival, one more for every pixel scrolled back —
+   and pinned it ended 36px over the bar where the page keeps 16.
+
+   SO IN A STREAM TURN THE SCROLL ITSELF MOVES THE CAP. The grid the menu
+   stands in is the subject of a view timeline whose two lines are the
+   card's: the rail line above, and below it the scroller's
+   `scroll-padding-bottom` (`auto` in the inset) — the bar's reach, which the
+   stream's column declares (`styles/pages/layout.css`). One registered
+   length follows the grid's top between them: `--fc-settings-menu-sink`, how
+   far under its rail line the menu stands. It is 0 from the moment the menu
+   pins, and the room plus the pad when the grid's top is on the foot line;
+   the grid's top and the sink move with the scroll one for one, so the
+   straight line between the two is exact at every offset. The cap is the
+   room less the sink, and the card's foot is the pad over the bar at rest,
+   pinned and everywhere between.
+
+   The sink is a length the LAYOUT reads, so the card is laid out again on
+   every scrolled frame — but only while it is not pinned: pinned, the sink
+   is 0 for good and the scroll costs the card nothing. And the timeline
+   reads the grid's TOP alone, which no height of the card can move, so the
+   cap never feeds itself.
+
+   AND NOTHING OUTSIDE THE CARD MAY MOVE WITH IT. Beside a child shorter than
+   the menu, the card is what the grid — and with it the page and its turn —
+   is as tall as. A page whose height followed the scroll would feed it: the
+   stream keeps a reader who stands at the column's end at the end, so every
+   pixel the card grew was scrolled after, and every pixel scrolled grew the
+   card — measured on a short child, the column crept its whole sink on its own,
+   a frame and a ResizeObserver loop report at a time. So the NAV the card stands
+   in is held to the most the card ever takes, whatever the scroll: the menu's
+   whole height — its rows as they stand unscrolled (`--settings-menu-run`,
+   measured, `settings.tsx`) and the card's pad round them
+   (`--fc-settings-menu-inset`) — or the pinned room where that is less. The
+   card changes inside a box that does not.
+
+   NEVER SHORTER THAN ITS LEAST HEIGHT. A card whose top stands low in the
+   column — a turn coming up from under the bar — would be capped down to a
+   sliver. `--fc-settings-menu-least` is the least it stands: 16rem — its two
+   dissolving ends (`atom/scroll-card`) and three rows clear between them —
+   or, in a window too short for that, all it has where its page rests at
+   the column's top (`--fc-settings-menu-rest-room`, below), so the least
+   never pushes that resting card or a pinned one under the bar. (A turn that
+   lands under another's line rests that line's room lower — the hairline and
+   the room under it, less the scroller's inset — and in a window too short
+   for 16rem its landed card runs that far past the inset: 33px in a 460px
+   scroll box, where the least is 248px and the landed room 215px, as a
+   list's card does in such a window. It is met again one notch of scroll
+   later, where the page's top reaches the column's.) Lower than that the
+   card is not shortened: its foot runs on under the command bar as any
+   content does and comes up from under it with the scroll, the rule a list's
+   card keeps.
+
+   WHERE THE SCROLL CANNOT MOVE THE CAP IT IS THE CAP IT WAS:
+   `--fc-settings-menu-rest-room`, the room less how far under its rail line
+   the menu rests when its page's top is the column's top
+   (`--settings-menu-rest`, measured under the page's top). So it is outside a
+   turn: `--fc-stream-turn-pill-row` is declared by a turn's frame and by nothing
+   else (`molecule/stream/stream-turn-frame`)
+   — and in a browser without view timelines or style queries. The resting term
+   is 0 wherever no resting place is measured: there the header scrolls away
+   once and the card is capped where it pins. */
+
+/* How far under its rail line the menu stands. Registered so a scroll-driven
+   animation can interpolate it; NOT inherited — it changes on every scrolled
+   frame while the menu is not pinned, and an inherited property would restyle
+   every row of the menu with it. */
+@property --fc-settings-menu-sink {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.fc-settings-columns {
+  --fc-settings-menu-pad: calc(-1 * var(--fc-page-stick-bottom));
+  --fc-settings-menu-room: calc(
+    var(--settings-scroller-h, 100dvh) - var(--fc-stream-bar-h, 0px) - 2 *
+      var(--fc-settings-menu-pad) - var(--fc-page-rail-top)
+  );
+  --fc-settings-menu-rest-room: calc(
+    var(--fc-settings-menu-room) -
+      max(0px, var(--settings-menu-rest, 0px) - var(--fc-page-rail-top))
+  );
+  --fc-settings-menu-inset: calc(var(--spacing) * 2);
+}
+
+.fc-settings-menu-card {
+  max-height: var(--fc-settings-menu-rest-room);
+}
+
+@supports (animation-timeline: view()) {
+  @container style(--fc-stream-turn-pill-row) {
+    .fc-settings-columns {
+      view-timeline-name: --fc-settings-columns;
+      view-timeline-axis: block;
+      view-timeline-inset: calc(
+          var(--fc-settings-menu-pad) + var(--fc-page-rail-top)
+        )
+        auto;
+    }
+
+    /* Before its rows are measured the nav is held to nothing, and below
+       48rem — the card not drawn, its rows without a height — to less than
+       the control it holds. */
+    .fc-settings-menu-nav {
+      min-height: min(
+        var(--settings-menu-run, 0px) + 2 * var(--fc-settings-menu-inset),
+        var(--fc-settings-menu-room)
+      );
+    }
+
+    /* Longhands throughout: the `animation` shorthand resets the timeline and
+       the range. The range runs from the grid's top on the foot line to the
+       grid's top on the rail line; filled both ways, so the sink stays at its
+       most below the first and at 0 past the second. */
+    .fc-settings-menu-card {
+      --fc-settings-menu-least: min(16rem, var(--fc-settings-menu-rest-room));
+      max-height: max(
+        var(--fc-settings-menu-least),
+        var(--fc-settings-menu-room) - var(--fc-settings-menu-sink)
+      );
+      animation-name: fc-settings-menu-sink;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --fc-settings-columns;
+      animation-range: entry-crossing 0% exit-crossing 0%;
+    }
+  }
+}
+
+@keyframes fc-settings-menu-sink {
+  from {
+    --fc-settings-menu-sink: calc(
+      var(--fc-settings-menu-room) + var(--fc-settings-menu-pad)
+    );
+  }
+
+  to {
+    --fc-settings-menu-sink: 0px;
+  }
+}

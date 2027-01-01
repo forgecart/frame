@@ -39,3 +39,27 @@ export function filterMenuItems<T extends MenuEntry<T>>(
     return item.route === undefined ? [] : [{ ...item, children: undefined }];
   });
 }
+
+/** What a band of the settings menu says of itself here. */
+interface SettingsBand {
+  groups: { items: { permission?: string }[] }[];
+}
+
+/**
+ * Drops the entries of the settings menu whose right is missing. A group left
+ * without entries goes, so that no title stands over nothing, and its band stays.
+ */
+export function filterSettingsBands<T extends SettingsBand>(
+  bands: readonly T[],
+  rights: readonly string[],
+): T[] {
+  return bands.map((band) => ({
+    ...band,
+    groups: band.groups
+      .map((group) => ({
+        ...group,
+        items: filterByPermission(group.items, rights),
+      }))
+      .filter((group) => group.items.length > 0),
+  }));
+}

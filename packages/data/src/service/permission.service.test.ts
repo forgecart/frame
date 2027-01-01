@@ -5,6 +5,7 @@ import {
   COVERS_ALL,
   filterByPermission,
   filterMenuItems,
+  filterSettingsBands,
   has,
 } from "./permission.service.ts";
 
@@ -76,4 +77,21 @@ test("DFND-0124 a right that is not in the list is answered no", () => {
 
 test("DFND-0125 a right in the list is answered yes", () => {
   assert.equal(has(["staff", "deploy"], "deploy"), true);
+});
+
+test("SETT-0006 an entry whose right the person does not hold is not in their menu, and the list of everybody stays as it is", () => {
+  const general: Entry = { label: "General" };
+  const design: Entry = { label: "Design", permission: "workspace.admin" };
+  const bands = [
+    { label: "Store", groups: [{ title: "", items: [general, design] }] },
+    { label: "Account", groups: [{ title: "Access", items: [design] }] },
+  ];
+  const before = structuredClone(bands);
+
+  assert.deepEqual(filterSettingsBands(bands, []), [
+    { label: "Store", groups: [{ title: "", items: [general] }] },
+    { label: "Account", groups: [] },
+  ]);
+  assert.deepEqual(filterSettingsBands(bands, [COVERS_ALL]), before);
+  assert.deepEqual(bands, before);
 });

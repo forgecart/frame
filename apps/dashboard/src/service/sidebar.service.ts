@@ -1,6 +1,11 @@
 import { filterMenuItems } from "@frame/data/service/permission.service.ts";
 
 import type { PageFile, PageMenu } from "../page/page-file.ts";
+import {
+  SETTINGS_NAV_BANDS,
+  type SettingsNavBand,
+  type SettingsNavItem,
+} from "../type/settings.types.ts";
 import type { MenuItem, MenuSection } from "../type/sidebar.types.ts";
 
 /** A page that has a row in the menu. */
@@ -22,6 +27,47 @@ export function menuOf(
       items: filterMenuItems(items, rights),
     }))
     .filter(({ items }) => items.length > 0);
+}
+
+/**
+ * The whole menu of the settings, made from the files of their pages: the bands
+ * with their entries. Nobody's rights are asked here, `filterSettingsBands` of
+ * the permission service does so. A band that no page names is not there.
+ */
+export function settingsBandsOf(pages: readonly PageFile[]): SettingsNavBand[] {
+  const rows = pages.filter(isInSettings).toSorted(byPlace);
+  for (const { address, menu } of rows) {
+    if (!SETTINGS_NAV_BANDS.some(({ scope }) => scope === menu.section))
+      throw new Error(
+        `The page ${address} names the section "${menu.section}". A page of the settings stands in "store" or "account".`,
+      );
+  }
+  return SETTINGS_NAV_BANDS.flatMap((band) => {
+    const items = rows
+      .filter(({ menu }) => menu.section === band.scope)
+      .map(settingsItemOf);
+    return items.length === 0
+      ? []
+      : [{ ...band, groups: [{ title: "", items }] }];
+  });
+}
+
+function isInSettings(page: PageFile): page is PageWithRow {
+  return page.menu !== undefined && page.under === "settings";
+}
+
+/** The entry of a page, without a key for what the page does not say. */
+function settingsItemOf({
+  address,
+  menu,
+  needs,
+}: PageWithRow): SettingsNavItem {
+  return {
+    label: menu.label,
+    icon: menu.icon,
+    link: address,
+    ...(needs === undefined ? {} : { permission: needs }),
+  };
 }
 
 /** A page inside another one has its row in the menu of that page, not in this one. */
