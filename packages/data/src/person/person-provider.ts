@@ -4,12 +4,19 @@ import {
   createContext,
   createElement,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from "react";
 import { useStore } from "zustand";
 
 import { useData } from "../data.ts";
+import {
+  openShopOf,
+  storeNameOf,
+  type NameStorage,
+} from "../service/channel.service.ts";
+import { has } from "../service/permission.service.ts";
 import {
   personServices,
   type PersonServices,
@@ -18,7 +25,16 @@ import {
 
 const PersonContext = createContext<PersonServices | null>(null);
 
-/** Hands down who is signed in, beginning with what the server read for this page. */
+/** It is looked up at each call: a server has none, and a browser may refuse it. */
+const browserStorage: NameStorage = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+  removeItem: (key) => window.localStorage.removeItem(key),
+};
+
+const NO_RIGHTS: readonly string[] = [];
+
+/** Hands down who is signed in and which shop is open, beginning with what the server read for this page. */
 export function PersonProvider({
   read,
   children,
@@ -29,8 +45,15 @@ export function PersonProvider({
   const data = useData();
   // With a full load of the next page nothing of the person stays in the browser's memory.
   const [services] = useState(() =>
-    personServices(data, (address) => window.location.assign(address), read),
+    personServices(
+      data,
+      (address) => window.location.assign(address),
+      read,
+      browserStorage,
+    ),
   );
+  // After the first drawing, which has to be the one of the server.
+  useEffect(() => services.channel.recallStoreName(), [services]);
   return createElement(PersonContext, { value: services }, children);
 }
 
@@ -45,6 +68,21 @@ export function usePerson() {
   const { store } = useServices();
   const person = useStore(store, (state) => state.person);
   return { person };
+}
+
+/** The open shop, null while none is loaded, what it is called, and the way to rename it. */
+export function useOpenShop() {
+  const { store, renameStore } = useServices().channel;
+  const shop = useStore(store, openShopOf);
+  const name = useStore(store, storeNameOf);
+  return { shop, name, renameStore };
+}
+
+/** What the person may do in the open shop: nothing while that is not read. */
+export function useRights() {
+  const { store } = useServices().channel;
+  const rights = useStore(store, (state) => state.rights) ?? NO_RIGHTS;
+  return { rights, has: (permission: string) => has(rights, permission) };
 }
 
 /** The way out: sign out. */
