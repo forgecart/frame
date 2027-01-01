@@ -74,10 +74,11 @@ export interface StreamGoing {
  * draws the page that the address names, and from then on the browser is in
  * charge: a press on a link, a page that goes somewhere and Back and Forward all
  * come here, and the router of Next.js never moves. So nothing of a page that
- * stands is drawn anew, and the server is not asked for it. Nobody calls `push()`,
- * `replace()` or `refresh()` of `useRouter()` while the frame stands: once another
- * page than the first is open, Next.js draws all of them anew then, and what was
- * typed is gone.
+ * stands is drawn anew, and the server is not asked for it. `refresh()` of
+ * `useRouter()` may be called and keeps every page: the column stands in the
+ * layout, and Next.js draws only the page in it anew. Nobody calls `push()` or
+ * `replace()` while the frame stands: they change the address without telling the
+ * column, which would go on showing the page it stood on.
  *
  * Every history entry a turn lands on is stamped with that turn's id, which is
  * how Back and Forward find the turn again instead of opening the page anew.
@@ -96,6 +97,13 @@ export interface StreamRouter {
    * page takes its place in it. Returns the function the shell calls when it leaves.
    */
   arm(): () => void;
+  /**
+   * Next.js may have written the browser's entry anew, which it does when it reads
+   * the page again. The stamp is gone then, and what Next.js keeps of this window is
+   * another thing than before. The entry gets its stamp back, and the next ones get
+   * what Next.js keeps now: given the old one, it waits for a piece that never comes.
+   */
+  takeOver(): void;
   /** Goes to `url`; `false` when a page that was asked stays, or another navigation took over. */
   go(url: string, going?: StreamGoing): Promise<boolean>;
   /**
@@ -333,6 +341,14 @@ export function createStreamRouter(
         getState().disarm();
       };
     },
+    takeOver() {
+      const { address } = getState();
+      if (armed === null || address === null) return;
+      const { history } = browser();
+      if (turnStampOf(history.state) !== null) return;
+      own = withTurnStamp(history.state, address);
+      history.replaceState(own, "");
+    },
     go,
     adoptUrl(turnId, url) {
       if (armed === null) return;
@@ -396,6 +412,8 @@ export function StreamRouterProvider({ children }: { children?: ReactNode }) {
   );
   // Before the effects of the pages: one of them may go on at once.
   useLayoutEffect(() => router.arm(), [router]);
+  // At each drawing: Next.js writes the entry right before.
+  useLayoutEffect(() => router.takeOver());
 
   return createElement(RouterContext, { value: router }, children);
 }

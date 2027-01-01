@@ -1,10 +1,8 @@
 import { redirect } from "next/navigation";
 
-import { PersonProvider } from "@frame/data/person/person-provider.ts";
+import { signInAddress } from "@frame/data/service/session-check.service.ts";
 
-import { dataOfRequest } from "../../../data/data-of-request.ts";
-import { mayOpen } from "../../../guard/auth.guard.ts";
-import { Column } from "./column.ts";
+import { checkOfRequest } from "../../../guard/check-of-request.ts";
 
 /** What stands behind the path of an address, with its `?`; empty when nothing does. */
 function queryOf(
@@ -19,25 +17,16 @@ function queryOf(
 }
 
 /**
- * Every address of the dashboard: draws the page that the asked one means, for whoever may open it.
- * From then on the browser is in charge, and the server is asked for no page that is opened there.
+ * Every address of the dashboard. It draws nothing: the layout draws the open pages. It sends whoever
+ * may not open the asked one to sign in, because a layout is never told the query.
  */
 export default async function Page({
   params,
   searchParams,
 }: PageProps<"/dashboard/[[...page]]">) {
+  if ("open" in (await checkOfRequest())) return null;
   const { page: parts = [] } = await params;
   const address =
     ["/dashboard", ...parts].join("/") + queryOf(await searchParams);
-  const may = await mayOpen(await dataOfRequest(), address);
-  if ("goTo" in may) redirect(may.goTo);
-
-  return (
-    <PersonProvider read={may.read}>
-      <Column
-        address={address}
-        withSheetPages={process.env.FRAME_PARTS_SHEET === "1"}
-      />
-    </PersonProvider>
-  );
+  redirect(signInAddress(address));
 }
