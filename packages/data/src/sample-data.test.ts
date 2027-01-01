@@ -62,6 +62,17 @@ test("DFND-0100 the sample answers all calls in all its states, and without the 
     rename: "said-no",
     rights: [],
   });
+  assert.deepEqual(await answersOf("domains-several"), signedIn);
+  assert.deepEqual(await answersOf("domains-read-only"), {
+    ...signedIn,
+    rename: "said-no",
+    rights: ["channel.domain.read"],
+  });
+  assert.deepEqual(await answersOf("domains-not-allowed"), {
+    ...signedIn,
+    rename: "said-no",
+    rights: [],
+  });
   assert.deepEqual(await answersOf("signed-out"), {
     session: null,
     person: "refused",
@@ -89,6 +100,7 @@ test("DFND-0100 the sample answers all calls in all its states, and without the 
     "signed-in",
     "second-person",
     "publish-live",
+    "domains-several",
     "other",
   ])
     for (const word of [undefined, "", "0", "true"])
@@ -99,6 +111,7 @@ test("DFND-0100 the sample answers all calls in all its states, and without the 
     "shop-without-name",
     "without-rights",
     "publish-live",
+    "domains-several",
   ])
     assert.equal(sampleStateOf("1", state), state);
   assert.equal(sampleStateOf("1", "other"), "signed-in");
