@@ -83,12 +83,12 @@
    so the chat component files stay untouched. `.textarea` lends the selector
    its weight only: inside a card the rule for fields on glass would win over
    the bare element. */
-fc-chat-message-input :is(textarea, .textarea):is(:focus, :focus-visible) {
+.fc-chat-message-input :is(textarea, .textarea):is(:focus, :focus-visible) {
   outline: none;
   box-shadow: none;
 }
 
-fc-chat-message-input > div:has(textarea:focus-visible) {
+.fc-chat-message-input > div:has(textarea:focus-visible) {
   box-shadow: 0 0 0 2px
     color-mix(in oklab, var(--color-accent) 35%, transparent);
 }
@@ -96,7 +96,8 @@ fc-chat-message-input > div:has(textarea:focus-visible) {
 /* The command bar's card draws NO ring of its own: the caret is the focus cue
    there (the design's command bar), and every button on the card keeps the
    global indicator. */
-fc-chat-message-input > div[data-appearance="bar"]:has(textarea:focus-visible) {
+.fc-chat-message-input
+  > div[data-appearance="bar"]:has(textarea:focus-visible) {
   box-shadow: none;
 }
 

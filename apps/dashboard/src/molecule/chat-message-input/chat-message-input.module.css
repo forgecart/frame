@@ -1,0 +1,44 @@
+/* THE ARROW KEEPS ITS PLACE: it has it while something is written, and while nothing is the place stays
+   free, so the box before it keeps its width and no word in it moves. The arrow that is gone is `inert`:
+   no press, no key and no screen reader finds it.
+
+   The curve is the plate's (styles/pages/layout.css, WHAT STANDS OVER THE PLATE MOVES). Motion only
+   where motion is welcome. */
+.fc-chat-shared-place {
+  display: grid;
+  flex-shrink: 0;
+  align-items: center;
+  justify-items: end;
+}
+
+.fc-chat-shared-place > * {
+  grid-area: 1 / 1;
+}
+
+.fc-chat-shared-place > [inert] {
+  opacity: 0;
+  scale: 0.4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fc-chat-shared-place > * {
+    transition:
+      opacity 180ms ease-out,
+      scale 460ms var(--fc-command-bar-spring),
+      background-color 200ms ease-out;
+  }
+}
+
+/* WHAT IS WRITTEN WITH HAS ONE PLACE, as wide as the row leaves it. The box round it is never positioned,
+   for a menu in it is placed against the bar. */
+.fc-chat-place {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  min-width: 0;
+}
+
+.fc-chat-place > * {
+  grid-area: 1 / 1;
+}
