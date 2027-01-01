@@ -1,0 +1,13 @@
+/* `source("../")`: Tailwind looks for class names in the folder `src` of the storefront and nowhere else. */
+@import "tailwindcss" source("../");
+@import "@frame/ui/styles/typography.css";
+@import "@frame/ui/styles/daisyui.css";
+@import "../theme.css";
+
+/* A swipe to the side does not leave the page. In a layer, so that theme.css counts over it too. */
+@layer base {
+  html,
+  body {
+    overscroll-behavior-x: none;
+  }
+}
