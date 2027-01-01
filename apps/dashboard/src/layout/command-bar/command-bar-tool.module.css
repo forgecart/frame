@@ -1,0 +1,70 @@
+/* It comes and goes as the open site's buttons do: its place is a grid of one
+   column, none of the tool's width while it is away and all of it while it is there. The tool keeps still
+   at the bar's end of that place and is cut where the box begins.
+
+   What it casts around itself is not cut: the place reaches that far over its neighbours, and leaves them
+   their presses. */
+.tool {
+  --fc-tool-cast: calc(var(--spacing) * 2.5);
+  display: grid;
+  flex: none;
+  grid-template-columns: 0fr;
+  overflow-x: clip;
+  margin-inline: calc(var(--fc-tool-cast) * -1);
+  padding-inline: var(--fc-tool-cast);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.tool[data-here] {
+  grid-template-columns: 1fr;
+  visibility: visible;
+}
+
+/* It grows out of its own middle, also while its place has no width. */
+.tool > div {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  pointer-events: auto;
+  transform-origin: calc(var(--spacing) * 6) 50%;
+}
+
+.tool[data-side="end"] > div {
+  justify-content: flex-end;
+  transform-origin: calc(100% - var(--spacing) * 6) 50%;
+}
+
+.tool:not([data-here]) > div {
+  opacity: 0;
+  scale: 0.7;
+  translate: 0 calc(var(--spacing) * 1.5);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tool {
+    transition:
+      grid-template-columns 440ms var(--fc-command-bar-give) 40ms,
+      visibility 0s 480ms;
+  }
+
+  .tool[data-here] {
+    transition:
+      grid-template-columns 560ms var(--fc-command-bar-give),
+      visibility 0s;
+  }
+
+  .tool > div {
+    transition:
+      opacity 140ms ease-out,
+      scale 260ms ease-out,
+      translate 260ms ease-out;
+  }
+
+  .tool[data-here] > div {
+    transition:
+      opacity 220ms ease-out 80ms,
+      scale 620ms var(--fc-command-bar-spring) 80ms,
+      translate 620ms var(--fc-command-bar-spring) 80ms;
+  }
+}
