@@ -7,7 +7,7 @@ interface FirstStepsKnown {
   readonly done: Readonly<Record<FirstStep, boolean>>;
   /** Each of the three questions has ended once, with an answer or with a fault. */
   readonly answered: boolean;
-  /** The person put the guide away. It stays away for this shop until the dashboard is loaded anew. */
+  /** The person put the guide away. It stays away until another shop is open or the dashboard is loaded anew. */
   readonly dismissed: boolean;
 }
 
