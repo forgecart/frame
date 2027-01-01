@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** The dashboard begins at the page to sign in. */
+/** The first address of the dashboard leads to its first page. */
 export default function Page(): never {
-  redirect("/login");
+  redirect("/dashboard");
 }

@@ -19,7 +19,7 @@ export function personServices(
 ) {
   const store = createAuthStore(read);
   const admin = createAdminService(data.people, store);
-  const auth = createAuthService(data.signIn, admin, store);
+  const auth = createAuthService(data.signIn, admin, store, goTo);
   const sessionCheck = createSessionCheck(auth, goTo, read?.unconfirmed);
   return { store, admin, auth, sessionCheck };
 }
