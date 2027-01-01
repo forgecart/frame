@@ -22,9 +22,15 @@ function opened(page: Page, title: string) {
   };
 }
 
+/** Opens an address, once the browser has taken the page over. A link that is pressed before that loads the next page anew, and a button does nothing. */
+async function start(page: Page, address: string) {
+  await page.goto(address);
+  await expect(page.locator("[data-stream-turn-address]")).toHaveCount(1);
+}
+
 /** Opens the first page and from it the second and the third. Each gets words of its own. */
 async function openThree(page: Page, address = FIRST) {
-  await page.goto(address);
+  await start(page, address);
   const first = opened(page, "First page");
   const second = opened(page, "Second page");
   const third = opened(page, "Third page");
@@ -267,7 +273,7 @@ test("DFRM-0029 a reload opens the page the address names, drawn by the server, 
 test("Back while a page is still on its way leads to the page before it, and the other one comes all the same", async ({
   page,
 }) => {
-  await page.goto(FIRST);
+  await start(page, FIRST);
   const first = opened(page, "First page");
   await first.notes.fill("words of the first");
   await first.press("Third page");
@@ -288,7 +294,7 @@ test("Back while a page is still on its way leads to the page before it, and the
 test("of two pages with one address Back finds the older one, and a change in one leaves the other as it is", async ({
   page,
 }) => {
-  await page.goto(FIRST);
+  await start(page, FIRST);
   await opened(page, "First page").press("Second page");
   await opened(page, "Second page").press("First page");
   const both = page.getByRole("article", { name: "First page" });
@@ -310,7 +316,7 @@ test("of two pages with one address Back finds the older one, and a change in on
 test("an entry that the browser wrote for a place in the page is the page's own, and Back takes the place away again", async ({
   page,
 }) => {
-  await page.goto(FIRST);
+  await start(page, FIRST);
   // While the page still loads, Next.js writes its address once more and takes the place away.
   await page.waitForLoadState("networkidle");
   const first = opened(page, "First page");
@@ -352,7 +358,7 @@ test("on the way back from another site no box holds what was typed into another
 test("DFRM-0030 moving between open pages asks the server for nothing, and opening a new one asks only for its component and its data", async ({
   page,
 }) => {
-  await page.goto(FIRST);
+  await start(page, FIRST);
   await page.waitForLoadState("networkidle");
   const asked = requestsOf(page);
   const first = opened(page, "First page");
@@ -388,7 +394,7 @@ test("DFRM-0030 moving between open pages asks the server for nothing, and openi
 test("DFRM-0031 a page that writes a filter into its query changes the address without a new turn, and Back takes the filter away again", async ({
   page,
 }) => {
-  await page.goto(FIRST);
+  await start(page, FIRST);
   const first = opened(page, "First page");
   await first.notes.fill("words of the first");
   await first.choose("Red");
@@ -413,7 +419,7 @@ test("DFRM-0031 a page that writes a filter into its query changes the address w
 test("DFRM-0032 another pane swaps the inner page, and the outer one keeps what was typed into it", async ({
   page,
 }) => {
-  await page.goto(SECOND);
+  await start(page, SECOND);
   const second = opened(page, "Second page");
   await second.notes.fill("words of the second");
   await second.press("Plates");
@@ -431,7 +437,7 @@ test("DFRM-0032 another pane swaps the inner page, and the outer one keeps what 
 test("a page that gives its place to another one is gone, the other one stands there, and the browser's entry is only changed when it is that page's own", async ({
   page,
 }) => {
-  await page.goto(FIRST);
+  await start(page, FIRST);
   const first = opened(page, "First page");
   await first.press("Second page");
   await expect(page).toHaveURL(SECOND);
@@ -459,9 +465,8 @@ test("DFRM-0033 a link that is pressed with the control key, with the middle but
   page,
   context,
 }) => {
-  await page.goto(FIRST);
+  await start(page, FIRST);
   const first = opened(page, "First page");
-  await expect(first.box).toHaveAttribute("data-stream-turn-address");
   const link = first.box.getByRole("link", { name: "Second page" });
   for (const press of [
     { modifiers: ["Control" as const] },
@@ -487,7 +492,7 @@ test("DFRM-0033 a link that is pressed with the control key, with the middle but
 test("DFRM-0034 a component that cannot be fetched gives a failed state in its own turn, and a second try draws it", async ({
   page,
 }) => {
-  await page.goto(FIRST);
+  await start(page, FIRST);
   await page.waitForLoadState("networkidle");
   const first = opened(page, "First page");
   await first.notes.fill("words of the first");
