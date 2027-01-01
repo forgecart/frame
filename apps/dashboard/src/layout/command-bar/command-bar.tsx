@@ -14,6 +14,7 @@ import { useWords } from "@frame/ui/words/words.ts";
 import { useSidebarPlate } from "../../service/sidebar-plate.service.ts";
 import { publishBarHeight } from "../../util/stream/stream-bar-height.ts";
 import { CommandBarTool } from "./command-bar-tool.tsx";
+import { CommandBarWebsite } from "./command-bar-website.tsx";
 import { changeLog } from "./place/change-log.ts";
 import { conversation } from "./place/conversation.ts";
 import { publish } from "./place/publish.ts";
@@ -228,12 +229,7 @@ export function CommandBar({
         {!onPhone && (
           <div className="flex h-12.5 items-center justify-self-end max-sm:hidden lg:pr-4 lg:pl-3">
             <CommandBarTool side="end" stands>
-              <span
-                className="btn btn-ghost btn-disabled btn-sm btn-square me-2"
-                aria-hidden="true"
-              >
-                <span className="iconify lucide--external-link size-4" />
-              </span>
+              <CommandBarWebsite className="btn btn-ghost btn-sm btn-square me-2" />
             </CommandBarTool>
           </div>
         )}

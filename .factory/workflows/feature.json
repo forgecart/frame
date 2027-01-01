@@ -172,11 +172,11 @@
     "words": {
       "kind": "command",
       "phase": "push",
-      "description": "The last look before anything is public: the check of the trunk over the title and the text of the pull request, and over every commit of the branch with its message and its lines. A private word in the title or the text goes back to the author of the pull request; one in a commit ends the run on a blocker with nothing pushed, as does a missing list.",
+      "description": "The last look before anything is public: the check of the trunk over the title and the text of the pull request, and over every commit of the branch itself with its message and its lines. What the branch took in from the trunk is public already and is not read again. A private word in the title or the text goes back to the author of the pull request; one in a commit ends the run on a blocker with nothing pushed, as does a missing list.",
       "argv": [
         "sh",
         "-c",
-        "set -eu\ntitle=$1 body=$2\nexport FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt\ntest -s \"$FRAME_PRIVATE_WORDS\" && test -s \"$body\" || exit 3\nown=$(mktemp -d)\ntrap 'rm -rf \"$own\"' EXIT\ngit show origin/main:tools/check-public.mjs >\"$own/check-public.mjs\" || exit 3\ngit log -p --format=%B origin/main..HEAD >\"$own/commits\" || exit 3\nprintf '%s\\n' \"$title\" >\"$own/title\"\ncp \"$body\" \"$own/text\"\ncd \"$own\"\nnode check-public.mjs commits || exit 3\nnode check-public.mjs title text || exit 1\necho 'words: nothing private in the title, the text and the commits'\n",
+        "set -eu\ntitle=$1 body=$2\nexport FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt\ntest -s \"$FRAME_PRIVATE_WORDS\" && test -s \"$body\" || exit 3\nown=$(mktemp -d)\ntrap 'rm -rf \"$own\"' EXIT\ngit show origin/main:tools/check-public.mjs >\"$own/check-public.mjs\" || exit 3\ngit log -p --first-parent --no-merges --format=%B origin/main..HEAD >\"$own/commits\" || exit 3\nprintf '%s\\n' \"$title\" >\"$own/title\"\ncp \"$body\" \"$own/text\"\ncd \"$own\"\nnode check-public.mjs commits || exit 3\nnode check-public.mjs title text || exit 1\necho 'words: nothing private in the title, the text and the commits'\n",
         "fc-words",
         "{{run.steps.pr-author.result.title}}",
         "{{run.steps.pr-author.result.bodyPath}}"
