@@ -153,9 +153,11 @@ export function useMenuPopout(parts: MenuPopoutParts) {
   }
 
   // A manual popover is in the top layer only after `showPopover`, and what is
-  // not shown yet takes no focus: the order of the two counts.
+  // not shown yet takes no focus: the order of the two counts. A DOM without the
+  // popover API draws it in place, as any box.
   const onDrawn = useEffectEvent(() => {
-    parts.popout()?.showPopover();
+    const popout = parts.popout();
+    if (typeof popout?.showPopover === "function") popout.showPopover();
     if (entering.current) rows().at(0)?.focus();
     entering.current = false;
   });
