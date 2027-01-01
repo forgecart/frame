@@ -1,0 +1,38 @@
+/* THE RUN'S FOLD. The panel is a one-row grid whose row is nothing while the run is folded and
+   its content's own height while it is open, so the steps unfold to exactly what they are with
+   no height measured and none written. The steps clip themselves, which is what lets the row be
+   nothing. The motion is the language's 200 ms ease-out, and only where motion is welcome: under
+   reduced motion the panel is open or folded at once. */
+.panel {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+
+.run[data-open] > .panel {
+  grid-template-rows: 1fr;
+}
+
+.steps {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.run[data-open] .chevron {
+  rotate: 90deg;
+}
+
+/* The arrow of a step has a name of its own: it turns with its step, not with the run around it. */
+[aria-expanded="true"] > .stepChevron {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel {
+    transition: grid-template-rows 200ms ease-out;
+  }
+
+  .chevron,
+  .stepChevron {
+    transition: rotate 200ms ease-out;
+  }
+}
