@@ -22,7 +22,7 @@ const pages = pageListOf(found);
 let allPages: readonly PageFile[] | undefined;
 
 /**
- * The pages that this dashboard has. With `withSheetPages` also the three sample pages,
+ * The pages that this dashboard has. With `withSheetPages` also the sample pages,
  * which no shop's dashboard has: they are there when the server was started with `FRAME_PARTS_SHEET=1`.
  */
 export function pagesOf(withSheetPages: boolean): readonly PageFile[] {

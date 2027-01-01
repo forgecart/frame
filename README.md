@@ -59,7 +59,7 @@ A small part is an `atom`, a part made of atoms a `molecule`, a whole area of a 
 
 **What a picture shows.** A part alone, with 24 px of the page around it. What lies over a page, such as a question, a drawer or a message, and what is a page by itself, such as `/dashboard`, has the whole window.
 
-**Several pages in one column.** The dashboard keeps every page that was opened, one below the other. Started with `FRAME_PARTS_SHEET=1` it also has three sample pages to try this with: open `/dashboard/samples/first` and go on from there.
+**Several pages in one column.** The dashboard keeps every page that was opened, one below the other. Started with `FRAME_PARTS_SHEET=1` it also has sample pages to try this with: open `/dashboard/samples/first` and go on from there.
 
 ## Settings
 

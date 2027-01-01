@@ -36,7 +36,10 @@ test("DFND-0014 the page draws its content and after it the one place for the me
     /(^| )fc-command-bar-row( |$)/,
     /(^| )drawer( |$)/,
   ]);
-  const opened = inFrame.first().locator("#layout-content article");
+  const feed = inFrame.first().locator("#layout-content").getByRole("feed");
+  await expect(feed).toHaveCount(1);
+  const opened = feed.getByRole("article");
   await expect(opened).toHaveCount(1);
   await expect(opened).toHaveAccessibleName("Home");
+  await expect(opened).toHaveAttribute("data-stream-turn-state", "live");
 });
