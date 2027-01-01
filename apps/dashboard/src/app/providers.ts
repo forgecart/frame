@@ -8,6 +8,7 @@ import type { SampleState } from "@frame/data/sample-data.ts";
 import { ThemeProvider } from "@frame/ui/service/theme.service.ts";
 import { ToastProvider } from "@frame/ui/service/toast.service.ts";
 
+import { ChatsSource } from "../data/chats-source.ts";
 import { DomainsSource } from "../data/domains-source.ts";
 import { PublishSource } from "../data/publish-source.ts";
 import { StreamLayoutProvider } from "../service/stream-layout.service.ts";
@@ -28,6 +29,7 @@ const PROVIDERS: readonly ComponentType<{
   PublishSource,
   FirstStepsSource,
   DomainsSource,
+  ChatsSource,
 ];
 
 /** Hands down to every page what lives as long as it is open. */

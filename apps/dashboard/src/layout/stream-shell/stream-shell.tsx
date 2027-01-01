@@ -12,6 +12,7 @@ import type { PageFile } from "../../page/page-file.ts";
 import { RightbarProvider } from "../../service/rightbar.service.ts";
 import { SidebarMenuProvider } from "../../service/sidebar-menu.service.ts";
 import { SidebarPlateProvider } from "../../service/sidebar-plate.service.ts";
+import { StreamChatProvider } from "../../service/stream-chat.service.ts";
 import { CommandBar } from "../command-bar/command-bar.tsx";
 import { words } from "./words.ts";
 
@@ -36,45 +37,47 @@ export function StreamShell({
 }) {
   return (
     <SidebarPlateProvider>
-      <RightbarProvider>
-        <SidebarMenuProvider pages={pages} address={address}>
-          <div className="size-full">
-            {/* The app surface: a column — the menu beside the content, and the command
+      <StreamChatProvider>
+        <RightbarProvider>
+          <SidebarMenuProvider pages={pages} address={address}>
+            <div className="size-full">
+              {/* The app surface: a column — the menu beside the content, and the command
                 bar laid over its foot. The surface keeps the bar's height free under the
                 row (styles/pages/layout.css, == The shell ==). The sidebar takes it back
                 and stands beside the bar, down to the window's foot; the content column
                 takes it back and runs on under the bar. */}
-            <div className="fc-app-surface relative z-10 flex flex-col">
-              <div className="relative flex min-h-0 flex-1">
-                <Sidebar />
+              <div className="fc-app-surface relative z-10 flex flex-col">
+                <div className="relative flex min-h-0 flex-1">
+                  <Sidebar />
 
-                <div className="flex h-full min-w-0 grow flex-col">
-                  <SessionNotice />
+                  <div className="flex h-full min-w-0 grow flex-col">
+                    <SessionNotice />
 
-                  {/* The content frame. Its column has the pages and is the one scroller. The
+                    {/* The content frame. Its column has the pages and is the one scroller. The
                       column's box reaches past this frame, down to the surface's floor, while
                       a command bar stands there; the frame itself ends where the bar begins. */}
-                  <div className="fc-page-box relative flex min-h-0 flex-1 flex-col">
-                    <div
-                      id="layout-content"
-                      className="min-h-0 flex-1 overflow-y-auto"
-                    >
-                      {children}
+                    <div className="fc-page-box relative flex min-h-0 flex-1 flex-col">
+                      <div
+                        id="layout-content"
+                        className="min-h-0 flex-1 overflow-y-auto"
+                      >
+                        {children}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Over the surface's foot, taking no room in it: the room is the height the bar
+                {/* Over the surface's foot, taking no room in it: the room is the height the bar
                   publishes, which the surface keeps free and the column takes back — one value
                   for both, so the column's box never moves while the bar grows. */}
-              <CommandBar className="absolute inset-x-0 bottom-0 z-30" />
+                <CommandBar className="absolute inset-x-0 bottom-0 z-30" />
 
-              <Rightbar />
+                <Rightbar />
+              </div>
             </div>
-          </div>
-        </SidebarMenuProvider>
-      </RightbarProvider>
+          </SidebarMenuProvider>
+        </RightbarProvider>
+      </StreamChatProvider>
     </SidebarPlateProvider>
   );
 }
