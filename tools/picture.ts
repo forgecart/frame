@@ -317,6 +317,16 @@ export function othersOf(kept: Pictures, taken: Shots): Shots {
   );
 }
 
+/** Those of what was taken that a change has to bring: each without a kept picture or with another pixel, however alike the two look, and each that is kept as a whole window without need. */
+export function renewedOf(kept: Pictures, taken: Shots): Shots {
+  const renewed = new Map(othersOf(kept, taken));
+  for (const name of uncutPictures(kept, taken)) {
+    const shot = taken.get(name);
+    if (shot) renewed.set(name, shot);
+  }
+  return renewed;
+}
+
 /** What became of one picture beside the one of the same name. */
 export interface Compared {
   readonly name: string;

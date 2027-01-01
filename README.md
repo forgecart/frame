@@ -55,7 +55,7 @@ The browser tests run in the browser of one container image, so a page looks the
 
 A small part is an `atom`, a part made of atoms a `molecule`, a whole area of a page an `organism`. A part never uses one of a larger kind.
 
-**Every shared part on one page.** Start the dashboard with `FRAME_PARTS_SHEET=1 pnpm dev` and open `/parts`: it lists each part with its states, for example a button that is busy, and draws each of them alone. A part brings its states in a file `<name>.states.ts` beside it. `pnpm check` compares each one with its picture in `packages/ui/browser/pictures`; when you change a look on purpose, `pnpm pictures --keep` takes the new pictures, and they belong to your change. It leaves those alone that still look the same.
+**Every shared part on one page.** Start the dashboard with `FRAME_PARTS_SHEET=1 pnpm dev` and open `/parts`: it lists each part with its states, for example a button that is busy, and draws each of them alone. A part brings its states in a file `<name>.states.ts` beside it. `pnpm check` compares each one with its picture in `packages/ui/browser/pictures`; when you change a look on purpose, `pnpm pictures --keep` takes the new pictures, and they belong to your change. It leaves those alone in which no pixel changed.
 
 **These pictures are a check and no view of the dashboard.** Each shows one part alone, with 24 px of the page around it. What lies over a page, such as a question, a drawer or a message, and what is a page by itself has the whole window. To see the dashboard itself, start it.
 

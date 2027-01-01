@@ -11,6 +11,7 @@ import {
   cutPictures,
   pairPictures,
   readPictures,
+  renewedOf,
   statusOf,
   tableOf,
   uncutPictures,
@@ -180,4 +181,34 @@ test("what has its place in the window keeps the whole window, and a whole windo
   assert.deepEqual(uncutPictures(windows, taken), ["button"]);
   // It is compared all the same.
   assert.equal(statusOf(comparePictures(windows, taken)), 0);
+});
+
+test("a picture is kept anew for every other pixel, also for a colour that the comparison lets pass, and else stays", () => {
+  const buttonOf = (colour: readonly number[]) =>
+    shotOf(windowWith([[10, 40, 20, 10, colour]]));
+  const kept = new Map([
+    ...cutPictures(
+      new Map([
+        ["same", buttonOf(BLACK)],
+        ["a little lighter", buttonOf(BLACK)],
+      ]),
+    ),
+    ["a whole window", buttonOf(BLACK).window] as const,
+  ]);
+  const taken = new Map([
+    ["same", buttonOf(BLACK)],
+    ["a little lighter", buttonOf([20, 20, 20, 255])],
+    ["a whole window", buttonOf(BLACK)],
+    ["new", buttonOf(BLACK)],
+  ]);
+  assert.equal(
+    comparePictures(kept, taken).find(({ name }) => name.startsWith("a little"))
+      ?.result,
+    "same",
+  );
+  assert.deepEqual([...renewedOf(kept, taken).keys()].sort(), [
+    "a little lighter",
+    "a whole window",
+    "new",
+  ]);
 });

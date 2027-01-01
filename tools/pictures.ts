@@ -3,7 +3,7 @@
 //   pnpm pictures [part ...]                     into the folder `pictures`, which git ignores
 //   pnpm pictures [part ...] --compare <folder>  and puts each beside the one of the same name there:
 //                                                `pictures/compared` has a table and a picture of each pair
-//   pnpm pictures [part ...] --keep              as the expected ones of the browser tests; one that looks the same stays as it is
+//   pnpm pictures [part ...] --keep              as the expected ones of the browser tests; one without another pixel stays as it is
 //
 // With names of parts it takes those alone. With --compare it ends with status 1 when a picture is different or missing.
 // A picture shows its part with a little of the page around it. What lies over a page or is one has the whole window.
@@ -20,10 +20,10 @@ import {
   cutPictures,
   pairPictures,
   readPictures,
+  renewedOf,
   statusOf,
   tableOf,
   takePictures,
-  uncutPictures,
   writePictures,
 } from "./picture.ts";
 import { startApp } from "./start-app.ts";
@@ -55,16 +55,10 @@ let status = 0;
 if (values.keep) {
   mkdirSync(kept, { recursive: true });
   const before = readPictures(kept, parts);
-  // Another computer may draw a shade another way: a change has only the pictures in it that look different.
-  const stays = new Set(
-    comparePictures(before, taken)
-      .filter(({ result }) => result === "same")
-      .map(({ name }) => name),
-  );
-  for (const name of uncutPictures(before, taken)) stays.delete(name);
+  // What has no other pixel stays as it is: a change has only the pictures in it that it changed.
+  const anew = renewedOf(before, taken);
   for (const name of before.keys())
     if (!taken.has(name)) rmSync(join(kept, `${name}.png`));
-  const anew = new Map([...taken].filter(([name]) => !stays.has(name)));
   writePictures(kept, cutPictures(anew));
   console.log(
     `${taken.size} pictures kept in packages/ui/browser/pictures, ${anew.size} of them anew.`,
