@@ -13,8 +13,16 @@
 }
 
 .steps {
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+/* The ring of a step that is reached with the keyboard stands 4px around its button. An open list does
+   not cut it at its edges. */
+.run[data-open] .steps {
+  overflow: clip;
+  overflow-clip-margin: 4px;
 }
 
 .run[data-open] .chevron {

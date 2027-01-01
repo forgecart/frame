@@ -203,6 +203,36 @@ test("the arrow of a step turns with its own step, not with the row, and a press
   }
 });
 
+test("the ring of a step that the keyboard reaches is not cut at the edges of the list", async ({
+  page,
+}) => {
+  const { toggle, stepToggle, give } = await open(page, "given");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await give([
+    stepOf("a step whose words need more than one line of a phone", "done", {
+      asked: ASKED,
+      detail: "a/path/that/is/longer/than/one/line/of/a/phone/and/is/cut.json",
+    }),
+  ]);
+  await toggle.click();
+  const { x, y, width, height } = await boxOf(stepToggle);
+  expect(x + width).toBe(390 - 24);
+  const edges = [
+    { x, y: y - 4, width, height: 4 },
+    { x: x + width, y, width: 4, height },
+  ];
+  const shown = () =>
+    Promise.all(edges.map((clip) => page.screenshot({ clip })));
+  const before = await shown();
+  await page.keyboard.press("Tab");
+  await expect(stepToggle).toBeFocused();
+  const after = await shown();
+  expect(after.map((edge, at) => edge.equals(before[at]!))).toEqual([
+    false,
+    false,
+  ]);
+});
+
 test("each thing that one step did stands on a line of its own below its words", async ({
   page,
 }) => {
