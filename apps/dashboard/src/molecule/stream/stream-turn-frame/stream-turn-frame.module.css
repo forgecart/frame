@@ -1,0 +1,140 @@
+/* A TURN'S FRAME.
+
+   Far turns skip their paint: an unmounted turn, and a live one more than a
+   column-height from the view, are `content-visibility: auto` at the height
+   last read (else one column-height). Never a NEAR live frame, and never a
+   resting transform, filter, containment or overflow on a live frame — any of
+   them would make the frame the containing block of its page's fixed overlays
+   or the scroll container of its sticky elements.
+
+   The height last read is the frame's own: were it inherited, every new height
+   would restyle the whole page the frame holds. */
+@property --fc-stream-turn-last {
+  syntax: "*";
+  inherits: false;
+}
+
+.fc-stream-turn {
+  contain-intrinsic-block-size: auto
+    var(--fc-stream-turn-last, var(--fc-stream-turn-window, 100vh));
+}
+
+.fc-stream-turn[data-stream-turn-state="unmounted"],
+.fc-stream-turn[data-stream-turn-offscreen] {
+  content-visibility: auto;
+}
+
+/* THE COMPACT TITLE PILL'S ROW. The row the pill stands in is the pinned range
+   bar's own row (`ov5-toolbar`): the plate's `p-1.5` inset above and below a
+   `tabs-box` of the `xs` tab — its `.25rem` padding twice and the tab's six
+   `--size-field` — so a theme's field size moves the pill, the tabs and the
+   row together. The row stands over the page's top in the stage's one cell
+   (below), so the pill takes no room.
+
+   While the pill stands, the line every sticky bar of the page pins to
+   (`--fc-page-stick-top`, the column's own edge at rest) is the row's bottom
+   edge: a list's head and the range bar below `@md` stand under the pill row
+   and never over the pill.
+
+   A RAIL'S LINE (`--fc-page-rail-top`, `styles/core/components.css`) is under
+   the row for as long as the page can have a pill at all, standing or not: a
+   side menu pinned beside its page keeps one place and one height through the
+   whole scroll.
+
+   THE BAR behind the pill is narrower than the page (`--fc-stream-turn-bar-
+   inset` off each side): it reads as a bar floating over the content, never
+   as one more full-width band of it. The pill, and a range bar's controls
+   pinned into the same row, keep that inset and so stand inside the bar.
+
+   IT IS 80% OF ITS PAGE — a tenth off each side — wherever that leaves it
+   `--fc-stream-turn-bar-min` to stand in, and never less than a twentieth off
+   each side: on a narrow page the bar keeps the room its title and the page's
+   buttons need, and takes the 90% it had. One expression and no step, so the
+   bar follows its PAGE's width (a column the sidebar or the pane narrowed),
+   never the window's. */
+.fc-stream-turn {
+  --fc-stream-turn-pill-row: calc(
+    var(--spacing) * 3 + 0.5rem + var(--size-field, 0.25rem) * 6
+  );
+  --fc-stream-turn-bar-min: 30rem;
+  --fc-stream-turn-bar-inset: max(
+    5%,
+    min(10%, (100% - var(--fc-stream-turn-bar-min)) / 2)
+  );
+  --fc-stream-turn-bar-run: 90%;
+  --fc-stream-turn-bar-foot: calc(
+    var(--fc-stream-turn-pill-row) - var(--fc-page-stick-bottom)
+  );
+}
+
+/* THE BAR STOPS AT NINE TENTHS OF ITS PAGE. A
+   sticky box travels as far as the box it is laid out in, and the row was the
+   article's own child: it rode on past the page's foot, over the gap and the
+   line that part one turn from the next, until the article ended.
+
+   So the page and the row share ONE GRID CELL — the stage — and the row is
+   laid out in the RUN, a box of that cell as tall as `--fc-stream-turn-bar-
+   run` of the page. The bar's foot stops on the run's foot and the bar leaves
+   with its page from there, by the scroll, as any sticky box does at the end
+   of its travel; nothing reads the scroll and no state changes, so the page's
+   own sticky bars keep the line they pin to and nothing jumps.
+
+   The run is a plain box: it positions nothing, clips nothing and contains
+   nothing (the frame's own law, above), and it takes no pointer — the pill and
+   the seat ask for theirs back. A percentage of a grid area is definite once
+   the row is sized, and while the row is sized the run counts as the pill
+   row's block only, so the cell is exactly as tall as the page.
+
+   A BAR OF THE PAGE THAT STANDS IN THE ROW LEAVES WITH IT. The range bar's
+   controls share the row and stand on the frosted bar (`ov5-toolbar`), and
+   below `@md` pin right under it inside the bar grown to hold both; pinned
+   they draw no surface of their own, so left behind they would be controls
+   with no bar. The run is therefore the subject of a view timeline, named for
+   the stage's whole subtree (`timeline-scope`), and such a bar moves its own
+   pin line by the scroll once the run's foot comes up to the bar's
+   (`--fc-stream-turn-bar-foot` under the scroll box's top edge: the scroller's
+   inset, as `list-bounds.css` reads it, and the row). Where view timelines
+   are not supported the name means nothing and that bar keeps its line. A
+   list's head does not ride: it is its card's own top, cut and capped there
+   (`list-bounds.css`), and stands under the place the bar had. */
+.fc-stream-turn-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  timeline-scope: --fc-stream-turn-run;
+}
+
+.fc-stream-turn-stage > * {
+  grid-area: 1 / 1;
+}
+
+.fc-stream-turn-run {
+  align-self: start;
+  min-width: 0;
+  height: var(--fc-stream-turn-bar-run);
+  pointer-events: none;
+  view-timeline-name: --fc-stream-turn-run;
+  view-timeline-axis: block;
+}
+
+.fc-stream-turn[data-stream-turn-pill] {
+  --fc-page-stick-top: var(--fc-stream-turn-pill-row);
+}
+
+.fc-stream-turn-page-under-pill {
+  --fc-page-rail-top: calc(var(--fc-stream-turn-pill-row) + 1rem);
+}
+
+/* The arrival: keyframes that END AT NOTHING, so no translate rests on the
+   frame once the turn has arrived. */
+@media (prefers-reduced-motion: no-preference) {
+  .fc-stream-turn[data-stream-turn-enter] {
+    animation: fc-stream-turn-enter 220ms ease-out;
+  }
+
+  @keyframes fc-stream-turn-enter {
+    from {
+      opacity: 0;
+      translate: 0 1.5rem;
+    }
+  }
+}
