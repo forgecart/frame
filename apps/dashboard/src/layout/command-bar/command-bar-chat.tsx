@@ -4,37 +4,46 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
+import { flushSync } from "react-dom";
 
 import { useWords } from "@frame/ui/words/words.ts";
 
+import { ChatActivityStrip } from "../../atom/chat-activity-strip/chat-activity-strip.tsx";
+import { ChatArchivedLine } from "../../atom/chat-archived-line/chat-archived-line.tsx";
+import { ChatOfflineLine } from "../../atom/chat-offline-line/chat-offline-line.tsx";
 import {
   ChatMessageInput,
   type ChatMessageInputHandle,
 } from "../../molecule/chat-message-input/chat-message-input.tsx";
+import { ChatQueueTray } from "../../molecule/chat-queue-tray/chat-queue-tray.tsx";
 import { turnInView } from "../../service/open-page.service.ts";
 import { useSidebarPlate } from "../../service/sidebar-plate.service.ts";
 import {
+  useChatNow,
   useChatSession,
   useChatSessionStore,
   useErrand,
   useErrandStore,
 } from "../../service/stream-chat.service.ts";
 import { useStreamStore } from "../../service/stream.service.ts";
+import { chatOfflineLine } from "../../util/chat-offline-words.util.ts";
 import { originOf } from "../../util/chat-origin.util.ts";
+import { waitWords } from "../../util/chat-queue-words.util.ts";
 import { words } from "./command-bar-chat.words.ts";
 import { CommandBarErrand } from "./command-bar-errand.tsx";
 
 /**
  * THE CONVERSATION'S SEAT IN THE COMMAND BAR — the one place to type to the assistant.
  *
- * A REPLY NEVER CLOSES THE BOX. A message sent while the assistant answers is taken, and goes when
- * the reply before it finished, in the order it was sent — the send button says so (`queueing`), and
- * Stop stands beside it. The box closes only where nothing can be said at all: offline, and in an
- * archived conversation.
+ * A REPLY NEVER CLOSES THE BOX. A message sent while the assistant answers is taken: it stands in
+ * the queue's tray over the bar and goes when the reply before it finished, in the order it was sent
+ * — the send button says so (`queueing`), and Stop stands beside it. The box closes only where nothing
+ * can be said at all: offline, and in an archived conversation.
  *
  * THE SESSION IS ASKED FOR ON THE FIRST FOCUS, never at mount: the bar is on every page, and a page
  * that is only looked at opens no conversation. Until it is open the box takes typing and holds the
@@ -67,6 +76,36 @@ export function CommandBarChat() {
   const sendable = useChatSession((now) => now.ready);
   const queueing = useChatSession(
     (now) => now.streaming || now.thread.waiting.length > 0,
+  );
+  const thread = useChatSession((now) => now.thread);
+  const connection = useChatSession((now) => now.connection);
+  const fault = useChatSession((now) => now.fault);
+  const monthRefused = useChatSession((now) => now.monthRefused);
+  const readOnly = useChatSession((now) => now.readOnly);
+  const unsent = useChatSession((now) => now.unsent);
+  const takingBack = useChatSession((now) => now.takingBack);
+  const now = useChatNow();
+
+  const offlineLine = chatOfflineLine({
+    connection,
+    faultCode: fault?.code ?? null,
+    thread,
+    monthRefused,
+    now: new Date(now),
+  });
+  const { waiting } = thread;
+  const reason =
+    waiting.length > 0 ? waitWords(thread.wait, thread.earlier) : null;
+  // The tab tells of a message that was just sent, until nobody can be reached. One that the
+  // engine has already waits there, also where its answer is still on its way.
+  const notSent = useMemo(
+    () =>
+      unsent.filter(
+        ({ id }) =>
+          (offline || !session.getState().wasSaid(id)) &&
+          !waiting.some((each) => each.id === id),
+      ),
+    [session, unsent, offline, waiting],
   );
 
   const seatRef = useRef<HTMLDivElement>(null);
@@ -124,6 +163,13 @@ export function CommandBarChat() {
     if (text !== "") errand.getState().letGo();
   }
 
+  /** The archived conversation's way out: it stays where it is, and a new one begins in the box. */
+  function newChat(): void {
+    // The box is drawn open before it gets the caret: a closed one takes none.
+    flushSync(() => session.getState().startNew());
+    boxRef.current?.focus({ preventScroll: true });
+  }
+
   /** The answer is wanted, and its button goes. The keyboard that stood on it comes to the box. */
   function onShow({ detail: presses }: MouseEvent): void {
     errand.getState().show();
@@ -162,14 +208,41 @@ export function CommandBarChat() {
         onSend={onSend}
         onStop={() => session.getState().stop()}
         onTyped={onTyped}
+        // What stands on the bar's edge, when something does, each a cell of one plate. From the
+        // top: why nothing goes on (with its retry) or an archived conversation (with the way out),
+        // why the first message waits, the queued messages, and nearest to the box one line with
+        // what the assistant is at.
         top={
-          <div ref={lineRef} className="fc-chat-line">
-            <CommandBarErrand
-              tab={tab}
-              isShown={isShown}
-              onPress={() => errand.getState().toggle()}
+          <>
+            <ChatOfflineLine
+              line={offlineLine}
+              onRetry={() => session.getState().connect()}
             />
-          </div>
+            <ChatArchivedLine
+              isShown={readOnly && offlineLine === null}
+              onLeft={newChat}
+            />
+            <ChatActivityStrip
+              view={reason === null ? null : { kind: "waiting", text: reason }}
+            />
+            <ChatQueueTray
+              threadId={thread.id}
+              waiting={waiting}
+              unsent={notSent}
+              hasReason={reason !== null}
+              takingBack={takingBack}
+              wasTakenBack={session.getState().wasTakenBack}
+              onTakeBack={(runId) => session.getState().takeBack(runId)}
+              onTakeAway={(id) => session.getState().takeAway(id)}
+            />
+            <div ref={lineRef} className="fc-chat-line">
+              <CommandBarErrand
+                tab={tab}
+                isShown={isShown}
+                onPress={() => errand.getState().toggle()}
+              />
+            </div>
+          </>
         }
       >
         {offered && (
