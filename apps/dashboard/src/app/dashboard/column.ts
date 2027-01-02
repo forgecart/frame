@@ -8,6 +8,7 @@ import {
 } from "next/navigation";
 import { createElement, useState } from "react";
 
+import { LayoutAlpha } from "../../layout/layout-alpha/layout-alpha.tsx";
 import { OpenedPages } from "../../layout/stream-shell/opened-pages.tsx";
 import { StreamShell } from "../../layout/stream-shell/stream-shell.tsx";
 import { pagesOf } from "../../page/pages.ts";
@@ -42,9 +43,13 @@ export function Column({
       StreamRouterProvider,
       null,
       createElement(
-        StreamShell,
-        { pages, address: first },
-        createElement(OpenedPages, { url: first, pages }),
+        LayoutAlpha,
+        null,
+        createElement(
+          StreamShell,
+          { pages, address: first },
+          createElement(OpenedPages, { url: first, pages }),
+        ),
       ),
     ),
   );

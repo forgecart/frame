@@ -1,9 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { useRights } from "@frame/data/person/person-provider.ts";
+import type { ShellLayout } from "@frame/ui/type/stream/shell-layout.types.ts";
 
+import { OpenPage } from "../../molecule/open-page/open-page.tsx";
 import { StreamFeed } from "../../molecule/stream/stream-feed/stream-feed.tsx";
 import type { PageFile } from "../../page/page-file.ts";
 import { menuOf } from "../../service/sidebar.service.ts";
@@ -13,7 +15,13 @@ import { useFirstPage } from "../../service/stream-turn-outlet.service.ts";
 import { useStream } from "../../service/stream.service.ts";
 import type { StreamPageTurn } from "../../type/stream/stream.types.ts";
 
-/** The pages that were opened, and before the list of them has begun the one of `url` alone. */
+/** The content column, the one scroller. */
+const CONTENT_COLUMN = "#layout-content";
+
+/**
+ * The pages that were opened, and before the list of them has begun the one of `url` alone:
+ * all of them as one conversation, or in the classic layout the open one alone.
+ */
 export function OpenedPages({
   url,
   pages,
@@ -36,16 +44,25 @@ export function OpenedPages({
   const [firstId, setFirstId] = useState(mounted);
   if (firstId === null && mounted !== null) setFirstId(mounted);
 
-  // Another layout draws the column anew: it stands on the page in view.
+  // Another layout draws the column anew: from its top it goes to the page in view. The
+  // layout that the browser keeps comes together with the list, and is no other one.
+  const drawnInRef = useRef<ShellLayout>(null);
   useLayoutEffect(() => {
+    if (mounted === null) return;
+    const before = drawnInRef.current ?? layout;
+    drawnInRef.current = layout;
+    if (before === layout) return;
+    const column = document.querySelector(CONTENT_COLUMN);
+    column?.scrollTo({ top: 0, behavior: "instant" });
     restoreColumn();
-  }, [layout, restoreColumn]);
+  }, [layout, mounted, restoreColumn]);
 
   const turns = entries.flatMap(({ turn }) =>
     turn.kind === "page" ? [turn] : [],
   );
+  const Pages = layout === "classic" ? OpenPage : StreamFeed;
   return (
-    <StreamFeed
+    <Pages
       turns={turns.length === 0 ? [turnBefore(url)] : turns}
       firstId={firstId ?? ""}
       first={first}

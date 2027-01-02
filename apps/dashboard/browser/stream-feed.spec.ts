@@ -4,6 +4,7 @@ import { atRest } from "./at-rest.ts";
 import { expect, test } from "./dashboard-test.ts";
 
 const LONG = "/dashboard/samples/long";
+const CODE = "**/_next/static/chunks/*.js";
 
 /** The opened pages, from the top to the foot. */
 const articles = (page: Page) => page.getByRole("article");
@@ -131,6 +132,54 @@ async function openShortAndLong(page: Page) {
   expect(await heightOf(page, 2)).toBeCloseTo(before + 1000, 0);
   return seen;
 }
+
+/** Turns the wheel over the column, and gives the place where it comes to rest. */
+async function turnWheel(page: Page, by: number) {
+  const turned = await columnOf(page).evaluateHandle((column) => ({
+    place: new Promise<number>((told) => {
+      column.addEventListener("scrollend", () => told(column.scrollTop), {
+        once: true,
+      });
+    }),
+  }));
+  await columnOf(page).hover();
+  await page.mouse.wheel(0, by);
+  return turned.evaluate(({ place }) => place);
+}
+
+for (const [layout, other] of [
+  ["stream", "classic"],
+  ["classic", "stream"],
+])
+  test(`in the layout ${layout} a reader who scrolls before the browser has taken the page over stays where they are`, async ({
+    page,
+  }) => {
+    await page.goto(`/dashboard?layout=${other}`);
+    await expect(page.locator("html")).toHaveAttribute("data-layout", other);
+    // The address names another layout than the browser keeps, and then it is the one that is kept.
+    for (const address of [`${LONG}?layout=${layout}`, LONG]) {
+      // The page is there as the server drew it, and its code is still on the way.
+      let send = () => {};
+      const sent = new Promise<void>((done) => (send = done));
+      await page.route(CODE, async (route) => {
+        await sent;
+        await route.continue();
+      });
+      await page.goto(address, { waitUntil: "commit" });
+      await expect(articles(page).getByLabel("Notes")).toBeVisible();
+      const place = await turnWheel(page, 400);
+      expect(place, address).toBeGreaterThan(300);
+
+      send();
+      await expect(page.locator("[data-stream-turn-address]")).toHaveCount(1);
+      await expect(page.getByRole("feed")).toHaveCount(
+        layout === "stream" ? 1 : 0,
+      );
+      await atRest(page);
+      expect(await scrollTop(page), address).toBe(place);
+      await page.unroute(CODE);
+    }
+  });
 
 test("DFRM-0051 a new page glides to the top of the column and is held there while it grows; also a short last one reaches the top", async ({
   page,

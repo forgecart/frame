@@ -10,7 +10,6 @@ import { sampleOfRequest } from "../data/data-of-request.ts";
 import { Providers } from "./providers.ts";
 
 export const metadata: Metadata = {
-  title: NAME,
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "32x32" },
@@ -29,6 +28,8 @@ export default async function RootLayout({
     // The script in the head writes on <html> what no server knows, so the two differ on purpose.
     <html lang="en" className="group group/html" suppressHydrationWarning>
       <head>
+        {/* Not in `metadata`: Next.js would write that title over the name of the open page. */}
+        <title>{NAME}</title>
         <script>{FIRST_LOOK}</script>
       </head>
       <body>

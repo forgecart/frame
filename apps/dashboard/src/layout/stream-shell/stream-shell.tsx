@@ -2,17 +2,25 @@
 
 import type { ReactNode } from "react";
 
-import { useSessionCheck } from "@frame/data/person/person-provider.ts";
+import {
+  useRights,
+  useSessionCheck,
+} from "@frame/data/person/person-provider.ts";
 import { ErrorState } from "@frame/ui/atom/error-state/error-state.tsx";
 import { useWords } from "@frame/ui/words/words.ts";
 
 import { Rightbar } from "../../molecule/rightbar/rightbar.tsx";
 import { Sidebar } from "../../molecule/sidebar/sidebar.tsx";
 import type { PageFile } from "../../page/page-file.ts";
+import { useBrowserTitle } from "../../service/browser-title.service.ts";
+import { openPageOf, turnInView } from "../../service/open-page.service.ts";
 import { RightbarProvider } from "../../service/rightbar.service.ts";
 import { SidebarMenuProvider } from "../../service/sidebar-menu.service.ts";
 import { SidebarPlateProvider } from "../../service/sidebar-plate.service.ts";
+import { menuOf } from "../../service/sidebar.service.ts";
 import { StreamChatProvider } from "../../service/stream-chat.service.ts";
+import { streamLabels } from "../../service/stream-labels.service.ts";
+import { useStream } from "../../service/stream.service.ts";
 import { CommandBar } from "../command-bar/command-bar.tsx";
 import { words } from "./words.ts";
 
@@ -35,6 +43,11 @@ export function StreamShell({
   address: string;
   children?: ReactNode;
 }) {
+  const { rights } = useRights();
+  const turn = useStream(turnInView);
+  const { namesOf } = streamLabels(pages, menuOf(pages, rights));
+  useBrowserTitle(namesOf(openPageOf(turn, address)));
+
   return (
     <SidebarPlateProvider>
       <StreamChatProvider>
