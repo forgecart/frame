@@ -239,6 +239,36 @@ test("what the builder commits is by the owner of the repository, whoever the pa
     step("absorb-main", commitTree(`${main}^{tree}`, main, "feat: d"), "1");
     assert.equal(git(bot, "log", "-1", "--format=%p").split(" ").length, 2);
     assert.equal(made(), `r03t <${address}>, factory-forgecart[bot]`);
+
+    // A run that begins with the work of an earlier one stands on it already, below a ref of its own, and had no
+    // builder who could name it. Its commit is a new one all the same: only then does the branch go out.
+    writeFileSync(join(tree, "two.txt"), "two\n");
+    git(bot, "add", "two.txt");
+    git(
+      bot,
+      "commit",
+      "--quiet",
+      "--message=feat: e",
+      "--trailer=Factory-Run: 2",
+    );
+    const begun = git(bot, "rev-parse", "HEAD");
+    git(bot, "update-ref", "refs/wip/5-begun", "HEAD");
+    step("commit", "null", "2");
+    assert.equal(made(), `r03t <${address}>, factory-forgecart[bot]`);
+    const committed = git(bot, "rev-parse", "HEAD");
+    assert.notEqual(committed, begun);
+    assert.equal(
+      git(bot, "rev-parse", "HEAD^"),
+      git(bot, "rev-parse", `${begun}^`),
+    );
+    assert.equal(git(bot, "diff", "--name-only", begun, "HEAD"), "");
+    assert.equal(
+      git(bot, "log", "-1", "--format=%B"),
+      "feat: e\n\nFactory-Run: 2\nFactory-Step: commit",
+    );
+    // Asked once more, it stays as it is.
+    step("commit", "null", "2");
+    assert.equal(git(bot, "rev-parse", "HEAD"), committed);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
