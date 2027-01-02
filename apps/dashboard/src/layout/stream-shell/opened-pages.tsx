@@ -4,6 +4,7 @@ import { useLayoutEffect, useState } from "react";
 
 import { useRights } from "@frame/data/person/person-provider.ts";
 
+import { OpenPage } from "../../molecule/open-page/open-page.tsx";
 import { StreamFeed } from "../../molecule/stream/stream-feed/stream-feed.tsx";
 import type { PageFile } from "../../page/page-file.ts";
 import { menuOf } from "../../service/sidebar.service.ts";
@@ -13,7 +14,10 @@ import { useFirstPage } from "../../service/stream-turn-outlet.service.ts";
 import { useStream } from "../../service/stream.service.ts";
 import type { StreamPageTurn } from "../../type/stream/stream.types.ts";
 
-/** The pages that were opened, and before the list of them has begun the one of `url` alone. */
+/**
+ * The pages that were opened, and before the list of them has begun the one of `url` alone:
+ * all of them as one conversation, or in the classic layout the open one alone.
+ */
 export function OpenedPages({
   url,
   pages,
@@ -44,8 +48,9 @@ export function OpenedPages({
   const turns = entries.flatMap(({ turn }) =>
     turn.kind === "page" ? [turn] : [],
   );
+  const Pages = layout === "classic" ? OpenPage : StreamFeed;
   return (
-    <StreamFeed
+    <Pages
       turns={turns.length === 0 ? [turnBefore(url)] : turns}
       firstId={firstId ?? ""}
       first={first}
