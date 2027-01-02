@@ -58,9 +58,10 @@ A part whose source is missing, or a question that neither the task nor its sour
    - the task asks for a package that neither `pnpm-lock.yaml` nor a section `Install plan` of the brief names: a blocker (`guard`), with its name, its exact version and the package.json that would use it. Do not write it into a package.json or the lockfile by hand.
 3. Read the neighbours of what you are about to write, `README.md` and `CONTRIBUTING.md`, and write as they do.
 4. Write the change with its tests. A test says the behaviour it protects. Tests of the browser lie in `browser/` of the app or the package, all others beside what they test.
-5. A part that is new or looks different needs its pictures: `pnpm pictures <part> --keep` puts them into `packages/ui/browser/pictures`, and they belong to the change. Open them with the Read tool, in the light and the dark look. A picture of another part that changes is a fault of yours; never keep it. Where `/usr/lib/frame-reference/pictures` holds today's pictures of the part, under the same names (`<part>--<state>--<look>--<size>.png`), put yours beside them with `pnpm pictures <part> --compare /usr/lib/frame-reference/pictures`: `pictures/compared` has a table and a picture of each pair, and what is `different` there is a fault of yours, unless the task or the issue says otherwise. It ends with 1 for a difference and is no check of the brief: leave it out of `checksRun`.
-6. Run the checks of the brief that fit, each in the foreground, each into a file of its own: `<check> > <L>/<NN>-<name>.log 2>&1`, then read the line that counts from that file. `pnpm exec prettier --write` over the files you touched, the look for private words over the same files, then the prefixed `pnpm check` as the last one. It builds both apps and opens them in the browser of the image. Nothing here needs docker. Write the name of each file out in every command: a list of names in a shell variable (`prettier --write $FILES`) is not recognised as the command you report, and the whole step is lost.
-7. Park the change, then answer.
+5. Write the note of the change. Every shop has its own copy of the files of a release: all that `left_out` in `release/form.json` does not name. When you add, change, move or remove one of them, the change brings one new file below `release/changes` that says what it means for such a copy. Its form, and when one line `none: <reason>` is enough, stand in `The note of a change` in `CONTRIBUTING.md`. Each of its lines stays one line, however long it is. Name the file with words from the subject, such as `pictures-in-the-box.md`, so that no other change makes the same one. It belongs to the change also where the issue and its paths do not name it, and everybody can read it. The notes of earlier changes stay as they are; only one that your own branch brought may be written anew.
+6. A part that is new or looks different needs its pictures: `pnpm pictures <part> --keep` puts them into `packages/ui/browser/pictures`, and they belong to the change. Open them with the Read tool, in the light and the dark look. A picture of another part that changes is a fault of yours; never keep it. Where `/usr/lib/frame-reference/pictures` holds today's pictures of the part, under the same names (`<part>--<state>--<look>--<size>.png`), put yours beside them with `pnpm pictures <part> --compare /usr/lib/frame-reference/pictures`: `pictures/compared` has a table and a picture of each pair, and what is `different` there is a fault of yours, unless the task or the issue says otherwise. It ends with 1 for a difference and is no check of the brief: leave it out of `checksRun`.
+7. Run the checks of the brief that fit, each in the foreground, each into a file of its own: `<check> > <L>/<NN>-<name>.log 2>&1`, then read the line that counts from that file. `pnpm exec prettier --write` over the files you touched, the look for private words over the same files, then the prefixed `pnpm check` as the last one. It builds both apps and opens them in the browser of the image. Nothing here needs docker. Write the name of each file out in every command: a list of names in a shell variable (`prettier --write $FILES`) is not recognised as the command you report, and the whole step is lost.
+8. Park the change, ask for its note, then answer.
 
 Leave `.factory/`, `.github/`, `tools/check-public.mjs`, `tools/check-authors.mjs` and their tests as they are: they judge you. An issue that needs a change there is a blocker (`guard`).
 
@@ -79,7 +80,15 @@ export GIT_INDEX_FILE="$PWD/<L>/park.index" && git read-tree HEAD \
 - The subject is the title of the issue where it has this form, else one like it: `feat`, `fix`, `refactor`, `perf`, `test`, `docs` or `chore`, an optional scope in lower case, then what changed, in lower case, without a full stop, 70 characters at most.
 - The first line of the body is `Refs: <task.gh>`. Then two or three sentences in public words: what changed and why. No closing word (close, fix, resolve) before an issue, and nothing on who or what wrote the change: no `Co-Authored-By` line (an e-mail address is refused like a private word) and no `Generated with`. git has its name and address from the factory; the commit step gives the commit its author.
 - Everything that `git status` shows is taken into the change, so remove a file of yours that does not belong there (`rm -- <path>`).
-- Copy the printed id into `commit.sha`.
+- Ask whether the note is there and right, with the printed id at the end:
+
+  ```bash
+  node tools/release/check-note.ts "$(git rev-parse -q --verify refs/factory/absorbed-tip || echo origin/main)" <id>
+  ```
+
+  Where it ends with 1, do what it says and park once more. The gate asks the same first of all. It is no check of the brief: leave it out of `checksRun`.
+
+- Copy the id of the last park into `commit.sha`.
 
 ## Never
 

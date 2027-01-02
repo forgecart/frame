@@ -347,7 +347,7 @@ test("FRLS-0033 once a release stands a place of the merchant changes only by mo
 });
 
 test("the program ends with 1 for a fault, and says in a sentence when the history is missing", (t) => {
-  const { git, commit, program } = repository(t);
+  const { git, commit, program, folder } = repository(t);
   commit({ "apps/one/page.ts": "other" });
   const refused = program("main");
   assert.equal(refused.status, 1);
@@ -358,6 +358,11 @@ test("the program ends with 1 for a fault, and says in a sentence when the histo
   assert.equal(passed.status, 0);
   assert.match(passed.stdout, /^[^\n]*release\/changes\/new\.md[^\n]*\n$/);
   assert.equal(passed.stderr, "");
+  // The branch may be any commit, such as one that lies beside HEAD.
+  assert.equal(program("main", "HEAD^").status, 1);
+  assert.deepEqual(pathsOf(noteFaults(folder, "main", "HEAD^")), [
+    "apps/one/page.ts",
+  ]);
   const untouched = program("HEAD");
   assert.equal(untouched.status, 0);
   assert.match(untouched.stdout, /^[^\n]*needs no note\.\n$/);

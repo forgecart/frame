@@ -44,10 +44,17 @@ server: { start: .factory/preview/start, port: 8080, paths: ["/"], idle: 30m }
 # the image has. It ends with 1 for a fault of the change and with 3 when the
 # packages could not be fetched. The step `gate` of workflows/feature.json
 # has the same lines, and workflows/env-probe.json is made from these.
+#
+# The note comes first, because its answer takes a second. The change is
+# compared with the commit of main that the branch took in last, which the
+# builder's step absorb-main writes down in refs/factory/absorbed-tip: in the
+# builder's tree origin/main stays where the run began, and what main got since
+# then would count as the change, with its notes.
 gate:
   - name: gate
     run: |
       export CI=true NEXT_TELEMETRY_DISABLED=1 FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt
+      node tools/release/check-note.ts "$(git rev-parse -q --verify refs/factory/absorbed-tip || echo origin/main)" || exit 1
       said=$(pnpm install --frozen-lockfile --prefer-offline 2>&1) || {
         printf '%s\n' "$said"
         case $said in *LOCKFILE* | *JSON_PARSE*) exit 1 ;; *) exit 3 ;; esac

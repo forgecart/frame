@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   copyFileSync,
   mkdirSync,
@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 
 import { IMAGE } from "./browser.mjs";
@@ -75,6 +75,112 @@ test("the builder's workflow ends in the same gate as the profile", () => {
     .replace(/^ {6}/gm, "");
   assert.equal(gateOf("feature"), inProfile);
   assert.equal(gateOf("env-probe"), inProfile);
+});
+
+test("a change without its note is refused by the gate and by the run on GitHub, and no issue has to name the note", () => {
+  const { scope, gate } = JSON.parse(
+    read(".factory/workflows/feature.json"),
+  ).steps;
+  assert.deepEqual(JSON.parse(scope.inputs.mandated), ["release/changes/"]);
+
+  const ci = ".github/workflows/ci.yml";
+  const step = read(ci)
+    .split(/\n(?= {6}- )/)
+    .find((part) => part.includes("check-note.ts"));
+  assert.match(step, /^ {6}- if: github\.event_name == 'pull_request'$/m);
+  const onGitHub = step.match(/^ {10}.*$/gm).join("\n");
+
+  const folder = mkdtempSync(join(tmpdir(), "note-"));
+  const tree = join(folder, "tree");
+  const env = {
+    ...process.env,
+    // The packages and the checks are not what is tried here.
+    PATH: `${folder}:${process.env.PATH}`,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_AUTHOR_NAME: "one",
+    GIT_AUTHOR_EMAIL: "one@shop.example",
+    GIT_COMMITTER_NAME: "one",
+    GIT_COMMITTER_EMAIL: "one@shop.example",
+  };
+  const git = (...args) =>
+    execFileSync("git", args, { cwd: tree, env, encoding: "utf8" }).trim();
+  const commit = (files) => {
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(tree, path)), { recursive: true });
+      writeFileSync(join(tree, path), text);
+    }
+    git("add", "--all");
+    git("commit", "--quiet", "--message=feat: a");
+  };
+  const run = (script) => {
+    const args = ["-e", "-c", script];
+    const done = spawnSync("sh", args, { cwd: tree, env, encoding: "utf8" });
+    return [done.status, (done.stdout + done.stderr).split("\n")[0]];
+  };
+  const note = (word) => ({
+    [`release/changes/${word}.md`]: "what: A.\nwhy: B.\nsee: C.\n",
+  });
+  const refused = [
+    1,
+    "page.ts: every project has a copy of what a release holds, and no new note says what this change means for one.",
+  ];
+  try {
+    writeFileSync(join(folder, "pnpm"), "#!/bin/sh\n", { mode: 0o755 });
+    for (const name of ["check-note", "form", "note", "number"]) {
+      const file = `tools/release/${name}.ts`;
+      mkdirSync(join(tree, "tools/release"), { recursive: true });
+      copyFileSync(join(import.meta.dirname, "..", file), join(tree, file));
+    }
+    git("init", "--quiet", "--initial-branch=main");
+    commit({
+      "release/form.json": read("release/form.json"),
+      "page.ts": "a",
+      [ci]: "before this step",
+    });
+    git("branch", "older");
+    commit({ [ci]: step });
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    // The trial of a new image runs the gate on main itself.
+    assert.equal(run(gate.argv[2])[0], 0);
+
+    // The change, and then main as it is by now, with a change of another that brought its note.
+    git("switch", "--quiet", "--create", "change");
+    commit({ "page.ts": "b" });
+    git("switch", "--quiet", "main");
+    commit({ "list.ts": "a", ...note("another") });
+    const absorbed = git("rev-parse", "HEAD");
+    git("switch", "--quiet", "change");
+    git("merge", "--quiet", "--no-edit", "main");
+    git("update-ref", "refs/factory/absorbed-tip", absorbed);
+    assert.deepEqual(run(gate.argv[2]), refused);
+    commit(note("one"));
+    const passed = run(gate.argv[2]);
+    assert.equal(passed[0], 0);
+    assert.match(passed[1], /brings a note: release\/changes\/one\.md\.$/);
+
+    // GitHub merges the branch into main and runs that commit.
+    const merged = (branch) => {
+      git("checkout", "--quiet", "--detach", "main");
+      git("merge", "--quiet", "--no-ff", "--no-edit", branch);
+      return run(onGitHub);
+    };
+    assert.deepEqual(merged("change^"), refused);
+    assert.equal(merged("change")[0], 0);
+    // A branch from before the step brings no note and is let through, also when it took in main since.
+    git("switch", "--quiet", "older");
+    commit({ "page.ts": "b" });
+    const early = [
+      0,
+      "This branch began before a change was asked for its note.",
+    ];
+    assert.deepEqual(merged("older"), early);
+    git("switch", "--quiet", "older");
+    git("merge", "--quiet", "--no-edit", "main");
+    assert.deepEqual(merged("older"), early);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });
 
 test("what the builder commits is by the owner of the repository, whoever the park is by", () => {

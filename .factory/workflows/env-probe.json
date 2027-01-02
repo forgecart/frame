@@ -14,7 +14,7 @@
       "argv": [
         "sh",
         "-c",
-        "export CI=true NEXT_TELEMETRY_DISABLED=1 FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt\nsaid=$(pnpm install --frozen-lockfile --prefer-offline 2>&1) || {\n  printf '%s\\n' \"$said\"\n  case $said in *LOCKFILE* | *JSON_PARSE*) exit 1 ;; *) exit 3 ;; esac\n}\npnpm check && pnpm build || exit 1\necho 'gate: the checks and the build pass'\n"
+        "export CI=true NEXT_TELEMETRY_DISABLED=1 FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt\nnode tools/release/check-note.ts \"$(git rev-parse -q --verify refs/factory/absorbed-tip || echo origin/main)\" || exit 1\nsaid=$(pnpm install --frozen-lockfile --prefer-offline 2>&1) || {\n  printf '%s\\n' \"$said\"\n  case $said in *LOCKFILE* | *JSON_PARSE*) exit 1 ;; *) exit 3 ;; esac\n}\npnpm check && pnpm build || exit 1\necho 'gate: the checks and the build pass'\n"
       ],
       "cwd": ".",
       "env": {},
