@@ -8,7 +8,7 @@ export type QueryParams = Readonly<Record<string, string | readonly string[]>>;
 
 /** An address recognised: the page it means, and what it says besides. */
 export interface TurnRecognition {
-  /** The address as it was asked for. */
+  /** The address as it was asked for; where its page `opens` another one, the address of that one with the same query and fragment. */
   readonly url: string;
   readonly page: PageFile;
   /** The parts of the address that change, decoded. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { settingsBandsOf } from "../service/sidebar.service.ts";
 import type { PageFile } from "./page-file.ts";
 import { pageListOf } from "./page-list.ts";
 
@@ -20,6 +21,9 @@ const sheetPages = import.meta.glob<PageFile>("../sheet-pages/**/page.ts", {
  */
 const pages = pageListOf(found);
 let allPages: readonly PageFile[] | undefined;
+
+/** The whole menu of the settings. A page that names a band which does not exist stops the build here. */
+export const settingsBands = settingsBandsOf(pages);
 
 /**
  * The pages that this dashboard has. With `withSheetPages` also the sample pages,

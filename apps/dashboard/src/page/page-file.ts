@@ -43,4 +43,6 @@ export interface PageFile {
   readonly panes?: string;
   /** The word in `panes` of the page that this one stands in. */
   readonly under?: string;
+  /** The address of another page: whoever asks for this one is led there. */
+  readonly opens?: string;
 }

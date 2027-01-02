@@ -12,14 +12,19 @@ import {
   type ToggleEvent,
 } from "react";
 
+import { useRights } from "@frame/data/person/person-provider.ts";
+import { filterSettingsBands } from "@frame/data/service/permission.service.ts";
 import { ScrollCard } from "@frame/ui/atom/scroll-card/scroll-card.tsx";
 import { PageHeader } from "@frame/ui/molecule/page-header/page-header.tsx";
 import { useWords } from "@frame/ui/words/words.ts";
 
+import { settingsBands } from "../../page/pages.ts";
 import type { SettingsFrameBand } from "../../type/settings-frame.types.ts";
 import {
+  SETTINGS_PATH,
   blockScrollerOf,
   openSettingsRow,
+  settingsFrameBands,
   settingsMenuFocusRow,
 } from "../../util/settings-nav.util.ts";
 import { useTurn } from "../../util/stream/stream-turn-context.ts";
@@ -32,6 +37,24 @@ const ROW_SELECTOR = "a[href]";
 /** A length for the style sheet. One that is not measured is missing, so that the sheet's own stands in for it. */
 const pixels = (length: number | null) =>
   length === null ? undefined : `${length}px`;
+
+/**
+ * THE SETTINGS of the person who is signed in: the frame with the menu this person may
+ * open, around the page of the settings that is open. Entries whose right the person does
+ * not hold drop, and a group left without entries drops with them.
+ */
+export function Settings({ children }: { children?: ReactNode }) {
+  const { rights } = useRights();
+  const turn = useTurn();
+  return (
+    <SettingsFrame
+      bands={settingsFrameBands(filterSettingsBands(settingsBands, rights))}
+      url={turn?.url ?? SETTINGS_PATH}
+    >
+      {children}
+    </SettingsFrame>
+  );
+}
 
 /**
  * THE SETTINGS FRAME — the page around every page of the settings: ONE page
