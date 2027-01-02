@@ -1,6 +1,7 @@
 import { Marked, type MarkedToken, type Token, type Tokens } from "marked";
 
 import type { Cell, Piece } from "../../type/stream/piece.types.ts";
+import { SIGN_NAMES } from "./sign-names.ts";
 
 /** Where a link in an answer may lead: the web, a mail address, or a page of this origin. */
 const SAFE_HREF = /^(?:https?:|mailto:|\/(?!\/))/i;
@@ -11,14 +12,11 @@ const LINE_BREAK = /^<br\s*\/?>$/i;
 /** How many steps the reader goes down into a text. What lies deeper stands there as it was written. */
 const DEEPEST = 50;
 
-const ENTITIES: Readonly<Partial<Record<string, string>>> = {
-  "&amp;": "&",
-  "&lt;": "<",
-  "&gt;": ">",
-  "&quot;": '"',
-  "&#39;": "'",
-  "&nbsp;": " ",
-};
+/** Every name of a sign, as an answer on the page may write it. */
+const EVERY_NAME = /&(#39|[a-z][a-z0-9]*);/gi;
+
+/** The few names that are read where an answer is no more than one line of words. */
+const FEW_NAMES = /&(amp|lt|gt|quot|#39|nbsp);/g;
 
 const answers = new Marked({ gfm: true, breaks: true });
 
@@ -43,18 +41,30 @@ export function piecesOf(source: string): readonly Piece[] {
 /**
  * The address of a link as it was written, or null when it is not one an answer
  * may lead to. A browser reads a backslash as a slash, so `/\` begins an address
- * of another origin.
+ * of another origin. It takes a tab and a line break out before it reads, so a
+ * slash, a tab and a slash begin one too.
  */
 export function addressOf(href: string): string | null {
-  return SAFE_HREF.test(href) && !href.includes("\\") ? href : null;
+  return SAFE_HREF.test(href) && !href.includes("\\") && !hasGap(href)
+    ? href
+    : null;
 }
 
-/** The signs that markdown's reader leaves as entities, as signs again. */
-export function readEntities(text: string): string {
-  return text.replace(
-    /&(?:amp|lt|gt|quot|#39|nbsp);/g,
-    (entity) => ENTITIES[entity] ?? "",
-  );
+/** Whether a blank, a character below it or the character 127 stands in an address. */
+function hasGap(href: string): boolean {
+  return Array.from(href).some((sign) => sign <= " " || sign === "\u007f");
+}
+
+/**
+ * The signs that markdown's reader leaves as names, as signs again. A name that
+ * {@link SIGN_NAMES} does not have stays as it was written. Without `names` only
+ * the few are read.
+ */
+export function readEntities(text: string, names = FEW_NAMES): string {
+  return text.replace(names, (written: string, name: string) => {
+    if (name === "#39") return "'";
+    return Object.hasOwn(SIGN_NAMES, name) ? SIGN_NAMES[name] : written;
+  });
 }
 
 function text(words: string): Piece {
@@ -147,12 +157,12 @@ function piecesOfToken(
       return isInLink ? pieces : linkTo(token, pieces);
     }
     case "image": {
-      const pieces = [text(readEntities(pictureWords(token)))];
+      const pieces = [text(readEntities(pictureWords(token), EVERY_NAME))];
       return isInLink ? pieces : linkTo(token, pieces);
     }
     case "text":
       return token.tokens === undefined
-        ? [text(readEntities(token.text))]
+        ? [text(readEntities(token.text, EVERY_NAME))]
         : inside(token.tokens);
     case "escape":
       return [text(token.text)];
