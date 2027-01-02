@@ -41,11 +41,14 @@ export function OpenPage({
   /** The page that plays the arrival motion, if the latest arrival opened one. */
   const entering = arrival?.enter === true ? arrival.turnId : null;
   const hostRef = useRef<HTMLDivElement>(null);
+  /** The page that stands in the column: at first the one the server drew, and its reader may have scrolled already. */
+  const standingRef = useRef(firstId);
 
   // By the page and not by its arrival: an answer that follows it at once is a newer one.
   useLayoutEffect(() => {
     if (openId === "") return;
-    toTop(hostRef.current, "instant");
+    if (standingRef.current !== openId) toTop(hostRef.current, "instant");
+    standingRef.current = openId;
     centreOn(openId);
   }, [openId, centreOn]);
 
