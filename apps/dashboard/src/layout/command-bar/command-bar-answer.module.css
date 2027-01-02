@@ -1,0 +1,36 @@
+/* The upper part of the bar itself, as wide as the plate and with its corners at the top. Its glass is the
+   plate's own, which grows up behind it (styles/pages/layout.css, THE CARD IS ONE WITH THE PLATE). The
+   lines hang from the edge that moves and are cut where the card ends: they come up with it, the question
+   first, and go down with it. */
+.host {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  display: block;
+  isolation: isolate;
+  overflow: clip;
+  border-start-start-radius: var(--fc-command-bar-corner);
+  border-start-end-radius: var(--fc-command-bar-corner);
+}
+
+/* What stands on the bar's edge stands in front of the card's foot: its height stays free there, and a
+   little air over it. */
+.fc-command-bar-answer-body {
+  padding-bottom: calc(
+    var(--fc-stream-bar-h, 0px) - var(--fc-stream-bar-line-h, 0px) +
+      var(--spacing)
+  );
+}
+
+/* A line that is scrolled out fades at the edge. At rest nothing does: the first and the last line keep
+   that far from it. */
+.fc-command-bar-answer-lines {
+  --fc-fade: calc(var(--spacing) * 4);
+  padding-block: var(--fc-fade);
+  mask-image: linear-gradient(
+    transparent,
+    #000 var(--fc-fade),
+    #000 calc(100% - var(--fc-fade)),
+    transparent
+  );
+}

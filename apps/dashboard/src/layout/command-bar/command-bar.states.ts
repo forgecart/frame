@@ -14,6 +14,7 @@ import type { PartState } from "@frame/ui/sheet/part-state.ts";
 import { RightbarProvider } from "../../service/rightbar.service.ts";
 import { SidebarMenuProvider } from "../../service/sidebar-menu.service.ts";
 import { SidebarPlateProvider } from "../../service/sidebar-plate.service.ts";
+import { StreamChatProvider } from "../../service/stream-chat.service.ts";
 import { CommandBarTool } from "./command-bar-tool.tsx";
 import { CommandBar } from "./command-bar.tsx";
 
@@ -57,12 +58,16 @@ function windowWith(places: Places, before?: ReactNode) {
     SidebarPlateProvider,
     null,
     createElement(
-      RightbarProvider,
+      StreamChatProvider,
       null,
       createElement(
-        SidebarMenuProvider,
-        { pages: [], address: "/dashboard" },
-        frame,
+        RightbarProvider,
+        null,
+        createElement(
+          SidebarMenuProvider,
+          { pages: [], address: "/dashboard" },
+          frame,
+        ),
       ),
     ),
   );
