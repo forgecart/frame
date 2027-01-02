@@ -181,9 +181,9 @@ export function CommandBar({
           menu's button alone: the others are in that menu. What is left
           stands closer together, and the box ends where the menu's panel does.
 
-          THE MIDDLE HOLDS THE CONVERSATION, and while a site is open its buttons behind it: the
-          change log and Publish, below `lg` in a row over it. They take their room from the
-          box alone, so the middle keeps its span and the plate its height.
+          THE MIDDLE HOLDS THE CONVERSATION, and behind it the change log and Publish, below
+          `lg` in a row over it. They take their room from the box alone, so the middle keeps
+          its span and the plate its height. Where neither draws anything, their row is gone.
 
           THE GLASS IS A BOX OF ITS OWN, behind the cells — never the `<footer>`:
           a backdrop filter, a transform or containment on the footer would make it
@@ -258,7 +258,7 @@ export function CommandBar({
             </div>
           )}
           {(ChangeLog || Publish) && (
-            <div className="col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-1 max-lg:pb-1.5 lg:h-12.5">
+            <div className="col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-1 max-lg:pb-1.5 lg:h-12.5 empty:hidden">
               {ChangeLog && <ChangeLog />}
               {Publish && <Publish />}
             </div>
