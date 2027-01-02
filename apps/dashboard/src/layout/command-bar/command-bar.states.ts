@@ -23,7 +23,7 @@ type Places = ComponentProps<typeof CommandBar>["places"];
 const LINES = Array.from({ length: 60 }, (_, index) => `Line ${index + 1}`);
 
 /** A window of the dashboard with the bar at its foot, and with `before` over the lines of its page. */
-function windowWith(places?: Places, before?: ReactNode) {
+function windowWith(places: Places, before?: ReactNode) {
   const column = createElement(
     "div",
     { id: "layout-content", className: "min-h-0 flex-1 overflow-y-auto" },
@@ -91,6 +91,9 @@ const filled: Places = {
   publish: () => button("Publish", "btn-primary"),
 };
 
+/** Nothing stands in the places. */
+const free: Places = { conversation: null, changeLog: null, publish: null };
+
 /** A box that gets higher and back, and a tool in it that comes and goes. */
 function Tried() {
   const [high, setHigh] = useState(false);
@@ -128,7 +131,7 @@ function Asking() {
 }
 
 export const states: PartState[] = [
-  { name: "rest", wholePage: true, draw: () => windowWith() },
+  { name: "rest", wholePage: true, draw: () => windowWith(free) },
   { name: "filled", wholePage: true, draw: () => windowWith(filled) },
   {
     name: "tried",

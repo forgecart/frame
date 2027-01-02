@@ -1,4 +1,6 @@
 import type { ComponentType } from "react";
 
-/** The button that publishes the open site stands here, behind the change log. While this is `null`, nothing is drawn. */
-export const publish: ComponentType | null = null;
+import { CommandBarSite } from "../command-bar-site.tsx";
+
+/** The button that publishes the shop's site stands here, behind the change log. */
+export const publish: ComponentType | null = CommandBarSite;
