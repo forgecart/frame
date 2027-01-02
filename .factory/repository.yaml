@@ -33,6 +33,13 @@ redRuns:
   mergeRefJob: Check
   labels: [bug]
 
+# The dashboard of main, live and with made-up data, on the factory's screen
+# Design: one of us opens it there and is signed in as a made-up person. While
+# somebody looks, one machine of the stack's size stands for it; it goes after
+# 30 minutes without a request. preview/start builds and starts the app, and
+# preview/pages.mjs names its pages for the links on that screen.
+server: { start: .factory/preview/start, port: 8080, paths: ["/"], idle: 30m }
+
 # What the run on GitHub does, and with the list of private words, which only
 # the image has. It ends with 1 for a fault of the change and with 3 when the
 # packages could not be fetched. The step `gate` of workflows/feature.json

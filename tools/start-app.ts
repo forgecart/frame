@@ -21,13 +21,20 @@ export class AppEnded extends Error {
 
 /**
  * Starts the build of an app on a free port of this computer, with `words` in its environment, and gives its address once
- * it answers there. `written` gives all that the app has written so far, on both outputs. Throws `AppEnded` when it ends first.
+ * it answers there. `written` gives all that the app has written so far, on both outputs, and `gone` comes when the app has
+ * ended. Throws `AppEnded` when it ends first. `root` is the top folder of the project whose build it starts.
  */
 export async function startApp(
   app: string,
   words: Readonly<Record<string, string>> = {},
-): Promise<{ address: string; stop: () => void; written: () => string }> {
-  const folder = join(import.meta.dirname, "../apps", app);
+  root: string = join(import.meta.dirname, ".."),
+): Promise<{
+  address: string;
+  stop: () => void;
+  written: () => string;
+  gone: Promise<void>;
+}> {
+  const folder = join(root, "apps", app);
   const next = createRequire(join(folder, "package.json")).resolve(
     "next/dist/bin/next",
   );
@@ -69,10 +76,18 @@ export async function startApp(
   const address = await Promise.race([named, ended]);
   if (address instanceof AppEnded) throw address;
 
+  const gone = ended.then(() => undefined);
   // Next.js names the address before it runs what the app does at its start, and that can still end the app.
-  const answer = await Promise.race([answerOf(address), ended]);
+  const answer = await Promise.race([answerOf(address), ended]).catch(
+    async (error: unknown) => {
+      // Whoever asked for the app gets nothing to stop it with.
+      stop();
+      await gone;
+      throw error;
+    },
+  );
   if (answer instanceof AppEnded) throw answer;
-  return { address, stop, written: () => written };
+  return { address, stop, written: () => written, gone };
 }
 
 /** Asks an address once and waits for any answer. */
