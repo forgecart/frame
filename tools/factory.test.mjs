@@ -44,6 +44,29 @@ test("the page on the factory is the dashboard with made-up data, at the port th
   assert.ok(statSync(join(import.meta.dirname, "..", start)).mode & 0o100);
 });
 
+test("the factory's screen lists each page that a link can open", () => {
+  const list = join(import.meta.dirname, "../.factory/preview/pages.mjs");
+  const { pages } = JSON.parse(execFileSync(process.execPath, [list]));
+  const settings = pages.find(
+    ({ path }) => path === "/dashboard/settings/general",
+  );
+  assert.deepEqual(pages[0], { path: "/dashboard", title: "Home" });
+  assert.deepEqual(settings, {
+    path: "/dashboard/settings/general",
+    title: "General",
+  });
+  assert.deepEqual(
+    pages.filter(
+      ({ path, title }) => /:|^.dashboard.settings$/.test(path) || !title,
+    ),
+    [],
+  );
+  assert.match(
+    read(".factory/preview/start"),
+    /^node \.factory\/preview\/pages\.mjs > apps\/dashboard\/public\/design-pages\.json\npnpm exec nx run @frame\/dashboard:build /m,
+  );
+});
+
 test("the builder's workflow ends in the same gate as the profile", () => {
   const gateOf = (name) =>
     JSON.parse(read(`.factory/workflows/${name}.json`)).steps.gate.argv[2];

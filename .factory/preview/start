@@ -9,6 +9,9 @@
 # dashboard has no engine to ask yet, and every visitor is signed in as one of
 # them. Nothing a visitor does is kept.
 #
+# The list of the pages lies beside the app's other public files before the
+# build, because the server knows only the files that were there then.
+#
 # exec puts the server in the place of this shell, so that it is the process
 # that is watched and stopped. The port stands here and in the block;
 # tools/factory.test.mjs holds the two together.
@@ -17,6 +20,7 @@ set -eu
 export CI=true NEXT_TELEMETRY_DISABLED=1 NX_DAEMON=false NX_TUI=false
 
 pnpm install --frozen-lockfile
+node .factory/preview/pages.mjs > apps/dashboard/public/design-pages.json
 pnpm exec nx run @frame/dashboard:build --outputStyle=static
 
 cd apps/dashboard
