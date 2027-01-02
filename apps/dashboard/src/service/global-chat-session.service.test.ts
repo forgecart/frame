@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
-import type { Chats, FollowInto } from "@frame/data/chat/chats.ts";
+import type { Chats, FollowInto, Row } from "@frame/data/chat/chats.ts";
+import { MONTH_USED_UP, monthUsedUp } from "@frame/data/chat/end-words.ts";
 import { sampleChats } from "@frame/data/chat/sample-chats.ts";
 import { DataFault } from "@frame/data/fault.ts";
 import type { SampleState } from "@frame/data/sample-data.ts";
@@ -278,4 +279,237 @@ test("an answer that ended while the connection was away is heard to its end", a
   await settle();
   assert.equal(session().offline, false);
   assert.equal(session().ready, true);
+});
+
+test("a message is taken back once, and one that could not be taken back waits on", async (t) => {
+  await t.test("the engine is asked once, and never begins it", async (t) => {
+    const { chats, told, load, settle, step } = openBrowser(t, "chat-by-hand");
+    const stopped: string[] = [];
+    const { session, take } = load({
+      ...chats,
+      stop(runId) {
+        stopped.push(runId);
+        return chats.stop(runId);
+      },
+    });
+    session().connect();
+    session().send(LARGER, HOME);
+    await settle();
+    session().send("And the button", HOME);
+    await settle();
+    const [waiting] = session().thread.waiting;
+    assert.equal(waiting?.text, "And the button");
+    const { id, runId } = waiting;
+    assert.ok(runId);
+    assert.equal(session().wasTakenBack(id), false);
+
+    session().takeBack(runId);
+    session().takeBack(runId);
+    assert.deepEqual([...session().takingBack], [runId]);
+    await settle();
+    assert.deepEqual(stopped, [runId]);
+    assert.equal(session().takingBack.size, 0);
+    assert.equal(session().thread.waiting.length, 0);
+    assert.equal(session().wasTakenBack(id), true);
+    await step(13);
+    const said = take();
+    assert.deepEqual(
+      said.filter((each) => each.startsWith("said")),
+      [`said typed: ${LARGER}`],
+    );
+    assert.equal(said.at(-1), "ended complete");
+    assert.deepEqual(told, []);
+  });
+
+  await t.test("without an answer it waits on", async (t) => {
+    const { told, load, settle } = openBrowser(t, "chat-stop-lost");
+    const { session } = load();
+    session().connect();
+    session().send(LARGER, HOME);
+    await settle();
+    session().send("And the button", HOME);
+    await settle();
+    const [waiting] = session().thread.waiting;
+    session().takeBack(waiting?.runId ?? "");
+    assert.equal(session().takingBack.size, 1);
+    await settle();
+    assert.deepEqual(told, ["Check your connection, then try again."]);
+    assert.equal(session().takingBack.size, 0);
+    assert.deepEqual(session().thread.waiting, [waiting]);
+    assert.equal(session().wasTakenBack(waiting?.id ?? ""), false);
+  });
+
+  for (const begins of [false, true])
+    await t.test(
+      begins
+        ? "one that began before the engine could take it back stays said"
+        : "one that was said already is said no more",
+      async (t) => {
+        const { chats, load, settle } = openBrowser(t, "chat-by-hand");
+        /** Tells that the first message waits for the workspace, and gives what ends that. */
+        let goOn = () => {};
+        const { session, take } = load({
+          ...chats,
+          stop: () => new Promise(() => {}),
+          follow: (id, into, signal) =>
+            chats.follow(
+              id,
+              {
+                ...into,
+                news(news) {
+                  if (news.kind !== "standing" || news.working === null) return;
+                  const { working } = news;
+                  const row: Row = {
+                    id: working.messageId ?? "",
+                    kind: "person",
+                    place: null,
+                    text: LARGER,
+                    cut: false,
+                    tool: null,
+                    callId: null,
+                    failed: false,
+                    stopped: false,
+                    takenBack: false,
+                    byMemberId: null,
+                    runId: working.id,
+                    runEnd: null,
+                    pictures: [],
+                    crash: null,
+                    at: new Date(),
+                  };
+                  into.news({
+                    ...news,
+                    lastPlace: 0,
+                    working: null,
+                    wait: "workspace",
+                    waiting: [row],
+                  });
+                  goOn = () =>
+                    into.news({
+                      ...news,
+                      lastPlace: 0,
+                      working: begins ? working : null,
+                    });
+                },
+              },
+              signal,
+            ),
+        });
+        session().connect();
+        session().send(LARGER, HOME);
+        await settle();
+        const [waiting] = session().thread.waiting;
+        session().takeBack(waiting?.runId ?? "");
+        assert.deepEqual(take(), [`said typed: ${LARGER}`]);
+        assert.equal(session().takingBack.size, 1);
+        goOn();
+        assert.deepEqual(take(), begins ? [] : ["withdrawn"]);
+        assert.equal(session().takingBack.size, 0);
+        assert.equal(session().wasTakenBack(waiting?.id ?? ""), !begins);
+      },
+    );
+});
+
+test("a message that nobody answered is taken away, and the connection stays lost until it is tried again", (t) => {
+  const { load } = openBrowser(t, "chat-offline");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { session, take } = load();
+  session().connect();
+  session().send(LARGER, HOME);
+  const id = session().unsent[0]?.id ?? "";
+  assert.equal(session().wasSaid(id), true);
+  session().takeAway("another");
+  assert.equal(session().unsent.length, 1);
+  t.mock.timers.tick(3_000);
+  take();
+
+  session().takeAway(id);
+  assert.deepEqual(take(), ["withdrawn"]);
+  assert.deepEqual(session().unsent, []);
+  assert.equal(session().wasTakenBack(id), true);
+  assert.equal(session().offline, true);
+  assert.equal(session().connection, "lost");
+
+  session().connect();
+  assert.equal(session().offline, false);
+  assert.equal(session().ready, true);
+});
+
+test("CPNL-0050 a new conversation is empty at once and is made with its first message", async (t) => {
+  const { chats, kept, load, settle, step } = openBrowser(t, "chat-by-hand");
+  const calls: PropertyKey[] = [];
+  const made: string[] = [];
+  const { session, take } = load(
+    new Proxy(
+      {
+        ...chats,
+        create(id: string) {
+          made.push(id);
+          return chats.create(id);
+        },
+      },
+      {
+        get(target, name: keyof Chats) {
+          calls.push(name);
+          return target[name];
+        },
+      },
+    ),
+  );
+  session().connect();
+  session().send(LARGER, HOME);
+  await settle();
+  const first = session().thread.id;
+  assert.deepEqual(made, [first]);
+  await step(3);
+  take();
+  session().startNew();
+  assert.deepEqual(take(), []);
+  assert.equal(session().thread.id, first);
+  assert.equal(kept.get(KEY), first);
+
+  await step(10);
+  assert.equal(take().at(-1), "ended complete");
+  calls.length = 0;
+  session().startNew();
+  assert.deepEqual(take(), ["ended left"]);
+  assert.equal(kept.size, 0);
+  assert.equal(session().thread.id, null);
+  assert.equal(session().ready, true);
+  await settle();
+  assert.deepEqual(calls, []);
+
+  session().send("And the button", HOME);
+  await settle();
+  assert.equal(made.length, 2);
+  assert.notEqual(made[1], first);
+  assert.equal(session().thread.id, made[1]);
+  assert.equal(kept.get(KEY), made[1]);
+  assert.equal(take()[0], "said typed: And the button");
+});
+
+test("the sentence of a month that is used up stays until a message is taken again", async (t) => {
+  const { chats, load, settle } = openBrowser(t, "chat-by-hand");
+  const words = monthUsedUp("February 1, 2027");
+  const faults = [
+    new DataFault({ code: MONTH_USED_UP, kind: "said-no", text: words }),
+    new DataFault({ code: "sample.refused", kind: "said-no" }),
+  ];
+  const { session } = load({
+    ...chats,
+    send(message) {
+      const fault = faults.shift();
+      return fault === undefined ? chats.send(message) : Promise.reject(fault);
+    },
+  });
+  session().connect();
+  assert.equal(session().monthRefused, null);
+  for (const text of ["First", "Second"]) {
+    session().send(text, HOME);
+    await settle();
+    assert.equal(session().monthRefused, words);
+  }
+  session().send("Third", HOME);
+  await settle();
+  assert.equal(session().monthRefused, null);
 });
