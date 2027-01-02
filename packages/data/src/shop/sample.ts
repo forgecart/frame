@@ -51,7 +51,7 @@ export function sampleShops(state: SampleState): Pick<Data, "shops"> {
       async rename(name) {
         await reachSignedIn();
         if (!rights.includes(COVERS_ALL))
-          throw new DataFault({ code: "permission_denied", kind: "said-no" });
+          throw new DataFault({ code: "identity.denied", kind: "said-no" });
         shop = { ...shop, name };
         return shop;
       },

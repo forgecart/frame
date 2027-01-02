@@ -513,3 +513,151 @@ test("the sentence of a month that is used up stays until a message is taken aga
   await settle();
   assert.equal(session().monthRefused, null);
 });
+
+test("a conversation that could not be deleted stays, and one that was gone already is gone", async (t) => {
+  const gone = new DataFault({ code: "chat.not_found", kind: "said-no" });
+
+  /** A conversation whose first message is being answered, with an engine that is another one in what `change` gives. */
+  async function talk(
+    t: TestContext,
+    change: (chats: Chats) => Partial<Chats> = () => ({}),
+  ) {
+    const browser = openBrowser(t, "chat-by-hand");
+    const asked = { ...browser.chats, ...change(browser.chats) };
+    const removed: string[] = [];
+    const { session, take } = browser.load({
+      ...asked,
+      remove(id) {
+        removed.push(id);
+        return asked.remove(id);
+      },
+    });
+    session().connect();
+    session().deleteOpen();
+    assert.deepEqual(removed, []);
+    assert.equal(session().canSwitch, true);
+    session().send(LARGER, HOME);
+    assert.equal(session().canSwitch, false);
+    await browser.settle();
+    await browser.step(3);
+    take();
+    return { ...browser, session, take, removed, first: session().thread.id };
+  }
+
+  await t.test("it is asked for once, also during an answer", async (t) => {
+    const { session, take, kept, told, settle, step, removed, first } =
+      await talk(t);
+    session().deleteOpen();
+    session().deleteOpen();
+    assert.equal(session().thread.id, first);
+    await settle();
+    assert.deepEqual(removed, [first]);
+    assert.deepEqual(take(), ["ended left"]);
+    assert.equal(session().thread.id, null);
+    assert.equal(session().streaming, false);
+    assert.equal(session().ready, true);
+    assert.equal(session().canSwitch, true);
+    assert.equal(kept.size, 0);
+    assert.deepEqual(told, []);
+
+    await step();
+    assert.deepEqual(take(), []);
+    session().send("And the button", HOME);
+    await settle();
+    await step(13);
+    assert.equal(take().at(-1), "ended complete");
+    assert.notEqual(kept.get(KEY), first);
+  });
+
+  await t.test("one that was gone already is an empty one", async (t) => {
+    const { session, kept, told, settle } = await talk(t, () => ({
+      remove: () => Promise.reject(gone),
+    }));
+    session().deleteOpen();
+    await settle();
+    assert.equal(session().thread.id, null);
+    assert.equal(session().ready, true);
+    assert.equal(kept.size, 0);
+    assert.deepEqual(told, []);
+  });
+
+  await t.test("after another fault it can be deleted again", async (t) => {
+    const faults = [
+      new DataFault({
+        code: "sample.refused",
+        kind: "said-no",
+        text: "The server said no.",
+      }),
+    ];
+    const { session, take, kept, told, settle, step, removed, first } =
+      await talk(t, (chats) => ({
+        remove(id) {
+          const fault = faults.shift();
+          return fault === undefined ? chats.remove(id) : Promise.reject(fault);
+        },
+      }));
+    session().deleteOpen();
+    await settle();
+    assert.deepEqual(told, ["The server said no."]);
+    assert.equal(session().thread.id, first);
+    assert.equal(session().streaming, true);
+    assert.equal(kept.get(KEY), first);
+    await step(10);
+    assert.equal(take().at(-1), "ended complete");
+
+    session().deleteOpen();
+    await settle();
+    assert.deepEqual(removed, [first, first]);
+    assert.equal(session().thread.id, null);
+    assert.equal(told.length, 1);
+  });
+
+  for (const isHeardFirst of [false, true])
+    await t.test(
+      isHeardFirst
+        ? "what is unsent in it goes with it, also where its end is heard before the answer"
+        : "what is unsent in it goes with it",
+      async (t) => {
+        /** Gives the answer to the deleting. */
+        let answer = () => {};
+        /** Lets the page hear that the conversation is gone. */
+        let end = () => {};
+        const { session, kept, told, settle } = await talk(t, (chats) => ({
+          remove: () =>
+            new Promise((done) => {
+              answer = done;
+            }),
+          // The first message alone has an answer.
+          send: (message) =>
+            message.text === LARGER
+              ? chats.send(message)
+              : new Promise(() => {}),
+          follow: (id, into, signal) =>
+            Promise.race([
+              chats.follow(id, into, signal),
+              new Promise<void>((_, fail) => {
+                end = () => fail(gone);
+              }),
+            ]),
+        }));
+        session().send("And the button", HOME);
+        session().send("And the price", HOME);
+        await settle();
+        assert.equal(session().unsent.length, 2);
+
+        session().deleteOpen();
+        if (isHeardFirst) end();
+        else answer();
+        await settle();
+        assert.equal(session().thread.id, null);
+        assert.deepEqual(session().unsent, []);
+        assert.equal(session().returned, null);
+        assert.equal(session().canSwitch, true);
+        assert.equal(kept.size, 0);
+        answer();
+        await settle();
+        assert.equal(session().ready, true);
+        assert.deepEqual(told, []);
+      },
+    );
+});

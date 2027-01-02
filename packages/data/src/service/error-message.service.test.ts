@@ -55,3 +55,30 @@ test("DFND-0012 a page that nobody answered says to check the connection, and wi
     "This shop is closed.",
   );
 });
+
+test("DCAL-0050 a failed call reads today's sentence, and never a code of the engine", () => {
+  const read = (code: string, text?: string) =>
+    textOf(new DataFault({ code, kind: "said-no", text }));
+  const notAllowed = "You do not have permission to perform this action.";
+  const unexpected = "An unexpected error occurred. Please try again.";
+  for (const [code, sentence] of [
+    ["identity.unauthenticated", "Please log in to continue."],
+    ["identity.denied", notAllowed],
+    ["identity.not_a_member", notAllowed],
+    ["identity.our_address_only", notAllowed],
+    ["identity.people_only", notAllowed],
+    ["api.too_many_calls", unexpected],
+    ["sdk.input_invalid", unexpected],
+    ["tenancy.example_code", unexpected],
+  ] as const) {
+    assert.equal(read(code), sentence, code);
+  }
+  assert.equal(
+    read("tenancy.example_code", "Another shop has it."),
+    "Another shop has it.",
+  );
+  assert.equal(
+    textOf(new DataFault({ code: "tenancy.example_code", kind: "no-answer" })),
+    "Check your connection, then try again.",
+  );
+});

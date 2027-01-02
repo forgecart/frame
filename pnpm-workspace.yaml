@@ -1,6 +1,9 @@
 packages:
   - apps/*
   - packages/*
+  # Both names are kept free for later releases.
+  - functions/*
+  - hooks/*
 
 # A new version of a package is taken no sooner than three days after it came out, and no package runs a script of its own on installing.
 minimumReleaseAge: 4320

@@ -63,11 +63,12 @@ function useServices(): PersonServices {
   return services;
 }
 
-/** The person who is signed in, null while that is not known. */
+/** The person who is signed in and their session, each null while it is not known. */
 export function usePerson() {
   const { store } = useServices();
   const person = useStore(store, (state) => state.person);
-  return { person };
+  const session = useStore(store, (state) => state.session);
+  return { person, session };
 }
 
 /** The open shop, null while none is loaded, what it is called, and the ways to rename it and to read the shops anew. */

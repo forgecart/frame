@@ -1,0 +1,31 @@
+/* THE PLUS TURNS INTO THE CROSS that folds the menu, and the menu grows out of it: it opens on the
+   plate's own curve (styles/pages/layout.css, WHAT STANDS OVER THE PLATE MOVES) and is gone sooner
+   than it came. Motion only where motion is welcome.
+
+   The menu stands where the pieces stand, the same gap above the plate. From `sm` it begins where the
+   card does: its place in the row is the plus's, so it goes back by the card's inset and edge. */
+:global(.dropdown):focus-within .fc-plus-sign {
+  rotate: 45deg;
+}
+
+:global(.dropdown) .fc-plus-menu {
+  margin-bottom: var(--fc-command-bar-gap);
+  transform-origin: calc(var(--spacing) * 6) 100%;
+}
+
+@media (width >= 40rem) {
+  :global(.dropdown) .fc-plus-menu {
+    margin-inline-start: calc(var(--spacing) * -2.5 - 1px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fc-plus-sign {
+    transition: rotate 460ms var(--fc-command-bar-spring);
+  }
+
+  :global(.dropdown):focus-within .fc-plus-menu {
+    transition-duration: 380ms;
+    transition-timing-function: var(--fc-command-bar-spring);
+  }
+}

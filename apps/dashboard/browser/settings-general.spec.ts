@@ -161,7 +161,11 @@ test("SETT-0046 an engine that does not answer loses nothing that was typed", as
 test("SETT-0048 a person who may not rename the shop sees its name, and a save is answered with the refusal", async ({
   page,
 }) => {
-  await expectRefused(page, "without-rights", "permission denied");
+  await expectRefused(
+    page,
+    "without-rights",
+    "You do not have permission to perform this action.",
+  );
 });
 
 test("SETT-0047 a name that could not be loaded gives today's card with a second try and no Save", async ({
