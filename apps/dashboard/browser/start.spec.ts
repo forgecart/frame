@@ -25,7 +25,10 @@ test("DFND-0014 the page draws its content and after it the one place for the me
     "body > :not(script, [hidden], next-route-announcer)",
   );
   await expect(drawn).toHaveCount(2);
-  await expect(drawn.first()).toHaveClass("size-full");
+  // The box of the frame and of its question, and in it the one that keeps the frame from answering meanwhile.
+  await expect(drawn.first()).toHaveClass("contents");
+  await expect(drawn.first().locator("> *")).toHaveClass(["contents"]);
+  await expect(drawn.first().locator("> * > *")).toHaveClass(["size-full"]);
   expect(await drawn.last().evaluate((element) => element.outerHTML)).toBe(
     '<div class="toast toast-top toast-end z-[9999]"></div>',
   );
