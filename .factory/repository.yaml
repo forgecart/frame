@@ -24,6 +24,15 @@ workflows:
 landing:
   mode: none
 
+# The run on GitHub that is read when it is red: a test that fails on main gets
+# an issue here with these labels, and so does one that fails for the same cause
+# in two changes that have nothing to do with each other. Nothing is merged, run
+# again or left out because of it.
+redRuns:
+  workflow: ci.yml
+  mergeRefJob: Check
+  labels: [bug]
+
 # What the run on GitHub does, and with the list of private words, which only
 # the image has. It ends with 1 for a fault of the change and with 3 when the
 # packages could not be fetched. The step `gate` of workflows/feature.json

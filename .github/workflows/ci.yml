@@ -32,6 +32,13 @@ jobs:
           fetch-depth: 0
       # The files belong to the user of the machine and not to the one of the container; git asks for a word about that.
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      # Which files this run tests, so that a red run on main can be compared with a green one of the same files.
+      - if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          merge=$(git rev-parse HEAD) tree=$(git rev-parse 'HEAD^{tree}')
+          base=$(git rev-parse 'HEAD^1') head=$(git rev-parse 'HEAD^2')
+          echo "[pr-merge-ref] merge=$merge tree=$tree parents=$base,$head"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
