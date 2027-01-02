@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "pnpm --recursive --parallel --filter \"./apps/*\" run dev",
-    "check": "pnpm run format:check && pnpm run lint && pnpm run types && pnpm run test && pnpm run check:public && pnpm run check:authors && pnpm run check:storefront && pnpm run check:classes && pnpm run check:html && pnpm run browser",
+    "check": "pnpm run format:check && pnpm run lint && pnpm run repository:lint && pnpm run types && pnpm run repository:types && pnpm run test && pnpm run repository:test && pnpm run check:public && pnpm run check:authors && pnpm run check:storefront && pnpm run check:classes && pnpm run check:html && pnpm run browser",
     "build": "nx run-many --targets=build",
     "browser": "nx run-many --targets=build --projects=\"apps/*\" && node tools/browser.mjs",
     "check:authors": "node tools/check-authors.mjs",
@@ -20,10 +20,13 @@
     "check:storefront": "node tools/check-storefront.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "nx run-many --targets=lint && oxlint --deny-warnings tools playwright.config.ts",
+    "lint": "nx run-many --targets=lint",
     "pictures": "nx run-many --targets=build --projects=@frame/dashboard && node tools/pictures.ts",
-    "test": "nx run-many --targets=test && node --test \"tools/**/*.test.{mjs,ts}\"",
-    "types": "nx run-many --targets=types && tsc"
+    "repository:lint": "oxlint --deny-warnings tools playwright.config.ts",
+    "repository:test": "node --test \"tools/**/*.test.{mjs,ts}\"",
+    "repository:types": "tsc",
+    "test": "nx run-many --targets=test",
+    "types": "nx run-many --targets=types"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
