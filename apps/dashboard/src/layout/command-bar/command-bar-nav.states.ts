@@ -67,6 +67,8 @@ function Tried() {
     ),
     createElement(CommandBar, {
       className: "absolute inset-x-0 bottom-0 z-30",
+      // No conversation is here to fill the box of the bar.
+      places: { conversation: null, changeLog: null, publish: null },
     }),
   );
   return createElement(
