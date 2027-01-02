@@ -220,8 +220,8 @@ not ok 2 - zz read hangs
   error: 'test timed out after 30000ms'
   code: 'ERR_TEST_FAILURE'
   ...
-# Subtest: zz read number \#1 of a\\b
-not ok 3 - zz read number \#1 of a\\b
+# Subtest: zz read number \#1 of a\\b\\tc
+not ok 3 - zz read number \#1 of a\\b\\tc
   ---
   failureType: 'testCodeFailure'
   error: 'Missing expected rejection.'
@@ -289,7 +289,7 @@ test("a report is read by what the test asked", () => {
   };
   assert.equal(ofNode("zz read asks"), "red");
   assert.equal(ofNode("zz read hangs"), "red");
-  assert.equal(ofNode("zz read number #1 of a\\b"), "red");
+  assert.equal(ofNode("zz read number #1 of a\\b\tc"), "red");
   assert.equal(ofNode("zz read passes"), "passed");
   assert.equal(ofNode("zz read waits"), "nothing: it was skipped");
   assert.equal(

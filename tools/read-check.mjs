@@ -290,6 +290,14 @@ function valueOf(details, field) {
   return value.replace(/^(['"])(.*)\1$/, "$2");
 }
 
+/** The signs of a title that Node writes in another way. A tab gets two `\`, because Node makes it `\t` first and then doubles each `\`. */
+const AS_NODE_WRITES = {
+  "\b": "\\\\b",
+  "\t": "\\\\t",
+  "\\": "\\\\",
+  "#": "\\#",
+};
+
 /**
  * What a report of `node --test --test-reporter=tap` shows of the test with this title.
  * @param {string} report
@@ -297,11 +305,7 @@ function valueOf(details, field) {
  * @returns {Run}
  */
 export function nodeRun(report, title) {
-  // Node writes a tab as `\t` first, and then a `\` before each `\` and `#`.
-  const written = title
-    .replaceAll("\b", "\\b")
-    .replaceAll("\t", "\\t")
-    .replace(/[\\#]/g, "\\$&");
+  const written = title.replace(/[\b\t\\#]/g, (sign) => AS_NODE_WRITES[sign]);
   const nothing = (why) => ({ shown: "nothing", why, wrote: report });
 
   const lines = report.split("\n");
