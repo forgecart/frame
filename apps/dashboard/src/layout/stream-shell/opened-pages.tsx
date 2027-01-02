@@ -13,14 +13,18 @@ import { streamLabels } from "../../service/stream-labels.service.ts";
 import { useStreamLayout } from "../../service/stream-layout.service.ts";
 import { useFirstPage } from "../../service/stream-turn-outlet.service.ts";
 import { useStream } from "../../service/stream.service.ts";
-import type { StreamPageTurn } from "../../type/stream/stream.types.ts";
+import type {
+  StreamEntry,
+  StreamPageTurn,
+} from "../../type/stream/stream.types.ts";
 
 /** The content column, the one scroller. */
 const CONTENT_COLUMN = "#layout-content";
 
 /**
  * The pages that were opened, and before the list of them has begun the one of `url` alone:
- * all of them as one conversation, or in the classic layout the open one alone.
+ * all of them as one conversation, with what was said and answered between them, or in the
+ * classic layout the open one alone.
  */
 export function OpenedPages({
   url,
@@ -57,18 +61,22 @@ export function OpenedPages({
     restoreColumn();
   }, [layout, mounted, restoreColumn]);
 
+  const shared = { firstId: firstId ?? "", first, nameOf };
+  if (layout !== "classic") {
+    const shown = entries.length === 0 ? [entryBefore(url)] : entries;
+    return <StreamFeed entries={shown} {...shared} />;
+  }
   const turns = entries.flatMap(({ turn }) =>
     turn.kind === "page" ? [turn] : [],
   );
-  const Pages = layout === "classic" ? OpenPage : StreamFeed;
-  return (
-    <Pages
-      turns={turns.length === 0 ? [turnBefore(url)] : turns}
-      firstId={firstId ?? ""}
-      first={first}
-      nameOf={nameOf}
-    />
-  );
+  const shown = turns.length === 0 ? [turnBefore(url)] : turns;
+  return <OpenPage turns={shown} {...shared} />;
+}
+
+/** The turn that stands in, as the one entry of the feed. */
+function entryBefore(url: string): StreamEntry {
+  const turn = turnBefore(url);
+  return { kind: "page", id: turn.id, position: 1, turn };
 }
 
 /** Stands in while there is no list: a turn without an id, of which nothing was read yet. */

@@ -15,6 +15,7 @@ import { useWords } from "@frame/ui/words/words.ts";
 
 import { useSidebarPlate } from "../../service/sidebar-plate.service.ts";
 import { publishBarHeight } from "../../util/stream/stream-bar-height.ts";
+import { useBarSeatRef } from "../stream-shell/bar-seat.ts";
 import { CommandBarNav } from "./command-bar-nav.tsx";
 import { CommandBarTool } from "./command-bar-tool.tsx";
 import { CommandBarWebsite } from "./command-bar-website.tsx";
@@ -90,6 +91,7 @@ export function CommandBar({
 }) {
   const said = useWords(words);
   const { beside, onPhone, shown, show, toggle } = useSidebarPlate();
+  const seat = useBarSeatRef();
   const row = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
 
@@ -246,7 +248,10 @@ export function CommandBar({
           )}
         </div>
 
-        <div className="grid min-w-0 grid-cols-[max-content_minmax(0,1fr)_max-content] items-end lg:ps-2">
+        <div
+          ref={seat}
+          className="grid min-w-0 grid-cols-[max-content_minmax(0,1fr)_max-content] items-end lg:ps-2"
+        >
           {Conversation && (
             <div className="block min-w-0 max-lg:col-span-full max-lg:row-start-2 lg:col-start-2 lg:row-start-1">
               <Conversation />
