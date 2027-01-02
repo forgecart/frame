@@ -172,6 +172,9 @@ test("CPNL-0320 the card follows an answer that grows, and stays where a person 
     await expect(prose).toHaveCount(1);
     await expectToFollow(`after step ${count}`);
   }
+  // The dots that say more is on its way come a moment after the words, and the end with them.
+  await expect(card.getByTestId("stream-bubble-writing")).toHaveCount(1);
+  await expectToFollow("with the dots");
   await atRest(page);
   expect(
     await lines.evaluate((box) => box.scrollHeight - box.clientHeight),
