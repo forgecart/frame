@@ -100,6 +100,7 @@
         "packages/data/src/**",
         "apps/*/src/server/**",
         "apps/dashboard/src/custom/**",
+        "apps/storefront/src/app/(custom)/**",
         "**/*.test.ts"
       ],
       "rules": {
@@ -109,7 +110,11 @@
       }
     },
     {
-      "files": ["apps/dashboard/src/custom/**", "**/*.test.ts"],
+      "files": [
+        "apps/dashboard/src/custom/**",
+        "apps/storefront/src/app/(custom)/**",
+        "**/*.test.ts"
+      ],
       "rules": {
         "max-lines": "off"
       }
