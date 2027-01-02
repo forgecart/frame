@@ -250,11 +250,11 @@ test("a kit that breaks off or answers in another form is told as a fault", asyn
     assert.equal(server.questions.length, 1);
   }
 
-  // It never answers. The test does not wait the 30 seconds: it looks that they are asked for, and lets them pass sooner.
-  const timeout = AbortSignal.timeout.bind(AbortSignal);
-  const waits = t.mock.method(AbortSignal, "timeout", () => timeout(200));
+  // It never answers. The test does not wait the 30 seconds: it looks that they are asked for, and ends them once the kit has the question.
+  const wait = new AbortController();
+  const waits = t.mock.method(AbortSignal, "timeout", () => wait.signal);
   server.questions = [];
-  server.answer = () => {};
+  server.answer = () => wait.abort();
   assert.equal((await faultOf(kit().person())).code, "no_answer");
   assert.equal(server.questions.length, 1);
   assert.deepEqual(
@@ -278,6 +278,7 @@ test("a kit that breaks off or answers in another form is told as a fault", asyn
     [(kit) => kit.mails(PERSON.address), { mails: [{ id: "mail-1" }] }],
     [(kit) => kit.packageOf(SHOP, true), ""],
     [(kit) => kit.person(), { message: session }, 500],
+    [(kit) => kit.dashboard("http://127.0.0.1:1"), {}, 302],
   ];
   for (const [call, answer, status] of rows) {
     server.answer = answerWith(answer, status);

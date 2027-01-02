@@ -164,7 +164,7 @@ async function ask(
   } catch {
     throw new KitFault("answer_of_another_form", path);
   }
-  if (status >= 400)
+  if (status < 200 || status > 299)
     throw new KitFault(textsOf(answer, path, ["code"]).code, path);
   if (!isRecord(answer)) throw new KitFault("answer_of_another_form", path);
   return answer;
