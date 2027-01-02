@@ -131,6 +131,25 @@ test("DFRM-0055 in Classic one page stands alone and the next takes its place; a
   expect(await lineOffTop(page, 1)).toBeLessThanOrEqual(1);
 });
 
+test("a switch of the layout leads to the top of the page that stands alone, there and back", async ({
+  page,
+}) => {
+  await start(page, LONG);
+  for (const layout of ["Classic", "Stream", "Classic"] as const) {
+    await columnOf(page).evaluate((column) => {
+      column.scrollTo({ top: 400, behavior: "instant" });
+    });
+    await atRest(page);
+    expect(await scrollTop(page), layout).toBe(400);
+    await choose(page, layout);
+    await expect(page.getByRole("feed")).toHaveCount(
+      layout === "Stream" ? 1 : 0,
+    );
+    await atRest(page);
+    expect(await scrollTop(page), layout).toBe(0);
+  }
+});
+
 test("a switch of the layout asks before typed words are lost, and a no changes nothing", async ({
   page,
 }) => {
