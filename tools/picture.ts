@@ -61,6 +61,11 @@ const PAGES: readonly Shown[] = [
     path: "/dashboard/samples/long",
     open: "Second page",
   },
+  {
+    state: "dashboard/settings-general",
+    wholePage: false,
+    path: "/dashboard/settings/general",
+  },
 ];
 
 /** Pictures by their names, `<part>--<state>--<look>--<size>`. */

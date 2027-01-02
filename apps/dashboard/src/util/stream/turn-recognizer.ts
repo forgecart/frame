@@ -14,8 +14,22 @@ const ROOT = "dashboard";
  * The page that `url` means, found in `pages` WITHOUT opening anything: no
  * component is fetched. `null` for an address that no page has, for one outside
  * the dashboard, and for one that cannot be decoded.
+ *
+ * Where a page `opens` another one that is there, the other one is found, with
+ * the query and the fragment of `url`.
  */
 export function recognise(
+  url: string,
+  pages: readonly PageFile[],
+): TurnRecognition | null {
+  const asked = recognisedAt(url, pages);
+  if (asked?.page.opens === undefined) return asked;
+  const behind = url.slice(urlPath(url).length);
+  return recognisedAt(`${asked.page.opens}${behind}`, pages) ?? asked;
+}
+
+/** The page that has the address itself, whatever it opens. */
+function recognisedAt(
   url: string,
   pages: readonly PageFile[],
 ): TurnRecognition | null {

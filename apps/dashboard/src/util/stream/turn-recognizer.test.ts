@@ -116,3 +116,33 @@ test("a page knows the page it stands in, and is found as well when that one is 
   assert.equal(recognise("/dashboard/stray", pages)?.page, stray);
   assert.equal(recognise("/dashboard/stray", pages)?.host, null);
 });
+
+test("SETT-0015 the address of a page that opens another one leads there and takes the query along; where no page has that address, it is the page itself", () => {
+  const address = "/dashboard/settings/general";
+  const opening = pageAt("/dashboard/settings", {
+    panes: "settings",
+    opens: address,
+  });
+  const general = pageAt(address, { under: "settings" });
+  const asked = "/dashboard/settings?a=1#top";
+  const shared = { params: {}, query: { a: "1" }, fragment: "top" };
+
+  assert.deepEqual(recognise(asked, [home, opening, general]), {
+    ...shared,
+    url: `${address}?a=1#top`,
+    page: general,
+    host: opening,
+  });
+  assert.deepEqual(recognise(asked, [home, opening]), {
+    ...shared,
+    url: asked,
+    page: opening,
+    host: null,
+  });
+  // The other page, asked for by its own address, is as it was asked for.
+  assert.equal(
+    recognise(`${address}?a=1`, [opening, general])?.url,
+    `${address}?a=1`,
+  );
+  assert.deepEqual(loaded, []);
+});

@@ -31,11 +31,14 @@ export function Column({
   const query = useSearchParams().toString();
   // Next.js may hand in another address later. The first page is the one of the first drawing.
   const [first] = useState(query === "" ? path : `${path}?${query}`);
-  if (recognise(first, pages) === null) {
+  const recognised = recognise(first, pages);
+  if (recognised === null) {
     // A copy without a page at `/dashboard` itself would be led there for ever.
     if (urlPath(first) === HOME) notFound();
     redirect(HOME);
   }
+  // The page opens another one, and the browser shows the address of that one.
+  if (recognised.url !== first) redirect(recognised.url);
   return createElement(
     StreamTurnOutletProvider,
     { pages },

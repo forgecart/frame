@@ -204,7 +204,7 @@ export function createStreamRouter(
       if (overtaken()) return false;
 
       const known = outlet.recognise(asked.url);
-      const url = known === null ? HOME : asked.url;
+      const url = known?.url ?? HOME;
       const facts = pageFactsOf(known ?? outlet.recognise(HOME));
       const verdict: StreamVerdict =
         standing === null

@@ -18,6 +18,7 @@ import { useToast } from "@frame/ui/service/toast.service.ts";
 import { usePageLoad } from "@frame/ui/util/page-load.util.ts";
 import { useWords } from "@frame/ui/words/words.ts";
 
+import { useUnsaved } from "../../directive/unsaved.directive.ts";
 import { words } from "./words.ts";
 
 /** Listens to nothing: whether the server drew the page does not change. */
@@ -57,6 +58,8 @@ export function SettingsGeneral() {
   const saved = shop?.name ?? "";
   const shopName = typed ?? saved;
   const isDirty = shop !== null && shopName !== saved;
+  const form = useRef<HTMLFormElement>(null);
+  useUnsaved(form, isDirty);
 
   // Whoever typed into the page of the server before this code was there has words in the box
   // that nothing told of, and the next drawing would write the saved name over them.
@@ -154,7 +157,7 @@ export function SettingsGeneral() {
           )}
 
           {/* A browser sends a form with one field at Enter and loads the page anew. */}
-          <form onSubmit={(event) => event.preventDefault()}>
+          <form ref={form} onSubmit={(event) => event.preventDefault()}>
             {/* The whole form, one fieldset reset so nothing moves: disabled from
                 Save's press until the request lands, so what is saved is what the
                 press read. */}
