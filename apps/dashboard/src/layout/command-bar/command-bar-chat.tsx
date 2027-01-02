@@ -132,14 +132,16 @@ export function CommandBarChat() {
 
   /**
    * The answer that stands open over the bar folds away, unless the key has a nearer use: in the box,
-   * or in a dialog over it. Pressed in here it goes no further.
+   * or in a dialog over it. Used in here it goes no further: a window over the page hears it only
+   * when it was not.
    */
   function onEscape(event: KeyboardEvent): void {
     if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
     const { target } = event;
     const inDialog =
       target instanceof Element && target.closest("dialog") !== null;
-    if (!inDialog && !event.defaultPrevented && errand.getState().isShown) {
+    if (!inDialog && !event.defaultPrevented) {
+      if (!errand.getState().isShown) return;
       errand.getState().fold();
       event.preventDefault();
     }

@@ -254,9 +254,18 @@ test("SIDE-0013 Escape folds the card, and the menu of a phone takes its place",
   await send(page);
   await step(page, 2);
   await expect(card).toHaveCount(1);
+  const heard = await page.evaluateHandle(() => {
+    const keys: string[] = [];
+    window.addEventListener("keydown", ({ key }) => keys.push(key));
+    return keys;
+  });
   await box.press("Escape");
   await expect(card).toHaveCount(0);
   await expect(box).toBeFocused();
+  expect(await heard.jsonValue()).toEqual([]);
+  // With nothing to fold the key goes on, to a window over the page.
+  await box.press("Escape");
+  expect(await heard.jsonValue()).toEqual(["Escape"]);
 
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
