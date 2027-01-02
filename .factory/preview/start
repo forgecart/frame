@@ -1,0 +1,24 @@
+#!/bin/sh
+# Builds the dashboard from this tree and serves it with made-up data: the
+# start command of the block `server` in .factory/repository.yaml. The factory
+# runs it on a machine of this repository's image, in the top folder, while
+# somebody of us looks at the pages.
+#
+# The tree is as git has it, so the packages are installed and the app is built
+# at each start. The data are the made-up people of packages/data, because the
+# dashboard has no engine to ask yet, and every visitor is signed in as one of
+# them. Nothing a visitor does is kept.
+#
+# exec puts the server in the place of this shell, so that it is the process
+# that is watched and stopped. The port stands here and in the block;
+# tools/factory.test.mjs holds the two together.
+set -eu
+
+export CI=true NEXT_TELEMETRY_DISABLED=1 NX_DAEMON=false NX_TUI=false
+
+pnpm install --frozen-lockfile
+pnpm exec nx run @frame/dashboard:build --outputStyle=static
+
+cd apps/dashboard
+export FRAME_SAMPLE_DATA=1
+exec node_modules/.bin/next start --port 8080
