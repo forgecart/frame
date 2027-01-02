@@ -34,6 +34,8 @@ import { useStreamStore } from "../../service/stream.service.ts";
 import { chatOfflineLine } from "../../util/chat-offline-words.util.ts";
 import { originOf } from "../../util/chat-origin.util.ts";
 import { waitWords } from "../../util/chat-queue-words.util.ts";
+import { CommandBarChatMenu } from "./command-bar-chat-menu.tsx";
+import { words as menuWords } from "./command-bar-chat-menu.words.ts";
 import { words } from "./command-bar-chat.words.ts";
 import { CommandBarErrand } from "./command-bar-errand.tsx";
 
@@ -58,6 +60,7 @@ import { CommandBarErrand } from "./command-bar-errand.tsx";
  */
 export function CommandBarChat() {
   const said = useWords(words);
+  const menuSaid = useWords(menuWords);
   const { onPhone } = useSidebarPlate();
   const stream = useStreamStore();
 
@@ -77,6 +80,7 @@ export function CommandBarChat() {
   const queueing = useChatSession(
     (now) => now.streaming || now.thread.waiting.length > 0,
   );
+  const canSwitch = useChatSession((now) => now.canSwitch);
   const thread = useChatSession((now) => now.thread);
   const connection = useChatSession((now) => now.connection);
   const fault = useChatSession((now) => now.fault);
@@ -108,6 +112,11 @@ export function CommandBarChat() {
     [session, unsent, offline, waiting],
   );
 
+  /** Why a new chat waits, when it is a message that holds it. */
+  let switchHint: string | null = null;
+  if (waiting.length > 0) switchHint = menuSaid.queuedFirst;
+  else if (unsent.length > 0) switchHint = menuSaid.stillSending;
+
   const seatRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<ChatMessageInputHandle>(null);
   /** What holds the tab, also while the tab goes. */
@@ -136,6 +145,18 @@ export function CommandBarChat() {
     [errand],
   );
 
+  // Command or Control with Enter is the way to the box from anywhere, also from inside it.
+  useEffect(() => {
+    function hear(event: globalThis.KeyboardEvent): void {
+      if (event.key !== "Enter" || event.shiftKey || event.altKey) return;
+      if (!event.metaKey && !event.ctrlKey) return;
+      event.preventDefault();
+      boxRef.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener("keydown", hear);
+    return () => document.removeEventListener("keydown", hear);
+  }, []);
+
   // The tab goes by itself. A keyboard that stood on it comes to the box, before the tab is out of reach.
   useLayoutEffect(() => {
     if (tab === null && lineRef.current?.contains(document.activeElement))
@@ -163,7 +184,7 @@ export function CommandBarChat() {
     if (text !== "") errand.getState().letGo();
   }
 
-  /** The archived conversation's way out: it stays where it is, and a new one begins in the box. */
+  /** The conversation stays where it is, and a new one begins in the box. It is also the archived one's way out. */
   function newChat(): void {
     // The box is drawn open before it gets the caret: a closed one takes none.
     flushSync(() => session.getState().startNew());
@@ -208,6 +229,17 @@ export function CommandBarChat() {
         onSend={onSend}
         onStop={() => session.getState().stop()}
         onTyped={onTyped}
+        start={
+          <CommandBarChatMenu
+            canSwitch={canSwitch}
+            switchHint={switchHint}
+            // A conversation is made with its first message: before that there is none to delete.
+            ready={sendable && thread.id !== null}
+            onNew={newChat}
+            onDelete={() => session.getState().deleteOpen()}
+            onFolded={() => boxRef.current?.focus({ preventScroll: true })}
+          />
+        }
         // What stands on the bar's edge, when something does, each a cell of one plate. From the
         // top: why nothing goes on (with its retry) or an archived conversation (with the way out),
         // why the first message waits, the queued messages, and nearest to the box one line with
