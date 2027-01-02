@@ -47,6 +47,13 @@ interface Shown {
   readonly awaited?: string;
   /** The message that is sent first. A made-up assistant answers it, and the end of the answer stands at the end of the column. */
   readonly ask?: string;
+  /** So many steps of that answer alone, in the layout `Classic`: the card over the bar stands then. Without it the answer comes to its end. */
+  readonly stepsOnCard?: number;
+}
+
+/** The window of a page that keeps whether the made-up assistant waits for its next step. */
+interface SteppedWindow extends Window {
+  isStepAwaited?: boolean;
 }
 
 /** The pages of the dashboard itself, beside the states of the sheet. */
@@ -81,6 +88,14 @@ const PAGES: readonly Shown[] = [
     wholePage: false,
     path: "/dashboard",
     ask: "Make the title larger",
+  },
+  {
+    state: "dashboard/answer-card",
+    wholePage: false,
+    path: "/dashboard",
+    ask: "Make the title larger",
+    // The whole answer is there. With one step more the card would fold away, for the answer says only that it is done.
+    stepsOnCard: 12,
   },
 ];
 
@@ -175,6 +190,76 @@ async function askAssistant(page: Page, message: string): Promise<void> {
   });
   await tab.waitFor({ state: "detached" });
   await atRest(page);
+}
+
+/** Chooses the layout `Classic` in the person's menu, which a phone has in the menu over the bar. */
+async function chooseClassic(page: Page, size: Size): Promise<void> {
+  const opener = page.getByRole("button", { name: "Navigation" });
+  const isInBar = size === "phone";
+  if (isInBar) await opener.click();
+  await page
+    .getByTestId(isInBar ? "phone-menu" : "sidebar")
+    .getByTestId("profile-menu-trigger")
+    .click();
+  await page.getByRole("menuitemradio", { name: "Classic" }).click();
+  await page.getByRole("feed").waitFor({ state: "detached" });
+  if (isInBar) await opener.click();
+  await page.mouse.move(0, 0);
+  await atRest(page);
+}
+
+/** Sends `message` to the assistant, lets the answer go on by so many steps, and waits until the card with it stands still. */
+async function askOnCard(
+  page: Page,
+  message: string,
+  steps: number,
+): Promise<void> {
+  // An event that comes while no step is waited for does nothing, so it is noted when one is.
+  await page.evaluate(() => {
+    const stepped: SteppedWindow = window;
+    const listen = window.addEventListener;
+    window.addEventListener = (...given: Parameters<typeof listen>) => {
+      if (given[0] === "frame-sample-next") stepped.isStepAwaited = true;
+      listen.apply(window, given);
+    };
+  });
+  const box = page.getByRole("textbox", { name: "Ask the assistant" });
+  await box.fill(message);
+  await box.press("Enter");
+  for (let step = 1; step <= steps; step += 1) {
+    await page.waitForFunction(
+      () => (window as SteppedWindow).isStepAwaited === true,
+    );
+    await page.evaluate(() => {
+      (window as SteppedWindow).isStepAwaited = false;
+      window.dispatchEvent(new Event("frame-sample-next"));
+    });
+  }
+  await page.waitForFunction(
+    () => (window as SteppedWindow).isStepAwaited === true,
+  );
+  await page.getByTestId("command-bar-answer").waitFor();
+  await tabAtRest(page);
+  await atRest(page);
+}
+
+/** Waits until the tab over the bar says its newest line: of those that come fast each stands for 900 ms first. */
+async function tabAtRest(page: Page): Promise<void> {
+  await page.getByTestId("command-bar-errand").evaluate(
+    (tab) =>
+      new Promise<void>((done) => {
+        const rests = () => setTimeout(done, 1200);
+        let atLast = rests();
+        new MutationObserver(() => {
+          clearTimeout(atLast);
+          atLast = rests();
+        }).observe(tab, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      }),
+  );
 }
 
 /** Brings the end of the column into view, at once. */
@@ -292,6 +377,7 @@ export async function takePictures(
     let ground: PNG | undefined;
     for (const shown of states) {
       const { state, wholePage, path, size: only, press, open, ask } = shown;
+      const { stepsOnCard } = shown;
       if (size === "tablet" && !wholePage) continue;
       if (only !== undefined && only !== size) continue;
       // With a clock that stands still no page opens, and with a made-up one that runs it comes to rest too low. No page shown this way has a time on it; an answer has one.
@@ -334,7 +420,12 @@ export async function takePictures(
         await openBelow(page, open);
         await page.mouse.move(0, 0);
       }
-      if (ask !== undefined) await askAssistant(page, ask);
+      if (ask !== undefined && stepsOnCard === undefined)
+        await askAssistant(page, ask);
+      if (ask !== undefined && stepsOnCard !== undefined) {
+        await chooseClassic(page, size);
+        await askOnCard(page, ask, stepsOnCard);
+      }
       await page.evaluate(async () => {
         await document.fonts.load('16px "Inter Variable"');
         await document.fonts.ready;
@@ -351,7 +442,8 @@ export async function takePictures(
       let toPlace: ((page: Page) => Promise<void>) | undefined;
       if (path !== undefined) toPlace = bringPageToTop;
       if (open !== undefined) toPlace = bringLineToTop;
-      if (ask !== undefined) toPlace = bringEndIntoView;
+      if (ask !== undefined && stepsOnCard === undefined)
+        toPlace = bringEndIntoView;
       const window = await windowOf(page, state, toPlace);
       ground ??= await groundOf(page);
       taken.set([...state.split("/"), look, size].join("--"), {

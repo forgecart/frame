@@ -8,6 +8,7 @@ import type { PageFile } from "../../page/page-file.ts";
 import { RightbarProvider } from "../../service/rightbar.service.ts";
 import { SidebarMenuProvider } from "../../service/sidebar-menu.service.ts";
 import { SidebarPlateProvider } from "../../service/sidebar-plate.service.ts";
+import { StreamChatProvider } from "../../service/stream-chat.service.ts";
 import { menuPages } from "../../sheet/menu-pages.ts";
 import { CommandBar } from "./command-bar.tsx";
 
@@ -87,7 +88,11 @@ function around() {
   const page = createElement(
     SidebarPlateProvider,
     null,
-    createElement(RightbarProvider, null, createElement(Tried)),
+    createElement(
+      StreamChatProvider,
+      null,
+      createElement(RightbarProvider, null, createElement(Tried)),
+    ),
   );
   return createElement(
     DataProvider,

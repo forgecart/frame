@@ -5,6 +5,7 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  type KeyboardEvent,
   type MouseEvent,
 } from "react";
 
@@ -43,7 +44,8 @@ import { CommandBarErrand } from "./command-bar-errand.tsx";
  * (styles/pages/layout.css); only the text typed into the box makes it taller.
  *
  * AN ERRAND begins with a message. Its tab stands over the bar's edge. When it is done the empty box
- * says so, until something is written in it. The answer is had from the box's row.
+ * says so, until something is written in it. The answer is had from the box's row, and Escape folds
+ * it away where it stands open over the bar.
  */
 export function CommandBarChat() {
   const said = useWords(words);
@@ -128,8 +130,26 @@ export function CommandBarChat() {
     if (presses === 0) boxRef.current?.focus({ preventScroll: true });
   }
 
+  /**
+   * The answer that stands open over the bar folds away, unless the key has a nearer use: in the box,
+   * or in a dialog over it. Used in here it goes no further: a window over the page hears it only
+   * when it was not.
+   */
+  function onEscape(event: KeyboardEvent): void {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+    const { target } = event;
+    const inDialog =
+      target instanceof Element && target.closest("dialog") !== null;
+    if (!inDialog && !event.defaultPrevented) {
+      if (!errand.getState().isShown) return;
+      errand.getState().fold();
+      event.preventDefault();
+    }
+    event.stopPropagation();
+  }
+
   return (
-    <div ref={seatRef} className="contents" onFocus={ask}>
+    <div ref={seatRef} className="contents" onFocus={ask} onKeyDown={onEscape}>
       {/* The box stays open while a reply streams: a message sent meanwhile waits and goes in its turn. */}
       <ChatMessageInput
         ref={boxRef}

@@ -14,8 +14,13 @@ import {
 import { useWords } from "@frame/ui/words/words.ts";
 
 import { useSidebarPlate } from "../../service/sidebar-plate.service.ts";
+import {
+  useErrand,
+  useErrandStore,
+} from "../../service/stream-chat.service.ts";
 import { publishBarHeight } from "../../util/stream/stream-bar-height.ts";
 import { useBarSeatRef } from "../stream-shell/bar-seat.ts";
+import { CommandBarAnswer } from "./command-bar-answer.tsx";
 import { CommandBarNav } from "./command-bar-nav.tsx";
 import { CommandBarTool } from "./command-bar-tool.tsx";
 import { CommandBarWebsite } from "./command-bar-website.tsx";
@@ -45,12 +50,6 @@ interface CommandBarPlaces {
 /** What the files in `place` say. */
 const PLACES: CommandBarPlaces = { conversation, changeLog, publish };
 
-/** For the menu a phone's own keyboard goes: Safari leaves it to the text box. */
-function makeRoom(): void {
-  const writing = document.activeElement;
-  if (writing instanceof HTMLTextAreaElement) writing.blur();
-}
-
 /**
  * THE COMMAND BAR — the dashboard's header, at the bottom edge: a glass plate
  * floating over the foot of the app surface, the page scrolling on under it.
@@ -63,7 +62,14 @@ function makeRoom(): void {
  * ON A PHONE the bar has room for the conversation alone: the way to the site stands in the
  * menu (`onPhone` of `service/sidebar-plate.service.ts`).
  *
- * BELOW `lg` THE MENU RISES FROM THE BAR (`CommandBarNav`), over a veil on the page.
+ * AN ORDER IS GIVEN HERE, and the bar says that it is being done and that it is done
+ * (`service/errand.service.ts`). Only what the assistant has to say opens the conversation: in its
+ * column, or, while that is out of view, on a card that rises from the bar until it is folded
+ * away or the conversation comes into view. Whoever uses the bar or that card keeps it there.
+ *
+ * BELOW `lg` THE MENU RISES FROM THE BAR in the same way (`CommandBarNav`), over a veil on the
+ * page. One of the two stands at a time: an open answer folds for the menu, and one that comes
+ * meanwhile waits for it to go.
  *
  * THE OUTER ELEMENT IS THE BAR'S ROW, the `<footer>` its plate. The row spans the
  * surface and holds the plate off the surface's sides and floor, and off the menu
@@ -91,6 +97,9 @@ export function CommandBar({
 }) {
   const said = useWords(words);
   const { beside, onPhone, shown, show, toggle } = useSidebarPlate();
+  const errand = useErrandStore();
+  const isAnswerShown = useErrand((now) => now.isShown);
+  const lines = useErrand((now) => now.lines);
   const seat = useBarSeatRef();
   const row = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -101,9 +110,13 @@ export function CommandBar({
   const [navHeight, setNavHeight] = useState(0);
   /** The menu was opened with a key: the keyboard goes into it. */
   const [navByKey, setNavByKey] = useState(false);
-  /** How far the plate's glass reaches up: as high as the menu stands. */
+  /** The card with a question and its answer stands. */
+  const hasCard = isAnswerShown && !shown;
+  const [cardHeight, setCardHeight] = useState(0);
+  const answerHeight = isAnswerShown ? cardHeight : 0;
+  /** How far the plate's glass reaches up: as high as the menu stands, or that card. */
   const rise = {
-    "--fc-command-bar-risen-by": `${shown ? navHeight : 0}px`,
+    "--fc-command-bar-risen-by": `${shown ? navHeight : answerHeight}px`,
   } as CSSProperties;
 
   useLayoutEffect(() => {
@@ -136,6 +149,13 @@ export function CommandBar({
     };
   }, []);
 
+  /** For the menu an open answer folds, and a phone's own keyboard goes: Safari leaves it to the text box. */
+  function makeRoom(): void {
+    errand.getState().fold();
+    const writing = document.activeElement;
+    if (writing instanceof HTMLTextAreaElement) writing.blur();
+  }
+
   /** The ☰. A press that came from the keyboard has no pointer detail. */
   function toggleNav({ detail: presses }: MouseEvent): void {
     setNavByKey(presses === 0);
@@ -165,6 +185,8 @@ export function CommandBar({
       ref={row}
       className={`fc-command-bar-row pointer-events-none ${className}`.trim()}
       data-nav-open={shown ? "" : undefined}
+      onPointerDown={() => errand.getState().keep()}
+      onKeyDown={() => errand.getState().keep()}
     >
       {/* THE PLATE. It is one line, and taller only while the text in its box is:
           the bar's row grows upward with it, the column behind keeps its box and
@@ -193,9 +215,10 @@ export function CommandBar({
           so the glass lies under the cells and over the page; it takes the
           footer's corners, and the page scrolling beneath shows through it.
 
-          THE MENU rises from the plate's edge. It is out of the layout, so the row keeps the
-          height it publishes. It has no glass: the plate's own reaches up behind it, so the
-          two are one shape at every moment of its way. */}
+          THE CARD with a question and its answer, and THE MENU, rise from the plate's edge. They
+          are out of the layout, so the row keeps the height it publishes. They have no glass: the
+          plate's own reaches up behind them, so each is one shape with it at every moment of its
+          way. */}
       {!beside && (
         <div
           className="fc-command-bar-veil"
@@ -205,7 +228,7 @@ export function CommandBar({
         />
       )}
       <footer
-        className={`fc-command-bar pointer-events-auto relative isolate grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-2 px-3 py-2 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-0.5 max-sm:ps-1.5 max-sm:pe-2 sm:gap-3 sm:px-4 lg:gap-0 lg:px-0 ${shown ? "fc-command-bar-risen" : ""}`}
+        className={`fc-command-bar pointer-events-auto relative isolate grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-2 px-3 py-2 max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:gap-0.5 max-sm:ps-1.5 max-sm:pe-2 sm:gap-3 sm:px-4 lg:gap-0 lg:px-0 ${shown || isAnswerShown ? "fc-command-bar-risen" : ""}`}
         style={rise}
         data-stream-bar=""
         data-testid="command-bar"
@@ -214,6 +237,13 @@ export function CommandBar({
         <div
           className="fc-glass absolute inset-0 -z-10 rounded-[inherit]"
           aria-hidden="true"
+        />
+
+        <CommandBarAnswer
+          lines={hasCard ? lines : null}
+          onMeasured={setCardHeight}
+          onScrolled={() => errand.getState().keep()}
+          onFolded={() => errand.getState().fold()}
         />
 
         {hasBeenShown && !beside && (

@@ -1100,7 +1100,7 @@ html[data-layout] .fc-command-bar {
 
 html[data-layout]
   .fc-command-bar:has(
-    > fc-command-bar-answer[data-grows]:not(.fc-command-bar-answer-out)
+    > .fc-command-bar-answer[data-grows]:not(.fc-command-bar-answer-out)
   ) {
   --fc-command-bar-rise: 200ms var(--fc-command-bar-give);
 }
@@ -1143,7 +1143,7 @@ html[data-layout] .fc-command-bar-risen {
     transition: opacity var(--fc-command-bar-rise);
   }
 
-  html[data-layout] .fc-command-bar > fc-command-bar-answer {
+  html[data-layout] .fc-command-bar > .fc-command-bar-answer {
     transition:
       height var(--fc-command-bar-rise),
       opacity 160ms ease-out;
