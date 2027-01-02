@@ -45,6 +45,8 @@ interface Shown {
   readonly open?: string;
   /** The test id of what has to stand on the page before its picture is taken. */
   readonly awaited?: string;
+  /** The message that is sent first. A made-up assistant answers it, and the end of the answer stands at the end of the column. */
+  readonly ask?: string;
 }
 
 /** The pages of the dashboard itself, beside the states of the sheet. */
@@ -73,6 +75,12 @@ const PAGES: readonly Shown[] = [
     wholePage: false,
     path: "/dashboard/settings/domains",
     awaited: "domain-shop.example.com",
+  },
+  {
+    state: "dashboard/answered",
+    wholePage: false,
+    path: "/dashboard",
+    ask: "Make the title larger",
   },
 ];
 
@@ -148,6 +156,32 @@ async function openBelow(page: Page, name: string): Promise<void> {
   await pages.last().getByRole("link", { name, exact: true }).click();
   await pages.nth(1).waitFor();
   await atRest(page);
+}
+
+/** Sends `message` to the assistant, and waits until the whole answer is there and nothing stands over the box any more. */
+async function askAssistant(page: Page, message: string): Promise<void> {
+  const box = page.getByRole("textbox", { name: "Ask the assistant" });
+  await box.fill(message);
+  await box.press("Enter");
+  const tab = page.getByTestId("command-bar-errand");
+  await tab.waitFor();
+  // Asked once for each drawing, and each time the answer goes on by one step. An event that comes while no step is
+  // waited for does nothing. The tab says at every width that it is done; the box does so only where a line has room.
+  await page.waitForFunction(() => {
+    const done = "[data-testid='command-bar-errand'][data-mark='done']";
+    if (document.querySelector(done) !== null) return true;
+    window.dispatchEvent(new Event("frame-sample-next"));
+    return false;
+  });
+  await tab.waitFor({ state: "detached" });
+  await atRest(page);
+}
+
+/** Brings the end of the column into view, at once. */
+function bringEndIntoView(page: Page): Promise<void> {
+  return page.locator("#layout-content").evaluate((column) => {
+    column.scrollTo({ top: column.scrollHeight, behavior: "instant" });
+  });
 }
 
 /** Brings the line above the page that was opened last to the top of the column, at once. */
@@ -257,11 +291,21 @@ export async function takePictures(
     await timeless.clock.pauseAt(NOW);
     let ground: PNG | undefined;
     for (const shown of states) {
-      const { state, wholePage, path, size: only, press, open } = shown;
+      const { state, wholePage, path, size: only, press, open, ask } = shown;
       if (size === "tablet" && !wholePage) continue;
       if (only !== undefined && only !== size) continue;
-      // With a clock that stands still no page opens, and with a made-up one that runs it comes to rest too low. Nothing shown here is a time.
-      const page = open === undefined ? timeless : await newPage(look, size);
+      // With a clock that stands still no page opens, and with a made-up one that runs it comes to rest too low. No page shown this way has a time on it; an answer has one.
+      const moves = open !== undefined || ask !== undefined;
+      const page = moves ? await newPage(look, size) : timeless;
+      if (ask !== undefined) {
+        // The date alone stands still, so no line says another age.
+        await page.clock.setFixedTime(NOW);
+        await page
+          .context()
+          .addCookies([
+            { name: "frame-sample", value: "chat-by-hand", url: address },
+          ]);
+      }
       if (path === undefined) {
         await page.goto(`${address}/parts/${state}?look=${look}`);
         await page.waitForFunction(
@@ -290,6 +334,7 @@ export async function takePictures(
         await openBelow(page, open);
         await page.mouse.move(0, 0);
       }
+      if (ask !== undefined) await askAssistant(page, ask);
       await page.evaluate(async () => {
         await document.fonts.load('16px "Inter Variable"');
         await document.fonts.ready;
@@ -303,8 +348,10 @@ export async function takePictures(
         }
       });
       const whole = wholePage || path !== undefined || (await isFixed(page));
-      const ofDashboard = open === undefined ? bringPageToTop : bringLineToTop;
-      const toPlace = path === undefined ? undefined : ofDashboard;
+      let toPlace: ((page: Page) => Promise<void>) | undefined;
+      if (path !== undefined) toPlace = bringPageToTop;
+      if (open !== undefined) toPlace = bringLineToTop;
+      if (ask !== undefined) toPlace = bringEndIntoView;
       const window = await windowOf(page, state, toPlace);
       ground ??= await groundOf(page);
       taken.set([...state.split("/"), look, size].join("--"), {

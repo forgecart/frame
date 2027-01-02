@@ -20,8 +20,8 @@ async function open(page: Page, address: string) {
   const middle = bar.locator("> :not([aria-hidden])").nth(1);
   return {
     middle,
-    /** The place of the change log and Publish. */
-    place: middle.locator("> div"),
+    /** The place of the change log and Publish, behind that of the conversation. */
+    place: middle.locator("> div").last(),
     button: page.getByTestId("command-bar-publish"),
     website: bar.getByRole("link", { name: "See your website" }),
     messages: page.locator(".alert"),
