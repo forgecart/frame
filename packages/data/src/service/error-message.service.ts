@@ -1,7 +1,15 @@
 import { DataFault } from "../fault.ts";
 
-/** What stands for each code of the engine. The sentences come with the calls. */
-const sentences: ReadonlyMap<string, string> = new Map();
+const NOT_ALLOWED = "You do not have permission to perform this action.";
+
+/** What a person reads for a code of the engine when the answer has no words of its own. */
+const sentences: ReadonlyMap<string, string> = new Map([
+  ["identity.unauthenticated", "Please log in to continue."],
+  ["identity.denied", NOT_ALLOWED],
+  ["identity.not_a_member", NOT_ALLOWED],
+  ["identity.our_address_only", NOT_ALLOWED],
+  ["identity.people_only", NOT_ALLOWED],
+]);
 
 /**
  * What a failed read says under its title when the failure is not the server's
@@ -16,9 +24,11 @@ export function textOf(fault: unknown): string {
   if (!(fault instanceof DataFault)) return UNEXPECTED;
   if (fault.kind === "no-answer") return NO_ANSWER_DESCRIPTION;
   if (fault.text && fault.text !== fault.code) return fault.text;
-  return (
-    sentences.get(fault.code) ?? fault.code.replace(/_/g, " ").toLowerCase()
-  );
+  const sentence = sentences.get(fault.code);
+  if (sentence !== undefined) return sentence;
+  // Every code of the engine has a dot in it, and no person reads one.
+  if (fault.code.includes(".")) return UNEXPECTED;
+  return fault.code.replace(/_/g, " ").toLowerCase();
 }
 
 /**
