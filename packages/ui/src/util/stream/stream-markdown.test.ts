@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Cell, Piece } from "../../type/stream/piece.types.ts";
-import { addressOf, piecesOf } from "./stream-markdown.ts";
+import { SIGN_NAMES } from "./sign-names.ts";
+import { addressOf, piecesOf, readEntities } from "./stream-markdown.ts";
 
 const text = (words: string): Piece => ({ kind: "text", text: words });
 
@@ -303,6 +304,44 @@ test("CPNL-0104 a link leads to the web, a mail address or a page of this dashbo
   ]);
 });
 
+test("an address that a browser would read otherwise than it is written is no link", () => {
+  for (const href of [
+    "/\t/other.example",
+    "/\n/other.example",
+    "/\r/other.example",
+    "/ /other.example",
+    "https://shop.example/ ",
+    "/\u007f/other.example",
+    "/products/\u0000mug",
+  ])
+    assert.equal(addressOf(href), null, JSON.stringify(href));
+
+  for (const href of [
+    "/products/mug",
+    'https://shop.example/?a="b"',
+    "mailto:hello@shop.example",
+  ])
+    assert.equal(addressOf(href), href);
+
+  readsEach([
+    [
+      "a tab between two slashes",
+      "[Open](</\t/other.example>)",
+      [paragraph(text("Open"))],
+    ],
+    [
+      "a blank between two slashes",
+      "[Open](</ /other.example>)",
+      [paragraph(text("Open"))],
+    ],
+    [
+      "a picture with a tab in its address",
+      "![A chart](</\t/other.example>)",
+      [paragraph(text("A chart"))],
+    ],
+  ]);
+});
+
 test("CPNL-0105 a picture is a link to itself, and in a link only its words", () => {
   const chart = "https://shop.example/chart.png";
   const mug = "https://shop.example/products/mug";
@@ -340,17 +379,37 @@ test("CPNL-0105 a picture is a link to itself, and in a link only its words", ()
   ]);
 });
 
-test("the names of six signs are read once in a running text and never in code", () => {
+test("each name of a sign is read once in a running text and never in code", () => {
   readsEach([
     [
       "names and numbers",
       "Tom &amp; Jerry &#8364; &#x20AC; &copy;",
-      [paragraph(text("Tom & Jerry € € &copy;"))],
+      [paragraph(text("Tom & Jerry € € ©"))],
     ],
     [
       "each of the six",
       "&amp;&lt;&gt;&quot;&#39;&nbsp;.",
       [paragraph(text("&<>\"' ."))],
+    ],
+    [
+      "names of other signs, in large and in small letters",
+      "&copy; &euro; &hellip; &Auml; &auml; &apos;",
+      [paragraph(text("© € … Ä ä '"))],
+    ],
+    [
+      "what is no name",
+      "&nosuch; &copy &COPY; &constructor;",
+      [paragraph(text("&nosuch; &copy &COPY; &constructor;"))],
+    ],
+    [
+      "names in code in a line",
+      "`&copy; &Auml;`",
+      [paragraph(code("&copy; &Auml;"))],
+    ],
+    [
+      "names in a block of code",
+      "```\n&copy; &Auml;\n```",
+      [codeBlock(null, "&copy; &Auml;\n")],
     ],
     ["the name of a name", "&amp;lt;", [paragraph(text("&lt;"))]],
     ["code in a line", "`&amp;`", [paragraph(code("&amp;"))]],
@@ -361,6 +420,20 @@ test("the names of six signs are read once in a running text and never in code",
       [paragraph(link("/tom.png", text("Tom & Jerry")))],
     ],
   ]);
+
+  const signs = Object.entries(SIGN_NAMES);
+  assert.equal(signs.length, 253);
+  for (const [name, sign] of signs) {
+    assert.equal(sign.length, 1, name);
+    readsEach([[name, `a&${name};b`, [paragraph(text(`a${sign}b`))]]]);
+  }
+});
+
+test("where an answer is one line of words, only the few names are read", () => {
+  assert.equal(
+    readEntities("&amp;&lt;&gt;&quot;&#39;&nbsp;. &copy; &apos;"),
+    "&<>\"' . &copy; &apos;",
+  );
 });
 
 test("CPNL-0107 a text of a depth that nobody writes does no harm", () => {
