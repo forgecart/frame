@@ -43,6 +43,8 @@ interface Shown {
   readonly press?: string;
   /** The link that is pressed first, by its name: the page it opens stands below the first one, with the line above it at the top of the column. */
   readonly open?: string;
+  /** The test id of what has to stand on the page before its picture is taken. */
+  readonly awaited?: string;
 }
 
 /** The pages of the dashboard itself, beside the states of the sheet. */
@@ -65,6 +67,12 @@ const PAGES: readonly Shown[] = [
     state: "dashboard/settings-general",
     wholePage: false,
     path: "/dashboard/settings/general",
+  },
+  {
+    state: "dashboard/settings-domains",
+    wholePage: false,
+    path: "/dashboard/settings/domains",
+    awaited: "domain-shop.example.com",
   },
 ];
 
@@ -155,14 +163,21 @@ function bringLineToTop(page: Page): Promise<void> {
   });
 }
 
+/** Brings the column to its top, at once. */
+function bringPageToTop(page: Page): Promise<void> {
+  return page
+    .locator("#layout-content")
+    .evaluate((column) => column.scrollTo({ top: 0, behavior: "instant" }));
+}
+
 /**
  * The window of a page, painted at once: painted in several steps it has now and then a pixel of a slightly other shade.
- * Out of sight the column of two pages loses its place, so with `isOpened` the line is brought to the top again.
+ * Out of sight the column of the opened pages loses its place, and `toPlace` brings it there again.
  */
 async function windowOf(
   page: Page,
   state: string,
-  isOpened = false,
+  toPlace?: (page: Page) => Promise<void>,
 ): Promise<Buffer> {
   const focused = await page.evaluateHandle(() => {
     const { activeElement } = document;
@@ -175,10 +190,10 @@ async function windowOf(
     // What is out of sight loses the keyboard, and with it the ring that shows it.
     if (element instanceof HTMLElement) element.focus({ preventScroll: true });
   });
-  if (isOpened) {
+  if (toPlace !== undefined) {
     // Nobody keeps this one: with it the page is laid out again.
     await page.screenshot();
-    await bringLineToTop(page);
+    await toPlace(page);
   }
   return pictureAtRest(page, state);
 }
@@ -241,7 +256,8 @@ export async function takePictures(
     await timeless.clock.install({ time: NOW - 60_000 });
     await timeless.clock.pauseAt(NOW);
     let ground: PNG | undefined;
-    for (const { state, wholePage, path, size: only, press, open } of states) {
+    for (const shown of states) {
+      const { state, wholePage, path, size: only, press, open } = shown;
       if (size === "tablet" && !wholePage) continue;
       if (only !== undefined && only !== size) continue;
       // With a clock that stands still no page opens, and with a made-up one that runs it comes to rest too low. Nothing shown here is a time.
@@ -262,6 +278,8 @@ export async function takePictures(
         await page
           .locator('[data-testid="command-bar-publish"]:enabled')
           .waitFor();
+        if (shown.awaited !== undefined)
+          await page.getByTestId(shown.awaited).waitFor();
       }
       if (press !== undefined) {
         await page.getByRole("button", { name: press }).click();
@@ -285,7 +303,9 @@ export async function takePictures(
         }
       });
       const whole = wholePage || path !== undefined || (await isFixed(page));
-      const window = await windowOf(page, state, open !== undefined);
+      const ofDashboard = open === undefined ? bringPageToTop : bringLineToTop;
+      const toPlace = path === undefined ? undefined : ofDashboard;
+      const window = await windowOf(page, state, toPlace);
       ground ??= await groundOf(page);
       taken.set([...state.split("/"), look, size].join("--"), {
         window,

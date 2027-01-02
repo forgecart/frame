@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import type { DomainUse, OwnDomain } from "@frame/data/domains/domains.ts";
 import { stepOf, type DomainStep } from "@frame/data/domains/step.ts";
@@ -19,6 +19,7 @@ import { useLoadingPhase } from "@frame/ui/util/loading-policy.util.ts";
 import { visibilityGatedTicks } from "@frame/ui/util/visibility-poll.util.ts";
 import { useWords } from "@frame/ui/words/words.ts";
 
+import { useUnsaved } from "../../directive/unsaved.directive.ts";
 import { useTurn } from "../../util/stream/stream-turn-context.ts";
 import { CopiedValue } from "./copied-value.tsx";
 import { nameTyped } from "./name-typed.ts";
@@ -113,6 +114,8 @@ export function SettingsDomains() {
 
   const [errorMessage, setErrorMessage] = useState("");
   const connecting = useConnecting(enter, setErrorMessage);
+  const connectCard = useRef<HTMLElement>(null);
+  useUnsaved(connectCard, connecting.typed !== "");
   /** The name of the domain that the question is about. */
   const [confirming, setConfirming] = useState<string | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
@@ -176,7 +179,7 @@ export function SettingsDomains() {
               </div>
             )}
 
-            <ConnectCard {...connecting} />
+            <ConnectCard card={connectCard} {...connecting} />
 
             <section className="card">
               <div className="card-body gap-4 p-4 @xl/page:p-5">
@@ -227,6 +230,7 @@ export function SettingsDomains() {
 }
 
 function ConnectCard({
+  card,
   typed,
   type,
   use,
@@ -234,10 +238,12 @@ function ConnectCard({
   isNoAddress,
   connecting,
   connect,
-}: ReturnType<typeof useConnecting>) {
+}: ReturnType<typeof useConnecting> & {
+  card: RefObject<HTMLElement | null>;
+}) {
   const said = useWords(words);
   return (
-    <section className="card">
+    <section ref={card} className="card">
       <div className="card-body gap-4 p-4 @xl/page:p-5">
         <div className="flex flex-col gap-1">
           <h3 className="text-base font-semibold">{said.connectTitle}</h3>

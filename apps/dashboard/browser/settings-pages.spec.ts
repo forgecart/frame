@@ -4,6 +4,7 @@ import { atRest } from "./at-rest.ts";
 import { expect, test } from "./dashboard-test.ts";
 
 const GENERAL = "/dashboard/settings/general";
+const DOMAINS = "/dashboard/settings/domains";
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -23,6 +24,29 @@ function generalOf(page: Page) {
     save: article.getByTestId("settings-general-save"),
     discard: article.getByTestId("settings-general-discard"),
   };
+}
+
+/** The page Domains of the settings that stands last in the column. */
+function domainsOf(page: Page) {
+  const article = articles(page).last();
+  const place = article.getByTestId("settings-page");
+  return {
+    article,
+    menu: article.getByTestId("settings-nav-list"),
+    /** What stands beside the menu. */
+    place,
+    rows: place.getByRole("listitem"),
+    row: (name: string) => place.getByTestId(`domain-${name}`),
+    box: place.getByRole("textbox", { name: "Web address" }),
+    connect: place.getByRole("button", { name: "Connect", exact: true }),
+  };
+}
+
+/** The made-up answers of the page opened next are those of this state. */
+async function useSample(page: Page, state: string, baseURL = "") {
+  await page
+    .context()
+    .addCookies([{ name: "frame-sample", value: state, url: baseURL }]);
 }
 
 /** The browser has taken the page over. */
@@ -83,8 +107,8 @@ test("SETT-0033 Settings in the menu of the person leads to General inside the s
   await expect(menu).toBeVisible();
   await expect(menu.getByText("Store", { exact: true })).toBeVisible();
   await expect(menu.getByText("Account", { exact: true })).toHaveCount(0);
-  await expect(menu.getByRole("link")).toHaveText(["General"]);
-  await expect(menu.getByRole("link")).toHaveAttribute("aria-current", "page");
+  await expect(menu.getByRole("link")).toHaveText(["General", "Domains"]);
+  await expect(menu.locator("[aria-current]")).toHaveText(["General"]);
   await expect(page).toHaveTitle("General · Settings · ForgeCart");
 });
 
@@ -225,7 +249,7 @@ test("SETT-0039 the card of a long menu ends 16 px above the bar at rest, on the
       for (let copies = 0; copies < 28; copies += 1)
         row.after(row.cloneNode(true));
     });
-  await expect(menu.getByRole("link")).toHaveCount(29);
+  await expect(menu.getByRole("link")).toHaveCount(30);
   await atRest(page);
 
   /** How far the foot of the card is above the reach of the bar. */
@@ -259,4 +283,164 @@ test("SETT-0039 the card of a long menu ends 16 px above the bar at rest, on the
       `at ${top} px`,
     ).toBeLessThanOrEqual(2);
   }
+});
+
+test("ODPG-0040 Domains stands in the menu of the settings for whoever may read the domains, and for nobody else", async ({
+  page,
+  baseURL,
+}) => {
+  await start(page, GENERAL);
+  const { menu, rows } = domainsOf(page);
+  const links = menu.getByRole("link");
+  await expect(links).toHaveText(["General", "Domains"]);
+  await menu.getByRole("link", { name: "Domains" }).click();
+  await expect(page).toHaveURL(DOMAINS);
+  await expect(menu.locator("[aria-current]")).toHaveText(["Domains"]);
+  await expect(rows).toHaveCount(5);
+
+  await useSample(page, "domains-not-allowed", baseURL);
+  await start(page, GENERAL);
+  await expect(links).toHaveText(["General"]);
+});
+
+test("ODPG-0038 a page that is scrolled more than one height of the column away asks nothing, and asks at once when it comes near", async ({
+  page,
+  baseURL,
+}) => {
+  const steps = [
+    "Waiting for your entry",
+    "Leads somewhere else",
+    "Getting its certificate",
+    "Live",
+  ];
+  await useSample(page, "domains-moving", baseURL);
+  await page.clock.install();
+  await start(page, "/dashboard/samples/long");
+  await openSettings(page);
+  await expect(page).toHaveURL(GENERAL);
+  await atRest(page);
+  const { article, menu, row } = domainsOf(page);
+  await menu.getByRole("link", { name: "Domains" }).click();
+  await expect(page).toHaveURL(DOMAINS);
+  const badge = row("admin.example.com").locator(".badge");
+  await expect(badge).toBeVisible();
+  await atRest(page);
+
+  await columnOf(page).evaluate((column) => {
+    column.scrollTo({ top: 0, behavior: "instant" });
+  });
+  await atRest(page);
+  const said = await badge.innerText();
+  const next = steps[steps.indexOf(said) + 1];
+  expect(steps.slice(1)).toContain(next);
+  await page.clock.fastForward(30_000);
+  // An answer to a question of these seconds would be drawn by then.
+  await atRest(page);
+  await expect(badge).toHaveText(said);
+
+  await article.evaluate((box) => {
+    box.scrollIntoView({ block: "start", behavior: "instant" });
+  });
+  await expect(badge).toHaveText(next);
+});
+
+test("ODPG-0056 leaving the page with a typed address asks first, and after it was connected nobody asks", async ({
+  page,
+}) => {
+  const html = page.locator("html");
+  const question = page.getByRole("alertdialog");
+  const { box, connect, row } = domainsOf(page);
+  await start(page, DOMAINS);
+  await box.fill("new.example.com");
+  await choose(page, "Classic");
+  await expect(question).toHaveAccessibleName("Switch to Classic?");
+  await page.getByTestId("confirm-modal-cancel").click();
+  await expect(question).toHaveCount(0);
+  await expect(html).toHaveAttribute("data-layout", "stream");
+  await expect(box).toHaveValue("new.example.com");
+
+  await connect.click();
+  await expect(row("new.example.com")).toBeVisible();
+  await expect(box).toHaveValue("");
+  // A question would keep the layout as it is.
+  await choose(page, "Classic");
+  await expect(html).toHaveAttribute("data-layout", "classic");
+  await expect(question).toHaveCount(0);
+});
+
+test("ODPG-0042 a long domain and its entry break inside their row on a phone, a tablet and a desktop", async ({
+  page,
+}) => {
+  const long = [63, 63, 63, 46]
+    .map((letters) => "a".repeat(letters))
+    .concat("com")
+    .join(".");
+  expect(long).toHaveLength(242);
+  await start(page, DOMAINS);
+  const { box, connect, row } = domainsOf(page);
+  await box.fill(long);
+  await connect.click();
+  const added = row(long);
+  await expect(added.locator("code")).toHaveCount(2);
+
+  for (const [width, height] of [
+    [390, 844],
+    [834, 1112],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await atRest(page);
+    const card = await added.evaluate((each) => {
+      const box = each.closest(".card")?.getBoundingClientRect();
+      if (box === undefined) throw new Error("It stands in no card.");
+      return { left: box.left, right: box.right };
+    });
+    const parts = {
+      row: added,
+      address: added.getByText(long, { exact: true }),
+      "name of the entry": added.locator("code").first(),
+      "value of the entry": added.locator("code").last(),
+    };
+    for (const [name, part] of Object.entries(parts)) {
+      // The letters too, and not only the box that is drawn round them.
+      const edges = await part.evaluate((element) => {
+        const letters = document.createRange();
+        letters.selectNodeContents(element);
+        const boxes = [element, letters].map((each) =>
+          each.getBoundingClientRect(),
+        );
+        return {
+          left: Math.min(...boxes.map(({ left }) => left)),
+          right: Math.max(...boxes.map(({ right }) => right)),
+        };
+      });
+      const where = `${name} at ${width} px`;
+      expect(edges.left, where).toBeGreaterThanOrEqual(card.left);
+      expect(edges.right, where).toBeLessThanOrEqual(card.right);
+    }
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth,
+    );
+    expect(wide, `html at ${width} px`).toBeLessThanOrEqual(width);
+  }
+});
+
+test("SETT-0041 another page of the settings changes what stands beside the menu and nothing around it", async ({
+  page,
+}) => {
+  await start(page, GENERAL);
+  const nav = page.getByTestId("settings-nav");
+  await nav.evaluate((element) => element.setAttribute("data-mark", "here"));
+  const { menu, place } = domainsOf(page);
+  const heading = place.getByRole("heading", { level: 2 });
+  await menu.getByRole("link", { name: "Domains" }).click();
+  await expect(page).toHaveURL(DOMAINS);
+  await expect(heading).toHaveText(["Domains"]);
+  await expect(nav).toHaveAttribute("data-mark", "here");
+  await expect(articles(page)).toHaveCount(1);
+  await atRest(page);
+
+  await page.goBack();
+  await expect(page).toHaveURL(GENERAL);
+  await expect(heading).toHaveText(["General"]);
 });
