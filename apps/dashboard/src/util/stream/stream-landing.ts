@@ -44,6 +44,8 @@ export function columnMotion(): ScrollBehavior {
 export class StreamLanding {
   /** Watches the arrived turn for the heading its page had not drawn yet. */
   private awaited: MutationObserver | null = null;
+  /** Nothing was sent anywhere in this column yet: it stands at its first page, or where its reader has scrolled. */
+  private isNew = true;
 
   private readonly root: HTMLElement;
   private readonly glide: ColumnGlide;
@@ -65,7 +67,12 @@ export class StreamLanding {
     this.announce = announce;
   }
 
-  /** Carry out `arrival` on `column`; nothing when its turn has no frame. */
+  /**
+   * Carry out `arrival` on `column`; nothing when its turn has no frame. A new
+   * column is not sent to its first page, for it stands there already: the
+   * server sent that page, and its reader may have scrolled before the browser
+   * took it over.
+   */
   arrive(
     arrival: StreamArrival,
     column: HTMLElement,
@@ -75,6 +82,10 @@ export class StreamLanding {
       (candidate) => candidate.turnId() === arrival.turnId,
     );
     if (frame === undefined) return;
+    const isThere =
+      this.isNew && arrival.kind === "restore" && frame === frames.at(0);
+    this.isNew = false;
+    if (isThere) return;
     const behavior = arrival.kind === "restore" ? "instant" : this.motion;
     this.watch.hold();
     this.glide.land(
@@ -95,6 +106,7 @@ export class StreamLanding {
 
   /** The column goes to its END and lets go there. */
   toEnd(column: HTMLElement): void {
+    this.isNew = false;
     this.watch.hold();
     this.glide.start(
       column,
