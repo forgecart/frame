@@ -8,6 +8,7 @@ import {
 import { MONTH_USED_UP } from "@frame/data/chat/end-words.ts";
 import { makeSending, type Sending } from "@frame/data/chat/sending.ts";
 import { beginThread } from "@frame/data/chat/thread.ts";
+import { DataFault } from "@frame/data/fault.ts";
 import { textOf } from "@frame/data/service/error-message.service.ts";
 
 import { NO_CHAT_CONTEXT } from "../type/chat-context.types.ts";
@@ -32,6 +33,8 @@ interface SessionView
   readonly readOnly: boolean;
   /** A message can be sent. */
   readonly ready: boolean;
+  /** The conversation can be left for an empty one: no answer is on its way, and no message waits or is unsent. */
+  readonly canSwitch: boolean;
   /** The words of the messages that were refused, until they are taken; null while there are none. */
   readonly returned: string | null;
   /** The runs of the waiting messages that are being taken back. */
@@ -60,6 +63,12 @@ export interface GlobalChatSession extends SessionView {
    * while an answer is on its way or a message waits.
    */
   startNew(): void;
+  /**
+   * Deletes the conversation for good, also while an answer is on its way, and leaves it for an empty
+   * one. What is unsent in it goes with it. Once: nothing while that is on its way. Where it could not
+   * be deleted it stays, and the reason is told.
+   */
+  deleteOpen(): void;
   /** The words of the refused messages, for whoever puts them back into the box. */
   takeReturned(): string | null;
   /** The page is gone: nothing is heard or sent any more, and no timer is left. */
@@ -75,6 +84,7 @@ const NOTHING: SessionView = {
   offline: false,
   readOnly: false,
   ready: false,
+  canSwitch: true,
   returned: null,
   takingBack: new Set(),
   monthRefused: null,
@@ -114,6 +124,7 @@ export function createGlobalChatSession(
         wasTakenBack: () => false,
         wasSaid: () => false,
         startNew() {},
+        deleteOpen() {},
         takeReturned: () => null,
         end() {},
       };
@@ -131,6 +142,8 @@ export function createGlobalChatSession(
     const said = new Set<string>();
     /** The messages that were taken back or away, and did not begin. */
     const taken = new Set<string>();
+    /** The conversations that are being deleted. */
+    const deleting = new Set<string>();
     /** Nobody answered the message that was taken away, and nobody was heard since. */
     let isUnheard = false;
 
@@ -166,7 +179,12 @@ export function createGlobalChatSession(
         }
         update();
       },
-      gone() {
+      gone(id) {
+        // That it is gone can be heard before the answer to its deleting.
+        if (deleting.has(id)) {
+          leaveDeleted(id);
+          return;
+        }
         leave();
         update();
       },
@@ -217,6 +235,33 @@ export function createGlobalChatSession(
       hears([{ kind: "ended", ending: "left" }]);
     }
 
+    /** Leaves the conversation for an empty one. */
+    function beginEmpty(): void {
+      unmade = null;
+      isUnheard = false;
+      leave();
+      conversation.getState().open(null);
+      update();
+    }
+
+    /** Leaves a conversation that was deleted for an empty one. What is unsent in it goes with it. */
+    function leaveDeleted(threadId: string): void {
+      for (const message of sending.getState().unsent)
+        if (message.threadId === threadId) takeAway(message.id);
+      beginEmpty();
+    }
+
+    /** Whether the conversation cannot be left: an answer is on its way, or a message waits or is unsent. */
+    function isBusy(isStreaming: boolean): boolean {
+      const { thread } = conversation.getState();
+      return (
+        isStreaming ||
+        thread.working !== null ||
+        thread.waiting.length > 0 ||
+        sending.getState().unsent.length > 0
+      );
+    }
+
     function hears(changes: readonly ChatLiveChange[]): void {
       if (changes.length > 0) given.hears(changes);
     }
@@ -235,15 +280,17 @@ export function createGlobalChatSession(
         thread.working !== null ||
         unsent.length > 0 ||
         (thread.place < lastPlace && get().streaming);
+      const streaming = isAnswering && !offline;
       set({
         thread,
         connection: lost ? "lost" : connection,
         fault,
         unsent,
-        streaming: isAnswering && !offline,
+        streaming,
         offline,
         readOnly: thread.thread?.state === "archived",
         ready: isConnected && !offline && (thread.id === null || thread.isRead),
+        canSwitch: !isBusy(streaming),
         takingBack:
           stillGoing.length === takingBack.size
             ? takingBack
@@ -279,6 +326,38 @@ export function createGlobalChatSession(
         });
         given.tell(textOf(fault));
       }
+    }
+
+    function takeAway(id: string): void {
+      const { unsent, lost } = sending.getState();
+      if (!unsent.some((each) => each.id === id)) return;
+      taken.add(id);
+      if (toStop === id) toStop = null;
+      withdraw(id);
+      // The message goes, and the connection is no better for it.
+      isUnheard ||= lost;
+      sending.getState().takeAway(id);
+    }
+
+    async function deleteOpen(): Promise<void> {
+      const { id } = conversation.getState().thread;
+      if (id === null || deleting.has(id)) return;
+      deleting.add(id);
+      try {
+        await chats?.remove(id);
+      } catch (fault) {
+        const isGone =
+          fault instanceof DataFault && fault.code === "chat.not_found";
+        if (!isGone) {
+          if (!hasEnded) given.tell(textOf(fault));
+          return;
+        }
+      } finally {
+        deleting.delete(id);
+      }
+      // Another conversation may be open by now.
+      if (hasEnded || conversation.getState().thread.id !== id) return;
+      leaveDeleted(id);
     }
 
     // Of its news the conversation tells by `heard`: read off the store they would come before their changes.
@@ -343,31 +422,14 @@ export function createGlobalChatSession(
       takeBack(runId) {
         void takeBack(runId);
       },
-      takeAway(id) {
-        const { unsent, lost } = sending.getState();
-        if (!unsent.some((each) => each.id === id)) return;
-        taken.add(id);
-        if (toStop === id) toStop = null;
-        withdraw(id);
-        // The message goes, and the connection is no better for it.
-        isUnheard ||= lost;
-        sending.getState().takeAway(id);
-      },
+      takeAway,
       wasTakenBack: (id) => taken.has(id),
       wasSaid: (id) => said.has(id),
       startNew() {
-        const { thread } = conversation.getState();
-        const isBusy =
-          get().streaming ||
-          thread.working !== null ||
-          thread.waiting.length > 0 ||
-          sending.getState().unsent.length > 0;
-        if (isBusy) return;
-        unmade = null;
-        isUnheard = false;
-        leave();
-        conversation.getState().open(null);
-        update();
+        if (!isBusy(get().streaming)) beginEmpty();
+      },
+      deleteOpen() {
+        void deleteOpen();
       },
       takeReturned() {
         const { returned } = get();
