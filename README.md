@@ -41,6 +41,8 @@ FRAME_SAMPLE_DATA=1 pnpm dev
 | `pnpm format`   | brings every file into the layout that `pnpm check` asks for                                     |
 | `pnpm pictures` | takes a picture of every part in every state; `--compare <folder>` puts them beside earlier ones |
 
+A project, the copy of Frame that belongs to one shop, has no `pnpm check`, no `pnpm browser`, no `pnpm pictures` and none of the commands `pnpm check:…`, because what they look at stays in this repository.
+
 The browser tests run in the browser of one container image, so a page looks the same on every computer. The first run fetches that image, about 1 GB.
 
 ## What stands where
@@ -60,6 +62,17 @@ A small part is an `atom`, a part made of atoms a `molecule`, a whole area of a 
 **What a picture shows.** A part alone, with 24 px of the page around it. What lies over a page, such as a question, a drawer or a message, and what is a page by itself, such as `/dashboard`, has the whole window.
 
 **Several pages in one column.** The dashboard keeps every page that was opened, one below the other. Started with `FRAME_PARTS_SHEET=1` it also has sample pages to try this with: open `/dashboard/samples/first` and go on from there.
+
+## What is yours
+
+No later release of Frame writes into these four places of your copy:
+
+- [`SHOP.md`](SHOP.md) holds your own rules for the work on your shop.
+- [`apps/storefront/src/app/(custom)/`](<apps/storefront/src/app/(custom)/README.md>) is for pages of your own in the storefront.
+- [`apps/storefront/src/theme.css`](apps/storefront/src/theme.css) is for the look of your storefront.
+- [`apps/dashboard/src/custom/`](apps/dashboard/src/custom/README.md) is for pages of your own in the dashboard.
+
+You may change every other file too: it is compared with the next release, and the two can differ there.
 
 ## Settings
 
@@ -95,5 +108,5 @@ The licence does not give you the name ForgeCart or its logo. Please give your o
 ## Taking part
 
 - Something is wrong or missing? Open an issue.
-- You want to change something? [CONTRIBUTING.md](CONTRIBUTING.md) says how a change gets in.
-- You found a security fault? Please report it in private, as [SECURITY.md](SECURITY.md) says.
+- You want to change something? [CONTRIBUTING.md](https://github.com/forgecart/frame/blob/main/CONTRIBUTING.md) says how a change gets in.
+- You found a security fault? Please report it in private, as [SECURITY.md](https://github.com/forgecart/frame/blob/main/SECURITY.md) says.
