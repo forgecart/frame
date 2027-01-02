@@ -251,6 +251,12 @@ export async function takePictures(
         // It knows no look in its address and follows the browser's own. The mark is there once the browser has taken the page over.
         await page.goto(`${address}${path}`);
         await page.locator("[data-stream-turn-address]").waitFor();
+        // The button in the bar is locked and pale until it is known how the last publish stands.
+        // That answer comes by a timer. A page whose clock runs has it by itself, and `runFor` would give it a made-up one.
+        if (page === timeless) await page.clock.runFor(100);
+        await page
+          .locator('[data-testid="command-bar-publish"]:enabled')
+          .waitFor();
       }
       if (press !== undefined) {
         await page.getByRole("button", { name: press }).click();
