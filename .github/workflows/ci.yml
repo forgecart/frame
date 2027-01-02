@@ -42,6 +42,18 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
+      # A change of a file that every project has a copy of says in a note what it means for one. HEAD is the merge that
+      # GitHub made for this run: its first parent is main, the second one the branch. A branch that began before this step
+      # was on main passes without a note, because nobody asked for one then.
+      - if: github.event_name == 'pull_request'
+        run: |
+          first=$(git rev-list --first-parent 'HEAD^1..HEAD^2' | tail -n 1)
+          test -n "$first"
+          if git grep -q check-note.ts "$first^1" -- .github/workflows/ci.yml; then
+            node tools/release/check-note.ts 'HEAD^1'
+          else
+            echo "This branch began before a change was asked for its note."
+          fi
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm check

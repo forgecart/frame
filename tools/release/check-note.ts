@@ -2,10 +2,11 @@
 // project that exists already, and this refuses the commits of a branch that do not bring the note they need.
 // The form of a note stands in the head of `note.ts`, and `release/form.json` says which files a release holds.
 //
-//   node tools/release/check-note.ts <base>
+//   node tools/release/check-note.ts <base> [<head>]
 //
-// <base> is what the branch will go into, for example `origin/main`. What is compared are two commits: the last one that
-// <base> and HEAD share, and HEAD. The working tree is never read. It ends with 1 when something is wrong.
+// <base> is what the branch will go into, for example `origin/main`, and <head> is the branch: HEAD when it is left away.
+// What is compared are two commits: the last one that both share, and <head>. The working tree is never read.
+// It ends with 1 when something is wrong.
 
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
@@ -143,19 +144,19 @@ function touchedOfMerchant(states: States, moved: Move[], touched: string[]) {
 }
 
 /** Compares the two states by the rules. */
-function look(folder: string, base: string): Finding {
-  const start = gitOrNothing(folder, "merge-base", base, "HEAD")?.trim();
+function look(folder: string, base: string, head: string): Finding {
+  const start = gitOrNothing(folder, "merge-base", base, head)?.trim();
   const formBefore =
     start && gitOrNothing(folder, "cat-file", "blob", `${start}:${FORM}`);
   if (!start || formBefore === undefined)
     return {
       faults: [
-        `Git finds no commit with a \`${FORM}\` that \`${base}\` and HEAD share: fetch the whole history, or bring your branch up to date.`,
+        `Git finds no commit with a \`${FORM}\` that \`${base}\` and ${head} share: fetch the whole history, or bring your branch up to date.`,
       ],
       passes: "",
     };
 
-  const formAfter = gitOrNothing(folder, "cat-file", "blob", `HEAD:${FORM}`);
+  const formAfter = gitOrNothing(folder, "cat-file", "blob", `${head}:${FORM}`);
   if (formAfter === undefined)
     return { faults: [`${FORM}: is gone. Put it back.`], passes: "" };
   let before: Form;
@@ -163,7 +164,7 @@ function look(folder: string, base: string): Finding {
   let commit = start;
   try {
     before = readForm(formBefore);
-    commit = "HEAD";
+    commit = head;
     after = readForm(formAfter);
   } catch (error) {
     return {
@@ -176,7 +177,7 @@ function look(folder: string, base: string): Finding {
 
   const faults: string[] = [];
   const held = objectsOf(before, start, folder);
-  const holds = objectsOf(after, "HEAD", folder);
+  const holds = objectsOf(after, head, folder);
   const gone = [...held.keys()].filter((path) => !holds.has(path));
   const others = [...holds.keys()].filter(
     (path) => holds.get(path) !== held.get(path),
@@ -185,7 +186,7 @@ function look(folder: string, base: string): Finding {
 
   // An earlier note stays as it is, and only a new one speaks for this change.
   const notesBefore = notesOf(before, start, folder);
-  const notesAfter = notesOf(after, "HEAD", folder);
+  const notesAfter = notesOf(after, head, folder);
   for (const [path, object] of notesBefore)
     if (notesAfter.get(path) !== object)
       faults.push(
@@ -260,13 +261,17 @@ function look(folder: string, base: string): Finding {
   };
 }
 
-/** What is wrong with the notes of the commits between `base` and HEAD, one text for each fault. */
-export function noteFaults(folder: string, base: string): string[] {
-  return look(folder, base).faults;
+/** What is wrong with the notes of the commits between `base` and `head`, one text for each fault. */
+export function noteFaults(
+  folder: string,
+  base: string,
+  head = "HEAD",
+): string[] {
+  return look(folder, base, head).faults;
 }
 
 function main() {
-  const [base] = process.argv.slice(2);
+  const [base, head = "HEAD"] = process.argv.slice(2);
   if (!base) {
     console.error(
       "Say what the branch will go into: node tools/release/check-note.ts origin/main",
@@ -274,7 +279,7 @@ function main() {
     process.exitCode = 1;
     return;
   }
-  const { faults, passes } = look(".", base);
+  const { faults, passes } = look(".", base, head);
   if (faults.length > 0) {
     console.error(faults.join("\n\n"));
     process.exitCode = 1;

@@ -50,7 +50,7 @@ moved: `apps/dashboard/src/orders.ts` -> `apps/dashboard/src/orders/list.ts`
   none: Only a comment changed.
   ```
 
-Commit the note with the change, and then ask whether something is missing. The program reads commits alone:
+Commit the note with the change, and then ask whether something is missing. The program reads commits alone, and the run on GitHub asks it too, before every other check:
 
 ```sh
 node tools/release/check-note.ts origin/main

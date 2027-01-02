@@ -22,7 +22,7 @@
         "skills": "{{task.skills}}",
         "allowedChecks": "[{\"template\": \"pnpm exec prettier --write <path...>\", \"greenPattern\": \" \\\\d+ms\"}, {\"template\": \"FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt node tools/check-public.mjs <path...>\", \"greenPattern\": \"nothing in them that must stay private\"}, {\"template\": \"node --test <path...>\", \"greenPattern\": \"fail 0$\"}, {\"template\": \"pnpm run types\", \"greenPattern\": \"Successfully ran target \\\\S*types\"}, {\"template\": \"pnpm run lint\", \"greenPattern\": \"Successfully ran target \\\\S*lint\"}, {\"template\": \"pnpm run browser\", \"greenPattern\": \" passed \\\\(\"}, {\"template\": \"pnpm pictures <part...>\", \"greenPattern\": \"pictures in the folder pictures\"}, {\"template\": \"pnpm pictures <part...> --keep\", \"greenPattern\": \"pictures kept in packages/ui/browser/pictures\"}, {\"template\": \"FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt pnpm check\", \"greenPattern\": \" passed \\\\(\"}, {\"template\": \"pnpm build\", \"greenPattern\": \"Successfully ran target \\\\S*build\"}]"
       },
-      "brief": "FACTORY STEP {{step.key}} · run {{run.id}} · role factory-implementer\ntask {{task.id}} ({{task.gh?}}): {{task.title}}\nbranch {{task.branch?}} · L = {{step.logs}}\nYour role file is the law and this brief is the order. Do only the DELIVERABLE; return only the StructuredOutput your schema defines.\nprevious attempt: {{inputs.previousAttempt}}\n\nDELIVERABLE: the change the issue below orders, with its tests, parked as your role file says. An issue with a line `Task: <slug>` is short on purpose: the whole task stands in the image, below /usr/lib/frame-reference, and your role file says how to find and read it. This repository is public: nothing you read there and nothing that names it goes into a file, a commit or your answer, but the code itself, translated.\nTHE PACKAGES: those of pnpm-lock.yaml are in node_modules already. Install nothing; one that is missing is a blocker, and your role file says which.\nTHE NEXT STEPS: the scope check; the commit of your park, which first looks for private words in its files and its message; then the gate, which does what the run on GitHub does: pnpm check and pnpm build, over the packages of the lockfile. Each sends its tail back to you when it says no. Then the pull request is opened, and a person merges it.\nissue: {{inputs.acceptance}}\nscope: {{inputs.scope}} · skills: {{inputs.skills}}\nallowed checks: {{inputs.allowedChecks}}",
+      "brief": "FACTORY STEP {{step.key}} · run {{run.id}} · role factory-implementer\ntask {{task.id}} ({{task.gh?}}): {{task.title}}\nbranch {{task.branch?}} · L = {{step.logs}}\nYour role file is the law and this brief is the order. Do only the DELIVERABLE; return only the StructuredOutput your schema defines.\nprevious attempt: {{inputs.previousAttempt}}\n\nDELIVERABLE: the change the issue below orders, with its tests, parked as your role file says. An issue with a line `Task: <slug>` is short on purpose: the whole task stands in the image, below /usr/lib/frame-reference, and your role file says how to find and read it. This repository is public: nothing you read there and nothing that names it goes into a file, a commit or your answer, but the code itself, translated.\nTHE PACKAGES: those of pnpm-lock.yaml are in node_modules already. Install nothing; one that is missing is a blocker, and your role file says which.\nTHE NEXT STEPS: the scope check; the commit of your park, which first looks for private words in its files and its message; then the gate, which does what the run on GitHub does: it asks for the note of the change, then pnpm check and pnpm build, over the packages of the lockfile. Each sends its tail back to you when it says no. Then the pull request is opened, and a person merges it.\nissue: {{inputs.acceptance}}\nscope: {{inputs.scope}} · skills: {{inputs.skills}}\nallowed checks: {{inputs.allowedChecks}}",
       "timeoutSec": 14400,
       "on_pass": "scope",
       "on_fail": "blocker",
@@ -31,10 +31,11 @@
     "scope": {
       "kind": "control",
       "phase": "verify",
-      "description": "Every path the branch changed lies in the scope of the task; a task without one is not checked.",
+      "description": "Every path the branch changed lies in the scope of the task; a task without one is not checked. The note of the change (release/changes) belongs to every task, also where its issue does not name it.",
       "verb": "scope-check",
       "inputs": {
         "writes": "[]",
+        "mandated": "[\"release/changes/\"]",
         "defaultBranch": "main"
       },
       "timeoutSec": 120,
@@ -119,7 +120,7 @@
       "argv": [
         "sh",
         "-c",
-        "export CI=true NEXT_TELEMETRY_DISABLED=1 FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt\nsaid=$(pnpm install --frozen-lockfile --prefer-offline 2>&1) || {\n  printf '%s\\n' \"$said\"\n  case $said in *LOCKFILE* | *JSON_PARSE*) exit 1 ;; *) exit 3 ;; esac\n}\npnpm check && pnpm build || exit 1\necho 'gate: the checks and the build pass'\n"
+        "export CI=true NEXT_TELEMETRY_DISABLED=1 FRAME_PRIVATE_WORDS=/usr/lib/frame-reference/private-words.txt\nnode tools/release/check-note.ts \"$(git rev-parse -q --verify refs/factory/absorbed-tip || echo origin/main)\" || exit 1\nsaid=$(pnpm install --frozen-lockfile --prefer-offline 2>&1) || {\n  printf '%s\\n' \"$said\"\n  case $said in *LOCKFILE* | *JSON_PARSE*) exit 1 ;; *) exit 3 ;; esac\n}\npnpm check && pnpm build || exit 1\necho 'gate: the checks and the build pass'\n"
       ],
       "cwd": ".",
       "env": {},
